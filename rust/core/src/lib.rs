@@ -1,0 +1,14 @@
+//! What a camera is: its numbers, its colours, and the recipe of a shot. No graphics, no files.
+mod camera;
+pub mod colour;
+mod cube;
+pub mod look;
+mod params;
+mod recipe;
+mod table;
+
+pub use camera::{Aspect, Body, Camera, Flash, Front, Mode, Stamp, cameras};
+pub use cube::{CubeError, read_cube, write_cube};
+pub use params::Params;
+pub use recipe::{RECIPE_VERSION, Recipe, RecipeError};
+pub use table::Table;

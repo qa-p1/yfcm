@@ -15,11 +15,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "io.github.qap1.yfcm"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -29,11 +26,22 @@ android {
         versionName = flutter.versionName
     }
 
+    // The key of docs/release.md. Without it a build for trying is signed like a debug build.
+    val key = System.getenv("YFCM_KEY")
+    signingConfigs {
+        if (key != null) {
+            create("release") {
+                storeFile = file(key)
+                storePassword = System.getenv("YFCM_KEY_PASSWORD")
+                keyAlias = "yfcm"
+                keyPassword = System.getenv("YFCM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (key != null) "release" else "debug")
         }
     }
 }

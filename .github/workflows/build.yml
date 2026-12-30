@@ -1,0 +1,90 @@
+# The files of the systems. Started by hand at checkpoints, because machines with macOS are dear.
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: One system, or all
+        type: choice
+        options: [all, phones, android, ios]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.only }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  android:
+    if: contains(fromJSON('["all", "phones", "android"]'), inputs.only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.kts', 'native/android/build.gradle', 'pubspec.lock') }}
+          restore-keys: gradle-
+      # The key of docs/release.md, or one for this run alone.
+      - env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "$KEY" | base64 -d > "$RUNNER_TEMP/yfcm.jks"
+          else
+            echo "::warning::No key is stored. This APK cannot update one of another run. See docs/release.md."
+            PASSWORD=$(openssl rand -hex 16); echo "::add-mask::$PASSWORD"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/yfcm.jks" -storepass "$PASSWORD" -keypass "$PASSWORD" \
+              -alias yfcm -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=yfcm"
+          fi
+          echo "YFCM_KEY=$RUNNER_TEMP/yfcm.jks" >> "$GITHUB_ENV"
+          echo "YFCM_KEY_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+      - run: flutter pub get
+      - run: flutter build apk --release --split-per-abi
+      - run: |
+          mkdir out
+          v=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "out/yfcm-$v-android-arm64.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "out/yfcm-$v-android-arm32.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "out/yfcm-$v-android-x64.apk"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/, if-no-files-found: error }
+
+  ios:
+    if: contains(fromJSON('["all", "phones", "ios"]'), inputs.only)
+    runs-on: macos-15
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x" && xcodebuild -version
+      - run: rustup target add aarch64-apple-ios
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - run: |
+          mkdir -p out Payload
+          v=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "out/yfcm-$v-ios-unsigned.ipa" Payload
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: out/, if-no-files-found: error }

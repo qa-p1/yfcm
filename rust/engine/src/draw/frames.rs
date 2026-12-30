@@ -102,8 +102,12 @@ pub fn layout(f: &Frame, ratio: f32, own: Option<&Cutout>) -> Layout {
         }
         Kind::Grid => {
             let (m, gap) = (0.09, 0.05);
-            let g = (0..4).map(|i| [m + (i % 2) as f32 * (w + gap), m + (i / 2) as f32 * (h + gap), w, h]).collect();
-            (2.0 * w + gap + 2.0 * m, 2.0 * h + gap + 2.0 * m, g)
+            let n = f.across.clamp(2, 3);
+            let g = (0..n * n)
+                .map(|i| [m + (i % n) as f32 * (w + gap), m + (i / n) as f32 * (h + gap), w, h])
+                .collect();
+            let n = n as f32;
+            (n * w + (n - 1.0) * gap + 2.0 * m, n * h + (n - 1.0) * gap + 2.0 * m, g)
         }
         Kind::Slide => {
             // Mounts are square, and the hole is as wide as 36 of its 50 mm.

@@ -121,6 +121,9 @@ pub struct Frame {
     pub words: Vec<Words>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stickers: Vec<Sticker>,
+    /// Pictures side by side in a grid, 2 or 3.
+    #[serde(skip_serializing_if = "two")]
+    pub across: u32,
     /// The file of an own frame.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
@@ -131,6 +134,9 @@ pub struct Frame {
 
 fn zero(v: &f32) -> bool {
     *v == 0.0
+}
+fn two(v: &u32) -> bool {
+    *v == 2
 }
 fn plain_pattern(v: &Pattern) -> bool {
     *v == Pattern::None
@@ -165,6 +171,7 @@ impl Default for Frame {
             strokes: Vec::new(),
             words: Vec::new(),
             stickers: Vec::new(),
+            across: 2,
             file: None,
             others: Vec::new(),
         }

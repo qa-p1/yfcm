@@ -9,6 +9,7 @@ mod fake;
 mod files;
 mod gpu;
 mod hdr;
+pub mod join;
 mod live;
 mod look;
 mod picture;

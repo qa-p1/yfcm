@@ -39,7 +39,7 @@ void _mirror(
   k.seamLine(3, leather ? 170 : 129, 97, leather ? 170 : 129, w: 0.4);
   k.eyepiece(k.fitted(24.6, w: 74, h: 98.6), rim: 3.2, round: round, metal: metal, rubber: rubber);
   k.shutter(const Offset(50, 152), 14, ring: metal, cap: cap ?? up(metal, 0.1), cupped: cupped);
-  k.dial(BodyUse.light, _side(mirror, 18.6, 146), 9.6, color: metal, marks: marks, point: point);
+  k.dial(BodyUse.light, _side(mirror, 18.6, 146), 9.6, color: metal, marks: marks, point: point, swing: 0.8);
   k.lever(BodyUse.lens, _side(mirror, 77, 141.6), 13, mirror ? pi : 0, color: metal, tip: tip, pull: mirror ? -0.7 : 0.7);
   final c = keys ?? down(metal, 0.12);
   final flash = k.flashes;
@@ -129,6 +129,7 @@ void rosewood(Kit k) {
     k.stitches(flow([4, 131.4, 50, 131.4, 96, 131.4]), BodyColours.bone);
     k.stitches(flow([5.4, 133, 5.4, 160, 9, 171.4, 50, 172, 91, 171.4, 94.6, 160, 94.6, 133]), BodyColours.bone);
   });
+  k.lens(const Offset(50, 152), 15, [(1, Ring.metal, _brass), (0.9, Ring.cup, _brass), (0.76, Ring.black, _black)], glass: 0.01, high: 0.6);
   for (final x in [6.4, 93.6]) {
     k.plate(box(x - 2.6, 112, 5.2, 24, 2.4), of: Stuff.leather, color: down(hide, 0.2), high: 1);
     k.rivet(Offset(x, 132.6), 1.5, _brass);
@@ -160,7 +161,7 @@ void _finder(Kit k, {required Color metal, Stuff top = Stuff.satin, double round
   k.eyepiece(s, rim: 2.4, round: 1.8, rubber: rubber);
   k.ticks(s, BodyColours.lampYellow.at(0.75), long: 5, off: 1.1);
   k.shutter(const Offset(50, 150.6), 13.4, ring: metal, cap: cap ?? up(metal, 0.1));
-  k.dial(BodyUse.light, _side(mirror, 19, 146), 9.4, color: metal, marks: _times);
+  k.dial(BodyUse.light, _side(mirror, 19, 146), 9.4, color: metal, marks: _times, swing: 0.8);
   k.lever(BodyUse.lens, _side(mirror, 77, 142), 13, mirror ? pi : 0, color: metal, tip: tip, pull: mirror ? -0.7 : 0.7);
   final c = keys ?? down(metal, 0.1);
   k.key(BodyUse.roll, _side(mirror, 28, 164), w: 11, h: 7, color: c, of: Stuff.satin);

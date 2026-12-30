@@ -39,7 +39,7 @@ void main() {
 
       final wide = c.shape ?? 4 / 3, ratio = wide < 1 ? wide : 1 / wide;
       no((l.picture.width / l.picture.height - ratio).abs() > 0.01, 'the picture has the wrong shape ${l.picture}');
-      no(l.picture.longestSide < 76, 'the picture is small ${l.picture}');
+      no(l.picture.longestSide < (ratio > 0.9 ? 70 : 90), 'the picture is small ${l.picture}');
       no(!room.contains(l.picture.topLeft) || !room.contains(l.picture.bottomRight), 'the picture hangs over');
       final uses = [for (final x in l.controls) x.use];
       no(uses.toSet().length != uses.length, 'a use twice $uses');

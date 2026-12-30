@@ -175,7 +175,10 @@ class PartPanel extends ConsumerWidget {
     final c = ref.watch(chosenProvider);
     if (c == null) return const SizedBox();
     final all = Extras.of(ref.watch(settingsProvider));
-    final value = all.on(c, tool.extra);
+    // The flash of a camera is on the picture only while the lamp is on.
+    ref.watch(shooterProvider.select((s) => s.hasFlash));
+    final waits = tool.extra == Extra.flash && !all.says(Extra.flash) && !ref.read(shooterProvider.notifier).flashes;
+    final value = waits ? null : all.on(c, tool.extra);
     void put(Part? to) => tool.put(ref, to ?? (Usual.of(c, tool.extra) == null ? 'camera' : Extra.without));
     final live = ref.watch(shooterProvider.select((s) => s.live));
     Widget picture(BuildContext _) => live == null ? ColoredBox(color: p.line) : LiveView(live);

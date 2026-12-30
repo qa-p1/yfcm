@@ -73,6 +73,7 @@ class FramesPage extends ConsumerWidget {
                 selected: (now?['kind'] ?? 'none') == 'none',
                 ratio: ratio,
                 picture: picture,
+                width: double.infinity,
                 onTap: () => put(null),
               ),
               if (Usual.of(c, Extra.frame) case final its?)
@@ -83,6 +84,7 @@ class FramesPage extends ConsumerWidget {
                   ratio: c.shape ?? ratio,
                   picture: picture,
                   own: ratio,
+                  width: double.infinity,
                   onTap: () => ref.remember(extrasSetting, all.put(Extra.frame, null).own),
                 ),
               Tap(
@@ -128,6 +130,7 @@ class FramesPage extends ConsumerWidget {
                       ratio: frameShapes[f.part['kind']] ?? ratio,
                       picture: picture,
                       own: ratio,
+                      width: double.infinity,
                       onTap: () => put(f.part),
                     ),
               ]),

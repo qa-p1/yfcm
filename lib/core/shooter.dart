@@ -297,13 +297,10 @@ class Shooter extends Notifier<Shooting> {
 
   // ---- the look
 
-  Recipe _recipe(Camera c, {DateTime? at}) => recipeFor(
-    c,
-    _settings,
-    seed: _seed,
-    now: at,
-    flashes: state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash),
-  );
+  Recipe _recipe(Camera c, {DateTime? at}) => recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes);
+
+  /// The lamp lights the next shot for sure, so the flash of the camera shows on it.
+  bool get flashes => state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash);
 
   bool get _mirrored => state.side == Side.front;
 

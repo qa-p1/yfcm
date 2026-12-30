@@ -10,8 +10,11 @@ publish.workspace = true
 yfcm-core.workspace = true
 bytemuck.workspace = true
 half.workspace = true
+jpeg-encoder = "0.7.1"
+png = "0.18.1"
 pollster.workspace = true
 wgpu.workspace = true
+zune-jpeg = "0.5.19"
 
 [dev-dependencies]
 half.workspace = true

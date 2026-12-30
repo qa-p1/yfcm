@@ -2,6 +2,7 @@
 mod camera;
 pub mod colour;
 mod cube;
+mod exif;
 pub mod look;
 mod params;
 mod recipe;
@@ -9,6 +10,7 @@ mod table;
 
 pub use camera::{Aspect, Body, Camera, Flash, Front, Mode, Stamp, cameras};
 pub use cube::{CubeError, read_cube, write_cube};
+pub use exif::{Exif, read_exif, write_exif};
 pub use params::Params;
 pub use recipe::{RECIPE_VERSION, Recipe, RecipeError};
 pub use table::Table;

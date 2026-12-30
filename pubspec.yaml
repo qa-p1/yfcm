@@ -12,9 +12,12 @@ dependencies:
     sdk: flutter
   yf_kit:
     path: packages/yf_kit
+  yfcm_native:
+    path: native
   material_ui: ^1.1.0
   flutter_riverpod: 3.5.0
   go_router: 18.2.1
+  flutter_rust_bridge: 2.13.0
 
 dev_dependencies:
   flutter_test:

@@ -5,8 +5,7 @@ analyzer:
     - build/**
     - packages/**
     - reference/**
-    - prototype/**
-    - rust_builder/**
+    - native/**
     - lib/core/bridge/**
     - android/**
     - ios/**

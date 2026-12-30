@@ -1,0 +1,32 @@
+name: yfcm_native
+description: "The camera of each system, one interface, and the Rust library built into the app."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.github.qap1.yfcm_native
+        pluginClass: YfcmNativePlugin
+        ffiPlugin: true
+      ios:
+        pluginClass: YfcmNativePlugin
+        ffiPlugin: true
+      linux:
+        pluginClass: YfcmNativePlugin
+        ffiPlugin: true
+      macos:
+        pluginClass: YfcmNativePlugin
+        ffiPlugin: true
+      windows:
+        pluginClass: YfcmNativePlugin
+        ffiPlugin: true

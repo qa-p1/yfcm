@@ -9,7 +9,7 @@ Each task ends with its tests, all checks, a commit and a push. **At every check
 - [x] **F1** Repository, documents, kit, brand, icon, five empty projects, import check, CI for tests.
 - [x] **F2** `rust/core`: read the cameras, recipes with version, colour tables, `.cube` in and out, stealing. Tests against the reference.
 - [x] **F3** `rust/engine`: all steps on test pictures without a screen. The test over 88 cameras. Look at every picture yourself, in one large sheet by day and by night.
-- [ ] **F4** The capture interface and the fake camera. Live picture in Flutter on Linux.
+- [x] **F4** The capture interface and the fake camera. Live picture in Flutter on Linux.
 
 ## E: a real camera on the phone
 

@@ -32,6 +32,16 @@ impl Source {
         Self::upload(gpu, wide, high, wgpu::TextureFormat::Rgba8Unorm, Kind::Screen, rgba)
     }
 
+    /// A finished picture that is on the card already.
+    pub fn from_screen_texture(texture: &wgpu::Texture) -> Self {
+        Self {
+            first: texture.create_view(&Default::default()),
+            kind: Kind::Screen,
+            size: (texture.width(), texture.height()),
+            ev: 0.0,
+        }
+    }
+
     fn upload(
         gpu: &Arc<Gpu>,
         wide: u32,

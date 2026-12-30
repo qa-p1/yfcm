@@ -175,6 +175,45 @@ impl Gpu {
         }
     }
 
+    /// Hands out the first `size.1` rows of a texture, each `size.0` bytes long. `line` is the length of a row in `buffer`.
+    pub(crate) fn read(
+        &self,
+        texture: &wgpu::Texture,
+        buffer: &wgpu::Buffer,
+        line: u32,
+        size: (u32, u32),
+        mut row: impl FnMut(&[u8]),
+    ) -> Result<(), EngineError> {
+        let lost = |e: &dyn fmt::Display| EngineError::Lost(e.to_string());
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            texture.as_image_copy(),
+            wgpu::TexelCopyBufferInfo {
+                buffer,
+                layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(line), rows_per_image: None },
+            },
+            wgpu::Extent3d { width: texture.width(), height: size.1, depth_or_array_layers: 1 },
+        );
+        self.queue.submit([encoder.finish()]);
+        let slice = buffer.slice(..u64::from(line) * u64::from(size.1));
+        let (tell, told) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |r| {
+            let _ = tell.send(r);
+        });
+        self.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| lost(&e))?;
+        told.recv().map_err(|e| lost(&e))?.map_err(|e| lost(&e))?;
+        {
+            let seen = slice.get_mapped_range().map_err(|e| lost(&e))?;
+            if line == size.0 {
+                row(&seen);
+            } else {
+                seen.chunks(line as usize).for_each(|l| row(&l[..size.0 as usize]));
+            }
+        }
+        buffer.unmap();
+        Ok(())
+    }
+
     /// The pipeline of a pass. Only the last one draws into something else than light.
     pub(crate) fn pass(&self, pass: Pass, into: wgpu::TextureFormat) -> Result<wgpu::RenderPipeline, EngineError> {
         if into == LIGHT {

@@ -22,7 +22,12 @@ static void my_application_activate(GApplication* application) {
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
-  gtk_window_set_default_size(window, 1280, 720);
+  // Tests set the size of the window.
+  int wide = 1180, high = 800;
+  const gchar* size = g_getenv("YFCM_SIZE");
+  if (size != nullptr) sscanf(size, "%dx%d", &wide, &high);
+  gtk_window_set_default_size(window, wide, high);
+  if (size != nullptr) gtk_window_set_decorated(window, FALSE);
 
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and

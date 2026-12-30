@@ -1,0 +1,19 @@
+cmake_minimum_required(VERSION 3.13)
+set(PROJECT_NAME "yfcm_native")
+project(${PROJECT_NAME} LANGUAGES CXX)
+cmake_policy(SET CMP0079 NEW)
+set(PLUGIN_NAME "yfcm_native_plugin")
+
+include("../cargokit/cmake/cargokit.cmake")
+
+add_library(${PLUGIN_NAME} SHARED "yfcm_native_plugin.cc")
+apply_standard_settings(${PLUGIN_NAME})
+set_target_properties(${PLUGIN_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden)
+target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
+target_include_directories(${PLUGIN_NAME} INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(${PLUGIN_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(${PLUGIN_NAME} PRIVATE flutter PkgConfig::GTK)
+
+apply_cargokit(${PLUGIN_NAME} ../../rust/bridge rust_lib_yfcm "")
+
+set(yfcm_native_bundled_libraries "${${PLUGIN_NAME}_cargokit_lib}" PARENT_SCOPE)

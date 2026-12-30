@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import 'camera/camera_page.dart';
+
 /// The whole app. The camera page is the first page and always dark; the rest follows the system.
 class YfcmApp extends StatefulWidget {
   const YfcmApp({super.key});
@@ -12,12 +14,7 @@ class YfcmApp extends StatefulWidget {
 
 class _YfcmAppState extends State<YfcmApp> {
   final _router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (_, _) => const Scaffold(body: Center(child: YfWordmark('yfcm'))),
-      ),
-    ],
+    routes: [GoRoute(path: '/', builder: (_, _) => const CameraPage())],
   );
 
   @override

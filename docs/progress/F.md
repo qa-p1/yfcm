@@ -27,3 +27,13 @@ What each task of this group left behind: commit, tests, numbers, and what the n
 - All 88 were looked at on two sheets, day and night: `cargo run --example sheet -p yfcm-engine -- day out.ppm`.
 - Where it differs from the reference on purpose: the reference reads a sensor half a pixel beside its middle, the engine does not. Lines of a tape and spots of colour grain grow with the picture, in the reference they had a fixed size in pixels.
 - Speed says nothing yet: the machine here draws in software.
+
+## F4 capture and the fake camera
+
+- `lib/core/capture/capture.dart` is the one interface: lenses, open, set, take, close, and a stream of states. `fake.dart` is the camera for machines without one, with `YFCM_FAKE=1`. It plays the scenes of `test/scenes` as a finished 8 bit feed with noise in the dark, as a phone would, and writes real JPEG originals.
+- `rust/bridge` is what Dart sees (`src/api`, made ready by `flutter_rust_bridge_codegen generate --no-dart-fix`, version 2.13.0) and what the camera code of each system calls (`src/native.rs`, declared in `native/yfcm.h`).
+- `native/` is a plugin with one folder for each system. It also builds the Rust library with cargokit. On Linux the live picture reaches Flutter as pixels.
+- `lib/core/live.dart` opens a live picture and shows it.
+- `tool/try.sh OUT.png` runs the app without a screen and takes a picture. Seen: the live picture with marigold on it, moving.
+- `test/core/engine_test.dart` goes the whole way from Dart to the engine: live frames, a photo, developing, a photo of the disk. Build the library first: `cargo build --manifest-path rust/Cargo.toml -p rust_lib_yfcm`.
+- JPEG files are read by zune-jpeg and written by jpeg-encoder, PNG by png. The data of a photo (EXIF) is read and written by `rust/core/src/exif.rs`.

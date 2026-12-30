@@ -1,0 +1,92 @@
+use yfcm_core::Recipe;
+use yfcm_engine::{LiveSettings, Look};
+
+use crate::rooms::{self, hold};
+
+/// How the live picture is cut, turned and drawn. See `LiveSettings` in the engine.
+pub struct LiveShape {
+    pub wide: u32,
+    pub high: u32,
+    pub quarters: u8,
+    pub mirror: bool,
+    pub zoom: f32,
+    pub seed: u32,
+    pub fps: f32,
+    pub film: bool,
+}
+impl From<LiveShape> for LiveSettings {
+    fn from(s: LiveShape) -> Self {
+        Self {
+            size: (s.wide.max(1), s.high.max(1)),
+            quarters: s.quarters,
+            mirror: s.mirror,
+            zoom: s.zoom,
+            seed: s.seed,
+            fps: s.fps,
+            film: s.film,
+        }
+    }
+}
+
+/// What the live picture costs.
+pub struct LiveNumbers {
+    pub card: String,
+    pub frames: u32,
+    pub left_out: u32,
+    pub failed: u32,
+    pub mean_ms: f32,
+    pub worst_ms: f32,
+}
+
+pub(crate) fn look(recipe: &str) -> Result<(Recipe, Look), String> {
+    let recipe = Recipe::read(recipe).map_err(|e| e.to_string())?;
+    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
+    let look = Look::of(&gpu, &recipe);
+    Ok((recipe, look))
+}
+
+/// Opens the graphics card, so that the first picture comes sooner.
+pub fn warm_up() -> Result<String, String> {
+    rooms::gpu().map(|g| g.info.name.clone()).map_err(|e| e.to_string())
+}
+
+pub fn live_open(shape: LiveShape, recipe: String) -> Result<u32, String> {
+    let (_, look) = look(&recipe)?;
+    rooms::open(look, shape.into()).map_err(|e| e.to_string())
+}
+
+pub fn live_shape(id: u32, shape: LiveShape) {
+    if let Some(r) = rooms::room(id) {
+        hold(&r.live).settings = shape.into();
+    }
+}
+
+/// Puts another camera on the live picture. It is made ready first, so no frame waits for it.
+pub fn live_look(id: u32, recipe: String) -> Result<(), String> {
+    let (_, look) = look(&recipe)?;
+    if let Some(r) = rooms::room(id) {
+        hold(&r.live).set_look(look);
+    }
+    Ok(())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn live_numbers(id: u32) -> Option<LiveNumbers> {
+    let r = rooms::room(id)?;
+    let card = rooms::gpu().map(|g| format!("{} ({})", g.info.name, g.info.backend)).unwrap_or_default();
+    let mut n = hold(&r.numbers);
+    let out = LiveNumbers {
+        card,
+        frames: n.frames,
+        left_out: n.left_out,
+        failed: n.failed,
+        mean_ms: n.mean,
+        worst_ms: n.worst,
+    };
+    n.worst = 0.0;
+    Some(out)
+}
+
+pub fn live_close(id: u32) {
+    rooms::close(id);
+}

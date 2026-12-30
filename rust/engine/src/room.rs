@@ -234,34 +234,11 @@ impl Engine {
             let light = self.light(&mut r, &work, work.rows(top, bottom))?;
             let own = if band >= high { Some(self.lights(&mut r, &work, &light)?) } else { None };
             self.rest_of(&mut r, &work, light, own.as_ref().unwrap_or(&lights), (top, band), (&target_view, format))?;
-            r.encoder.copy_texture_to_buffer(
-                target.as_image_copy(),
-                wgpu::TexelCopyBufferInfo {
-                    buffer: &out,
-                    layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(line), rows_per_image: None },
-                },
-                wgpu::Extent3d { width: wide, height: bottom - top, depth_or_array_layers: 1 },
-            );
             r.send();
             if let Some(own) = own {
                 self.give_lights(own);
             }
-            let slice = out.slice(..u64::from(line) * u64::from(bottom - top));
-            let (tell, told) = std::sync::mpsc::channel();
-            slice.map_async(wgpu::MapMode::Read, move |r| {
-                let _ = tell.send(r);
-            });
-            gpu.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| EngineError::Lost(e.to_string()))?;
-            told.recv().map_err(|e| EngineError::Lost(e.to_string()))?.map_err(|e| EngineError::Lost(e.to_string()))?;
-            {
-                let seen = slice.get_mapped_range().map_err(|e| EngineError::Lost(e.to_string()))?;
-                if line == wide * each {
-                    rows(&seen);
-                } else {
-                    seen.chunks(line as usize).for_each(|l| rows(&l[..(wide * each) as usize]));
-                }
-            }
-            out.unmap();
+            gpu.read(&target, &out, line, (wide * each, bottom - top), &mut rows)?;
             top = bottom;
         }
         self.give_lights(lights);

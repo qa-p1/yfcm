@@ -952,3 +952,20 @@ fn worn(@builtin(position) at: vec4f) -> @location(0) vec4f {
     y += (hash(q + look.dice.xy * 97.0).rgb - 0.5) * now.extra;
     return vec4f(clamp(y, vec3f(0.0), vec3f(1.0)), 1.0);
 }
+
+// The next exposure on those that are there already: t1 holds them for the whole picture, as `join/mix.rs` added them up.
+// `extra` is the way: 0 film, 1 screen, 2 lighten, 3 darken, 4 average.
+@fragment
+fn under(@builtin(position) at: vec4f) -> @location(0) vec4f {
+    let p = place(at);
+    let l = from0(p);
+    let was = textureSampleLevel(t1, smooth_, p / look.work, 0.0);
+    let much = max(was.a + 1.0, 1.0);
+    if (now.extra < 0.5) { return vec4f((was.rgb + l) / much, 1.0); }
+    let v = film(l);
+    var y = (was.rgb + v) / much;
+    if (now.extra < 1.5) { y = 1.0 - was.rgb * (1.0 - v); }
+    else if (now.extra < 2.5) { y = max(was.rgb, v); }
+    else if (now.extra < 3.5) { y = min(was.rgb, v); }
+    return vec4f(film_back(min(y, vec3f(0.998))), 1.0);
+}

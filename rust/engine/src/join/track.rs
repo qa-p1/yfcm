@@ -367,7 +367,7 @@ pub fn fit(a: &Grey, b: &Grey, start: Similar, sized: bool) -> Option<(Similar, 
         let (ga, gb, k) = if coarse { (&small_a, &small_b, 0.5) } else { (a, b, 1.0) };
         let (mx, my) = (13usize, 9usize);
         let mut pairs = Vec::new();
-        
+
         for i in 0..mx * my {
             let u = [((i % mx) as f32 + 0.5) / mx as f32, ((i / mx) as f32 + 0.5) / my as f32];
             let p = [u[0] * a.wide as f32 - 0.5, u[1] * a.high as f32 - 0.5];

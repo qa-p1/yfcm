@@ -51,6 +51,7 @@ pub(crate) enum Pass {
     GlassOver,
     Faults,
     Worn,
+    Under,
 }
 impl Pass {
     const ALL: [Self; 7] =
@@ -78,6 +79,7 @@ impl Pass {
             Self::GlassOver => "glass_over",
             Self::Faults => "faults",
             Self::Worn => "worn",
+            Self::Under => "under",
         }
     }
 }

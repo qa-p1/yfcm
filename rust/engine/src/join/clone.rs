@@ -204,9 +204,7 @@ fn choose(views: &mut [View], w: usize, h: usize) {
                     sum(&|i| view.seen[i]) > sum(&|i| Some(ground[i]))
                 }
                 // With two pictures: around somebody there is an edge, around an empty place the wall goes on.
-                None => {
-                    rim(&part, &inside, w, h, &|i| view.seen[i]) > rim(&part, &inside, w, h, &|i| Some(ground[i]))
-                }
+                None => rim(&part, &inside, w, h, &|i| view.seen[i]) > rim(&part, &inside, w, h, &|i| Some(ground[i])),
             };
             if here {
                 for i in part {

@@ -7,6 +7,7 @@ use crate::{
     draw::Sheet,
     extras::{Needs, extras},
     gpu::{Gpu, LIGHT, Pass, extra_buffer},
+    join::Under,
     plan::dice,
 };
 
@@ -22,6 +23,8 @@ pub struct Look {
     pub(crate) stretch: f32,
     pub(crate) stamp: Option<Arc<DateStamp>>,
     pub(crate) sheet: Option<Arc<Sheet>>,
+    /// Exposures that lie under this one.
+    pub(crate) under: Option<Under>,
 }
 
 impl Look {
@@ -63,6 +66,15 @@ impl Look {
         look
     }
 
+    /// Puts the next exposure on others.
+    pub fn with_under(mut self, gpu: &Gpu, under: Option<Under>) -> Self {
+        if under.is_some() {
+            let _ = gpu.warm(&[Pass::Under]);
+        }
+        self.under = under;
+        self
+    }
+
     /// By how much the picture has to be stretched along its long side, for a real front lens that pressed it together.
     pub fn stretch(&self) -> f32 {
         self.stretch
@@ -99,6 +111,7 @@ impl Look {
             stretch: 1.0,
             stamp: None,
             sheet: None,
+            under: None,
         }
     }
 }

@@ -17,9 +17,12 @@ mod plan;
 mod room;
 mod source;
 
-pub use draw::{Cutout, Gate, Layer, Layout, Room, STICKERS, Sheet, layout, sticker_picture};
+pub use draw::{
+    Cutout, Gate, Layer, Layout, Part, Room, STICKERS, Sheet, Shown, film_gates, layout, page_layer, page_picture,
+    shown, sticker_picture, wanted,
+};
 pub use fake::{Fake, FakeSettings};
-pub use files::{Opened, jpeg, jpeg_exif, open_photo, save};
+pub use files::{Opened, Paper, Printed, gif, jpeg, jpeg_exif, open_photo, pdf, save};
 pub use gpu::{EngineError, Gpu};
 pub use half::f16;
 pub use hdr::{Light, read_hdr};

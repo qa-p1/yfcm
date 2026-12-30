@@ -455,6 +455,7 @@ impl Engine {
         let (wide, high) = (w.plan.work.0, bottom - top);
         let c = self.take((wide, high), [0.0, top as f32, wide as f32, high as f32]);
         self.scene(r, w, &c)?;
+        let c = self.on_others(r, w, c)?;
         self.blurred(r, c, (w.plan.soft, w.plan.soft))
     }
 
@@ -465,7 +466,18 @@ impl Engine {
         let size = (((wide as f32 * k) as u32).max(1), ((high as f32 * k) as u32).max(1));
         let c = self.take(size, [0.0, 0.0, wide as f32, high as f32]);
         self.scene(r, w, &c)?;
+        let c = self.on_others(r, w, c)?;
         self.blurred(r, c, (w.plan.soft * k, w.plan.soft * k))
+    }
+
+    /// Lays light on the exposures before it, when there are any.
+    fn on_others(&mut self, r: &mut Round<'_>, w: &Work<'_>, c: Canvas) -> Result<Canvas, EngineError> {
+        let Some(under) = &w.look.under else { return Ok(c) };
+        let next = self.take(c.size, c.part);
+        let step = StepNumbers { from0: c.part, extra: under.way, ..next.step() };
+        r.draw(Pass::Under, (&next.view, LIGHT), step, &[Some(&c.view), Some(&under.view)])?;
+        self.pool.push(c);
+        Ok(next)
     }
 
     fn scene(&mut self, r: &mut Round<'_>, w: &Work<'_>, c: &Canvas) -> Result<(), EngineError> {

@@ -4,6 +4,7 @@ pub mod colour;
 mod cube;
 mod exif;
 pub mod look;
+pub mod page;
 mod params;
 pub mod parts;
 mod recipe;

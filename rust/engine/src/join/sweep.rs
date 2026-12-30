@@ -169,9 +169,7 @@ mod tests {
     use super::*;
 
     fn seen(x: f32, y: f32) -> Grey {
-        let v = (0..96 * 72)
-            .map(|i| crate::join::track::world((i % 96) as f32 + x, (i / 96) as f32 + y))
-            .collect();
+        let v = (0..96 * 72).map(|i| crate::join::track::world((i % 96) as f32 + x, (i / 96) as f32 + y)).collect();
         Grey::new(96, 72, v)
     }
 

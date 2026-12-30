@@ -112,7 +112,12 @@ fn a_camera_that_turns_makes_a_long_picture_like_the_scene() {
             });
             save(&truth, &format!("wide-{name}-truth"));
             let (e, to) = apart(&s.photo, &truth);
-            println!("{name} turned, focal {:.2} of {:.2}: error {e:.4}, {to:?}, off {:.5}", s.focal, f / w as f32, s.off);
+            println!(
+                "{name} turned, focal {:.2} of {:.2}: error {e:.4}, {to:?}, off {:.5}",
+                s.focal,
+                f / w as f32,
+                s.off
+            );
             assert!(s.photo.wide as f32 / s.photo.high as f32 > 3.0, "{} by {}", s.photo.wide, s.photo.high);
             assert!(e < if said > 0.0 { 0.02 } else { 0.035 }, "{name} {said}: {e}");
         }
@@ -167,8 +172,9 @@ fn pictures_that_do_not_belong_together_are_left_out() {
 #[test]
 fn a_small_copy_of_a_long_picture_is_the_same_picture() {
     let world = World::new("day");
-    let shots: Vec<Photo> =
-        (0..5).map(|i| taken(480, 360, 1.0, |x, y| world.at(0.25 + i as f32 * 0.12 + x * 7e-4, 0.4 + y * 7e-4))).collect();
+    let shots: Vec<Photo> = (0..5)
+        .map(|i| taken(480, 360, 1.0, |x, y| world.at(0.25 + i as f32 * 0.12 + x * 7e-4, 0.4 + y * 7e-4)))
+        .collect();
     let make = |longest| stitch(5, &mut |i| shots.get(i).cloned(), &[], false, 0.0, longest, 8192).unwrap().photo;
     let (large, small) = (make(0), make(400));
     assert_eq!(small.wide.max(small.high), 400);
@@ -249,4 +255,38 @@ fn views_turn_around_the_point_that_was_tapped() {
     let wall = hold_still(&views, [0.12, 0.3]);
     let moved = wall[3].1.x / (0.024 / 0.5);
     assert!((moved.abs() - 1.0).abs() < 0.1, "the wall moved {moved}");
+}
+
+#[test]
+fn the_live_picture_shows_a_double_exposure_as_the_photo_becomes() {
+    use yfcm_core::{
+        Params, Table,
+        parts::{Place, Way},
+    };
+    use yfcm_engine::{Engine, Look, Shot, Source, join::Mixed};
+    let mut e = Engine::new().unwrap();
+    let (day, sea) = (World::new("day"), World::new("sea"));
+    let part = |w: &World| taken(320, 240, 1.0, |x, y| w.at(0.5 + x / 320.0, 0.375 + y / 320.0));
+    let (a, b) = (part(&day), part(&sea));
+    for way in [Way::Film, Way::Screen, Way::Lighten, Way::Darken, Way::Average] {
+        let mut m = Mixed::new(320, 240, way);
+        m.add(&a, &Place::default(), 1.0);
+        let under = m.under(&e.gpu).unwrap();
+        m.add(&b, &Place::default(), 1.0);
+        let look = Look::with(&e.gpu, &Params { con: 30.0, glow: 20.0, ..Params::default() }, &Table::plain(2), 1.0);
+        let done = m.done();
+        let photo = Source::linear(&e.gpu, 320, 240, &done.as_light()).unwrap();
+        let photo = e.develop(&photo, &look, &Shot::new(320, 240, 1)).unwrap();
+        let next = Source::screen(&e.gpu, 320, 240, &b.as_screen()).unwrap();
+        let live = look.with_under(&e.gpu, Some(under));
+        let live = e.develop(&next, &live, &Shot::new(320, 240, 1)).unwrap();
+        let mut sum = 0.0;
+        for i in 0..320 * 240 {
+            let (p, q) = (photo.at(i % 320, i / 320), live.at(i % 320, i / 320));
+            sum += (0..3).map(|k| (p[k] - q[k]).abs()).sum::<f32>();
+        }
+        let off = sum / (320.0 * 240.0 * 3.0);
+        assert!(off < 0.004, "{way:?}: {off}");
+        save(&Photo::light(320, 240, done.as_light().into_owned()), &format!("mix-{way:?}"));
+    }
 }

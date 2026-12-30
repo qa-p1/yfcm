@@ -1,4 +1,7 @@
 //! Photos on the disk. A file is whole or it is not there: it is written under another name first.
+mod gif;
+mod pdf;
+
 use std::{fs, io::Write as _, path::Path};
 
 use yfcm_core::{Exif, read_exif, write_exif};
@@ -6,6 +9,9 @@ use zune_jpeg::{
     JpegDecoder,
     zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions},
 };
+
+pub use gif::gif;
+pub use pdf::{Paper, Printed, pdf};
 
 use crate::{EngineError, Picture, Pixels};
 

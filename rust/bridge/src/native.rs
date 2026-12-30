@@ -7,7 +7,7 @@ use std::{
 use yfcm_core::Exif;
 use yfcm_engine::{Light, Matrix, Mix, Opened, Plane};
 
-use crate::rooms::{Tell, hold, room};
+use crate::rooms::{Room, Tell, hold, room};
 
 fn mix(matrix: u8, full: bool, log: bool) -> Mix {
     let matrix = match matrix {
@@ -102,14 +102,13 @@ pub unsafe extern "C" fn yfcm_live_feed(
             std::slice::from_raw_parts(c, size(c_line, high.div_ceil(2), wide.div_ceil(2) * 2)),
         )
     };
+    let planes = [Plane { data: y, line: y_line }, Plane { data: c, line: c_line }];
+    feed(&r, (wide, high), planes, mix(matrix, full, false))
+}
+
+fn feed(r: &Room, size: (u32, u32), [y, c]: [Plane<'_>; 2], mix: Mix) -> i32 {
     let gpu = hold(&r.live).gpu().clone();
-    let source = hold(&r.planes).feed(
-        &gpu,
-        (wide, high),
-        Plane { data: y, line: y_line },
-        Plane { data: c, line: c_line },
-        mix(matrix, full, false),
-    );
+    let source = hold(&r.planes).feed(&gpu, size, y, c, mix);
     match source.map(|s| r.ready(s)).and_then(|s| r.show(&s)) {
         Ok(true) => 1,
         Ok(false) => 0,
@@ -317,5 +316,252 @@ pub mod metal {
             Ok(false) => 0,
             Err(_) => -1,
         }
+    }
+}
+
+// ---- the calls of Kotlin ----
+
+/// What `Native.kt` calls. The names are those of its class, so both change together.
+#[cfg(target_os = "android")]
+pub mod android {
+    use std::{
+        ffi::{CStr, CString, c_char, c_void},
+        ptr::null_mut,
+        sync::Mutex,
+    };
+
+    use jni::{
+        Env, EnvUnowned, JavaVM,
+        errors::{Error, LogErrorAndDefault},
+        jni_sig, jni_str,
+        objects::{JByteBuffer, JClass, JObject, JString},
+        refs::Global,
+        sys::{jboolean, jint, jlong},
+    };
+    use ndk_sys::{
+        ANativeWindow_fromSurface, AndroidBitmap_getInfo, AndroidBitmap_lockPixels, AndroidBitmap_unlockPixels,
+        AndroidBitmapInfo,
+    };
+    use yfcm_engine::Plane;
+
+    use super::{YfcmOpened, feed, mix, yfcm_set_opener};
+    use crate::{
+        planes::Colours,
+        rooms::{gpu, hold, room},
+        screen::{Screen, Window},
+    };
+
+    /// `ANDROID_BITMAP_FORMAT_RGBA_8888`
+    const RGBA: i32 = 1;
+
+    static OPENER: Mutex<Option<Global<JObject<'static>>>> = Mutex::new(None);
+
+    /// Remembers who opens the files that Rust does not know.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_io_github_qap1_yfcm_1native_Native_start<'a>(
+        mut env: EnvUnowned<'a>,
+        _: JClass<'a>,
+        opener: JObject<'a>,
+    ) {
+        env.with_env(|env| -> Result<(), Error> {
+            *hold(&OPENER) = Some(env.new_global_ref(opener)?);
+            yfcm_set_opener(Some(open), Some(end));
+            Ok(())
+        })
+        .resolve::<LogErrorAndDefault>();
+    }
+
+    /// The size that the live picture wants: width in the upper half, height in the lower. 0 when it is closed.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_io_github_qap1_yfcm_1native_Native_size<'a>(
+        _: EnvUnowned<'a>,
+        _: JClass<'a>,
+        live: jint,
+    ) -> jlong {
+        let Some(r) = room(live as u32) else { return 0 };
+        let (wide, high) = hold(&r.live).settings.size;
+        i64::from(wide) << 32 | i64::from(high)
+    }
+
+    /// Gives the live picture a surface, or takes it away when it is null. After that the old one is not touched any more.
+    /// Returns 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_io_github_qap1_yfcm_1native_Native_attach<'a>(
+        mut env: EnvUnowned<'a>,
+        _: JClass<'a>,
+        live: jint,
+        surface: JObject<'a>,
+        wide: jint,
+        high: jint,
+    ) -> jint {
+        env.with_env(|env| -> Result<jint, Error> {
+            let Some(r) = room(live as u32) else { return Ok(0) };
+            // First away with the old one: two swapchains cannot stand on one window.
+            r.put_on(None);
+            if surface.as_raw().is_null() || wide <= 0 || high <= 0 {
+                return Ok(0);
+            }
+            // SAFETY: `surface` is an `android.view.Surface` of this call, and the window is handed over to us.
+            let window =
+                unsafe { Window::own(ANativeWindow_fromSurface(env.get_raw().cast(), surface.as_raw().cast())) };
+            let (Some(window), Ok(gpu)) = (window, gpu()) else { return Ok(0) };
+            let screen = Screen::new(&gpu, window, (wide as u32, high as u32));
+            let way = if screen.copies() { 2 } else { 1 };
+            r.way.store(way as u32, std::sync::atomic::Ordering::Relaxed);
+            r.put_on(Some(screen));
+            Ok(way)
+        })
+        .resolve::<LogErrorAndDefault>()
+    }
+
+    /// Bytes of a direct buffer. They are only there during the call.
+    fn bytes<'b>(env: &Env<'_>, b: &'b JByteBuffer<'_>) -> Result<&'b [u8], Error> {
+        let (at, len) = (env.get_direct_buffer_address(b)?, env.get_direct_buffer_capacity(b)?);
+        // SAFETY: Kotlin holds the frame until the call is over, and nobody writes into it.
+        Ok(unsafe { std::slice::from_raw_parts(at, len) })
+    }
+
+    /// Draws a frame of the camera (`YUV_420_888`). `c_line` and `c_step` belong to both colour planes.
+    /// Returns 1 when it was drawn, 0 when it was left out, -1 when it failed.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_io_github_qap1_yfcm_1native_Native_feed<'a>(
+        mut env: EnvUnowned<'a>,
+        _: JClass<'a>,
+        live: jint,
+        wide: jint,
+        high: jint,
+        y: JByteBuffer<'a>,
+        y_line: jint,
+        blue: JByteBuffer<'a>,
+        red: JByteBuffer<'a>,
+        c_line: jint,
+        c_step: jint,
+        matrix: jint,
+        full: jboolean,
+    ) -> jint {
+        let outcome = env.with_env(|env| -> Result<jint, Error> {
+            let Some(r) = room(live as u32) else { return Ok(-1) };
+            if wide <= 0 || high <= 0 || y_line < wide || c_line <= 0 || c_step <= 0 {
+                return Ok(-1);
+            }
+            let (w, h) = (wide as usize, high as usize);
+            let half = (w.div_ceil(2), h.div_ceil(2));
+            let y = bytes(env, &y)?;
+            let colours = Colours {
+                blue: bytes(env, &blue)?,
+                red: bytes(env, &red)?,
+                line: c_line as usize,
+                step: c_step as usize,
+            };
+            let Some(y) = y.get(..y_line as usize * (h - 1) + w) else { return Ok(-1) };
+            let mut kept = hold(&r.pairs);
+            let need = colours.line * (half.1 - 1) + half.0 * 2;
+            let pairs = if colours.is_ready() && colours.line >= half.0 * 2 && colours.red.len() + 1 >= need {
+                // SAFETY: red is one byte behind blue in the same memory, so blue goes on until the end of red.
+                let data = unsafe { std::slice::from_raw_parts(colours.blue.as_ptr(), need) };
+                Plane { data, line: c_line as u32 }
+            } else if colours.beside(half, &mut kept) {
+                Plane { data: &kept, line: half.0 as u32 * 2 }
+            } else {
+                return Ok(-1);
+            };
+            let planes = [Plane { data: y, line: y_line as u32 }, pairs];
+            Ok(feed(&r, (wide as u32, high as u32), planes, mix(matrix as u8, full, false)))
+        });
+        outcome.resolve::<LogErrorAndDefault>()
+    }
+
+    // ---- files ----
+
+    /// Holds the picture of the system until Rust has taken it.
+    struct Kept {
+        bitmap: Global<JObject<'static>>,
+        _exif: Option<CString>,
+    }
+
+    /// Asks `Opener.kt`. Called from the threads of Rust.
+    extern "C" fn open(path: *const c_char, longest: u32, out: *mut YfcmOpened) -> bool {
+        let asked = || -> Result<bool, Error> {
+            // SAFETY: the caller gives a text that ends with a zero.
+            let path = unsafe { CStr::from_ptr(path) }.to_string_lossy().into_owned();
+            JavaVM::singleton()?.attach_current_thread(|env| -> Result<bool, Error> {
+                let answer = ask(env, &path, longest);
+                if env.exception_check() {
+                    env.exception_clear();
+                }
+                let Some(o) = answer? else { return Ok(false) };
+                // SAFETY: the caller gives a place for the answer.
+                unsafe { *out = o };
+                Ok(true)
+            })
+        };
+        asked().unwrap_or(false)
+    }
+
+    fn ask(env: &mut Env<'_>, path: &str, longest: u32) -> Result<Option<YfcmOpened>, Error> {
+        let path = env.new_string(path)?;
+        let said = {
+            let opener = hold(&OPENER);
+            let Some(opener) = opener.as_ref() else { return Ok(None) };
+            env.call_method(
+                opener,
+                jni_str!("open"),
+                jni_sig!("(Ljava/lang/String;I)Lio/github/qap1/yfcm_native/Opened;"),
+                &[(&path).into(), (longest as jint).into()],
+            )?
+            .l()?
+        };
+        if said.as_raw().is_null() {
+            return Ok(None);
+        }
+        let bitmap = env.get_field(&said, jni_str!("bitmap"), jni_sig!("Landroid/graphics/Bitmap;"))?.l()?;
+        let exif = env.get_field(&said, jni_str!("exif"), jni_sig!("Ljava/lang/String;"))?.l()?;
+        let exif = if exif.as_raw().is_null() {
+            None
+        } else {
+            let exif = env.cast_local::<JString>(exif)?;
+            CString::new(exif.to_string()).ok()
+        };
+        let mut info = AndroidBitmapInfo { width: 0, height: 0, stride: 0, format: 0, flags: 0 };
+        let mut pixels: *mut c_void = null_mut();
+        let raw = env.get_raw().cast();
+        // SAFETY: `bitmap` is a bitmap of this call, and both places are ours.
+        let locked = unsafe {
+            AndroidBitmap_getInfo(raw, bitmap.as_raw().cast(), &mut info) == 0
+                && info.format == RGBA
+                && AndroidBitmap_lockPixels(raw, bitmap.as_raw().cast(), &mut pixels) == 0
+        };
+        if !locked {
+            return Ok(None);
+        }
+        let kept = Box::new(Kept { bitmap: env.new_global_ref(&bitmap)?, _exif: exif });
+        Ok(Some(YfcmOpened {
+            wide: info.width,
+            high: info.height,
+            kind: 0,
+            pixels: pixels.cast(),
+            line: info.stride as usize,
+            exif: kept._exif.as_ref().map_or(std::ptr::null(), |e| e.as_ptr()),
+            keep: Box::into_raw(kept).cast(),
+        }))
+    }
+
+    extern "C" fn end(o: *mut YfcmOpened) {
+        // SAFETY: `open` filled it, and this is called once for each.
+        let kept = unsafe {
+            let keep = std::mem::replace(&mut (*o).keep, null_mut());
+            if keep.is_null() {
+                return;
+            }
+            Box::from_raw(keep.cast::<Kept>())
+        };
+        let Ok(vm) = JavaVM::singleton() else { return };
+        // A large picture goes at once and does not wait for the next cleaning of the system.
+        let _ = vm.attach_current_thread(|env| -> Result<(), Error> {
+            // SAFETY: `open` locked it.
+            unsafe { AndroidBitmap_unlockPixels(env.get_raw().cast(), kept.bitmap.as_raw().cast()) };
+            env.call_method(&kept.bitmap, jni_str!("recycle"), jni_sig!("()V"), &[])?;
+            Ok(())
+        });
     }
 }

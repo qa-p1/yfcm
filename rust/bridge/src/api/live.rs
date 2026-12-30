@@ -73,7 +73,7 @@ pub fn live_look(id: u32, recipe: String) -> Result<(), String> {
 #[flutter_rust_bridge::frb(sync)]
 pub fn live_numbers(id: u32) -> Option<LiveNumbers> {
     let r = rooms::room(id)?;
-    let card = rooms::gpu().map(|g| format!("{} ({})", g.info.name, g.info.backend)).unwrap_or_default();
+    let card = rooms::gpu().map(|g| format!("{} ({}{})", g.info.name, g.info.backend, r.how())).unwrap_or_default();
     let mut n = hold(&r.numbers);
     let out = LiveNumbers {
         card,

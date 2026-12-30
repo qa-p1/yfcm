@@ -56,6 +56,9 @@ pub struct Gpu {
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
     pub info: wgpu::AdapterInfo,
+    /// For the screens of a system that the engine draws into by itself.
+    pub instance: wgpu::Instance,
+    pub adapter: wgpu::Adapter,
     pub(crate) layout: wgpu::BindGroupLayout,
     pub(crate) smooth: wgpu::Sampler,
     pub(crate) around: wgpu::Sampler,
@@ -70,8 +73,14 @@ pub struct Gpu {
 
 impl Gpu {
     pub fn new() -> Result<Arc<Self>, EngineError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
-        Self::with(&instance, None)
+        let how = wgpu::InstanceDescriptor::new_without_display_handle_from_env;
+        let first = Self::with(&wgpu::Instance::new(how()), None);
+        if cfg!(target_os = "android") && first.is_err() {
+            // Old phones have a Vulkan that lacks something, but a good OpenGL.
+            let gl = wgpu::InstanceDescriptor { backends: wgpu::Backends::GL, ..how() };
+            return Self::with(&wgpu::Instance::new(gl), None).or(first);
+        }
+        first
     }
 
     pub fn with(instance: &wgpu::Instance, surface: Option<&wgpu::Surface<'_>>) -> Result<Arc<Self>, EngineError> {
@@ -95,10 +104,16 @@ impl Gpu {
             ..Default::default()
         }))
         .map_err(|e| EngineError::NoCard(e.to_string()))?;
-        Ok(Arc::new(Self::ready(device, queue, adapter.get_info(), max_side)))
+        Ok(Arc::new(Self::ready(device, queue, instance.clone(), adapter, max_side)))
     }
 
-    fn ready(device: wgpu::Device, queue: wgpu::Queue, info: wgpu::AdapterInfo, max_side: u32) -> Self {
+    fn ready(
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        instance: wgpu::Instance,
+        adapter: wgpu::Adapter,
+        max_side: u32,
+    ) -> Self {
         let seen = wgpu::ShaderStages::FRAGMENT;
         let entry = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility: seen, ty, count: None };
         let uniform = || wgpu::BindingType::Buffer {
@@ -169,7 +184,9 @@ impl Gpu {
             shader,
             pipeline_layout,
             finish: Default::default(),
-            info,
+            info: adapter.get_info(),
+            instance,
+            adapter,
             device,
             queue,
         }

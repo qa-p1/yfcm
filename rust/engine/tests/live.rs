@@ -53,6 +53,9 @@ fn a_slow_camera_leaves_frames_out() {
     let mut f = Frame::default();
     let drawn = (0..30).filter(|i| live.draw(&feed, Duration::from_millis(i * 1000 / 30), &mut f).unwrap()).count();
     assert_eq!(drawn, 8);
+    // A screen asks first and takes no texture for nothing.
+    assert!(!live.is_due(Duration::from_millis(970)));
+    assert!(live.is_due(Duration::from_millis(1010)));
 }
 
 #[test]

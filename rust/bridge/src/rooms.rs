@@ -49,9 +49,20 @@ pub struct Room {
     /// The measured way from the feed back to light, one for each lens.
     pub curve: Mutex<Option<Curve>>,
     pub planes: Mutex<Planes>,
+    /// Colour of a frame in the order of the engine, when the system has another one.
+    #[cfg(target_os = "android")]
+    pub pairs: Mutex<Vec<u8>>,
     /// Set when somebody wants to know what the camera sees right now, and what it was.
     pub look_now: AtomicBool,
     pub seen: Mutex<Option<Vec<f32>>>,
+    #[cfg(target_os = "android")]
+    pub screen: Mutex<Option<crate::screen::Screen>>,
+    /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
+    #[cfg(target_os = "android")]
+    pub way: AtomicU32,
+    /// The last frame, for a surface that is new and would be black.
+    #[cfg(target_os = "android")]
+    last: Mutex<Option<Source>>,
     start: Instant,
 }
 
@@ -68,8 +79,35 @@ impl Room {
         source.with_curve(hold(&self.curve).as_ref())
     }
 
+    /// Draws `source` onto the surface of Flutter, when there is one.
+    #[cfg(target_os = "android")]
+    fn show_on_screen(&self, source: &Source) -> Option<Result<bool, EngineError>> {
+        let began = Instant::now();
+        *hold(&self.last) = Some(source.clone());
+        let mut screen = hold(&self.screen);
+        let drawn = screen.as_mut()?.draw(&mut hold(&self.live), source, self.since());
+        self.count(&drawn, began);
+        Some(drawn)
+    }
+
+    /// Gives the live picture another surface, or none, and draws the last frame onto it.
+    #[cfg(target_os = "android")]
+    pub fn put_on(&self, screen: Option<crate::screen::Screen>) {
+        let there = screen.is_some();
+        *hold(&self.screen) = screen;
+        let last = hold(&self.last).clone();
+        if let (true, Some(last)) = (there, last) {
+            // A frame of the camera follows in a moment, so an error here means nothing.
+            let _ = self.show_on_screen(&last);
+        }
+    }
+
     /// Draws `source` and tells the system about it.
     pub fn show(&self, source: &Source) -> Result<bool, EngineError> {
+        #[cfg(target_os = "android")]
+        if let Some(drawn) = self.show_on_screen(source) {
+            return drawn;
+        }
         let began = Instant::now();
         let mut back = hold(&self.back);
         let drawn = hold(&self.live).draw(source, self.since(), &mut back);
@@ -80,6 +118,15 @@ impl Room {
         self.count(&drawn, began);
         self.told(&drawn);
         drawn
+    }
+
+    /// Said behind the name of the card: whether pictures are copied where they need not be.
+    pub fn how(&self) -> &'static str {
+        #[cfg(target_os = "android")]
+        if self.way.load(Ordering::Relaxed) == 2 {
+            return ", pixels copied";
+        }
+        ""
     }
 
     pub fn count(&self, drawn: &Result<bool, EngineError>, began: Instant) {
@@ -115,8 +162,16 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         numbers: Mutex::default(),
         curve: Mutex::default(),
         planes: Mutex::default(),
+        #[cfg(target_os = "android")]
+        pairs: Mutex::default(),
         look_now: AtomicBool::new(false),
         seen: Mutex::default(),
+        #[cfg(target_os = "android")]
+        screen: Mutex::default(),
+        #[cfg(target_os = "android")]
+        way: AtomicU32::new(0),
+        #[cfg(target_os = "android")]
+        last: Mutex::default(),
         start: Instant::now(),
     };
     let id = NEXT.fetch_add(1, Ordering::Relaxed);

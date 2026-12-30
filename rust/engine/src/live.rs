@@ -64,14 +64,24 @@ impl Live {
         self.last = None;
     }
 
+    fn frame(&self, at: Duration) -> u64 {
+        let fps = if self.settings.fps > 0.0 { self.settings.fps } else { GRAIN_FPS };
+        (at.as_secs_f64() * f64::from(fps)) as u64
+    }
+
+    /// False when a slow camera still shows the last frame. Ask this before a texture of a screen is taken: one that is
+    /// given back unused is lost on some systems.
+    pub fn is_due(&self, at: Duration) -> bool {
+        self.settings.fps <= 0.0 || self.last != Some(self.frame(at))
+    }
+
     /// The shot that belongs to a frame at `at`, or nothing when a slow camera still shows the last one.
     fn shot(&mut self, source: &Source, at: Duration) -> Option<Shot> {
-        let s = self.settings;
-        let fps = if s.fps > 0.0 { s.fps } else { GRAIN_FPS };
-        let frame = (at.as_secs_f64() * f64::from(fps)) as u64;
-        if s.fps > 0.0 && self.last == Some(frame) {
+        if !self.is_due(at) {
             return None;
         }
+        let s = self.settings;
+        let frame = self.frame(at);
         self.last = Some(frame);
         let turned = View::turned(s.quarters, s.mirror);
         let (w, h) = (source.size.0 as f32, source.size.1 as f32);

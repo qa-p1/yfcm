@@ -75,6 +75,9 @@ impl Live {
         self.last = Some(frame);
         let turned = View::turned(s.quarters, s.mirror);
         let (w, h) = (source.size.0 as f32, source.size.1 as f32);
+        // A front lens that pressed the picture together did it along the long side of the sensor.
+        let k = self.look.stretch();
+        let (w, h) = if w >= h { (w * k, h) } else { (w, h * k) };
         let upright = if s.quarters % 2 == 1 { (h, w) } else { (w, h) };
         let shape = View::middle(upright, s.size.0 as f32 / s.size.1 as f32);
         let (part, off) = (1.0 / s.zoom.max(1.0), 0.5 - 0.5 / s.zoom.max(1.0));

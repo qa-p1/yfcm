@@ -663,6 +663,7 @@ fn faults(@builtin(position) at: vec4f) -> @location(0) vec4f {
         }
     }
     if (coloured_ > 1) { y = few_colours(y, q, coloured_); }
+    else { y += (hash(q + look.dice.xy * 97.0).rgb - 0.5) * now.extra; }
     return vec4f(clamp(y, vec3f(0.0), vec3f(1.0)), 1.0);
 }
 
@@ -788,7 +789,7 @@ fn dusty(q: vec2f) -> vec2f {
             let field = look.out.x / across;
             let at = floor(q / field);
             let h = hash(at + look.dice2.xy * 1000.0 + f32(k) * 57.0);
-            if (h.x > select(0.20, 0.17, k == 1) * extra.worn.x) { continue; }
+            if (h.x > select(0.30, 0.22, k == 1) * extra.worn.x) { continue; }
             let g = hash(at * 1.3 + look.dice2.yx * 1000.0 + f32(k) * 91.0);
             let d = q - (at + 0.22 + 0.56 * h.yz) * field;
             let r = length(d);

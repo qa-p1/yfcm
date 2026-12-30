@@ -480,7 +480,7 @@ impl Engine {
             (each * step.sigma * 4.0).ceil().clamp(4.0, 10.0)
         } else {
             // Bent glass presses parts of the picture together.
-            (each / 2.0 - 0.05).ceil().clamp(1.0, 6.0) + f32::from(u8::from(w.look.needs.glass))
+            (each / 2.0 - 0.05).ceil().clamp(1.0, 6.0) + f32::from(u8::from(w.look.needs.bends))
         };
         r.draw(
             if w.look.needs.glass { Pass::SceneGlass } else { Pass::Scene },
@@ -712,6 +712,7 @@ impl Engine {
             scale: [1.0, 1.0],
             from0: now.part,
             from1: now.part,
+            extra: f32::from(u8::from(own.is_some())),
             ..Default::default()
         };
         let from = [Some(&now.view), run.as_ref().map(|c| &c.view)];
@@ -723,7 +724,12 @@ impl Engine {
         if faults {
             let next = worn.then(|| self.take((wide, rows.1), [0.0, rows.0 as f32, wide as f32, rows.1 as f32]));
             let into = next.as_ref().map_or((target, format), |c| (&c.view, LIGHT));
-            r.draw(Pass::Faults, into, StepNumbers { from0: now.part, ..step }, &[Some(&now.view)])?;
+            r.draw(
+                Pass::Faults,
+                into,
+                StepNumbers { from0: now.part, extra: if worn { 0.0 } else { w.numbers.dither }, ..step },
+                &[Some(&now.view)],
+            )?;
             let Some(next) = next else {
                 self.pool.push(now);
                 return Ok(());

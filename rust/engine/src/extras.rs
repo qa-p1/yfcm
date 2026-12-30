@@ -43,6 +43,8 @@ pub(crate) struct ExtraNumbers {
 pub(crate) struct Needs {
     /// Glass that bends or colours light, or a flash.
     pub glass: bool,
+    /// It bends the picture, so more places have to be looked at.
+    pub bends: bool,
     /// Parts of the picture are blurred.
     pub blur: bool,
     /// Light is added around lamps or everywhere.
@@ -125,11 +127,11 @@ pub(crate) fn extras(r: &Recipe) -> (ExtraNumbers, Needs) {
 fn glass(g: &Glass, x: &mut ExtraNumbers, n: &mut Needs) {
     if let Some(f) = g.fish.filter(|f| f.much > 0.0 || f.round) {
         x.fish = [part(f.much).max(0.02), f32::from(u8::from(f.round)), 0.0, 0.0];
-        n.glass = true;
+        (n.glass, n.bends) = (true, true);
     }
     if let Some(m) = g.mirrors {
         x.mirrors = [f32::from(m.count.clamp(3, 12)), part(m.x), part(m.y), m.angle.to_radians()];
-        n.glass = true;
+        (n.glass, n.bends) = (true, true);
     }
     if let Some(p) = g.prism.filter(|p| p.much > 0.0) {
         let kind = match p.kind {

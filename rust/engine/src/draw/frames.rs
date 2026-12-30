@@ -473,7 +473,7 @@ fn peel(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
             ([g.x + g.w, g.y + g.h], [g.x, g.y + g.h]),
             ([g.x, g.y + g.h], [g.x, g.y]),
         ] {
-            let long = (to[0] - from[0] as f32).hypot(to[1] - from[1] as f32);
+            let long = f32::hypot(to[0] - from[0], to[1] - from[1]);
             let d = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
             for i in 0..160 {
                 let at = i as f32 / 160.0 * long;
@@ -493,7 +493,10 @@ fn peel(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
     let dark = ragged(0.006, 0.020, 85);
     let paste = move |x: f32, y: f32| {
         let v = cloud(x / u * 9.0, y / u * 9.0, salt + 86);
-        thin(blend([0.13, 0.09, 0.07, 1.0], [0.40, 0.25, 0.13, 1.0], (0.5 + v).clamp(0.0, 1.0)), (0.86 + 0.35 * v).min(1.0))
+        thin(
+            blend([0.13, 0.09, 0.07, 1.0], [0.40, 0.25, 0.13, 1.0], (0.5 + v).clamp(0.0, 1.0)),
+            (0.86 + 0.35 * v).min(1.0),
+        )
     };
     b.soft(&dark, 0.0022 * u, paste);
     // Never past the picture: there is nothing behind it.
@@ -513,7 +516,8 @@ fn lit(b: &mut Board, text: &str, at: Point, size: f32, turn: f32, c: Ink) {
 }
 
 /// One frame of film along its edges: holes, numbers, a bar code of the factory.
-fn film_edge(b: &mut Board, g: &Gate, edge: f32, lying: bool, unit: f32, n: u32, note: &str, light: Ink) {
+fn film_edge(b: &mut Board, g: &Gate, edge: f32, unit: f32, n: u32, note: &str, light: Ink) {
+    let lying = g.w >= g.h;
     // Film is 35 mm wide with a picture of 24, and has eight holes for 38 mm.
     let mm = unit / 24.0;
     let long = if lying { g.w } else { g.h };
@@ -608,7 +612,7 @@ fn strip(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
         Kind::Film => {
             b.fill_by(&whole(l), base);
             let edge = if lying { g0.y } else { g0.x };
-            film_edge(b, &g0, edge, lying, u, first, &note_of(f, "SAFETY FILM"), light);
+            film_edge(b, &g0, edge, u, first, &note_of(f, "SAFETY FILM"), light);
         }
         _ => {
             b.fill_by(&whole(l), base);
@@ -945,8 +949,8 @@ fn border(f: &Frame, l: &Layout, b: &mut Board, small: Option<&Picture>, salt: u
                     [((x - 0.5) / k + 0.5) * soft.wide as f32, ((y - tall / 2.0) / k * ratio + 0.5) * soft.high as f32];
                 shade(soft.at(q[0], q[1], 1.0), -0.10)
             };
-            c = at(0.5, tall - 0.02);
             b.flood(at);
+            c = colours_of(p)[1];
         }
         (Fill::Blur, None) => b.flood(|_, _| [0.35, 0.33, 0.32, 1.0]),
         (Fill::Own, Some(p)) => {

@@ -258,7 +258,7 @@ impl Cover {
             for i in 0..o.len() {
                 let (a, b) = (o[i], o[(i + 1) % o.len()]);
                 let shift = |p: Point| [p[0] - c.left as f32, p[1] - c.top as f32];
-                edge(&mut sum, line, c.high, shift(a), shift(b));
+                edges(&mut sum, line, c.high, shift(a), shift(b));
             }
         }
         for (row, out) in sum.chunks_exact(line).zip(c.v.chunks_exact_mut(c.wide)) {
@@ -333,11 +333,39 @@ impl Cover {
         Some(c)
     }
 
-    pub fn at(&self, x: usize, y: usize) -> f32 {
+    #[cfg(test)]
+    fn at(&self, x: usize, y: usize) -> f32 {
         if x < self.left || y < self.top || x >= self.left + self.wide || y >= self.top + self.high {
             return 0.0;
         }
         self.v[(y - self.top) * self.wide + x - self.left]
+    }
+}
+
+/// An edge may leave the window to the left or right. What is outside counts at the rim, so it is cut there first.
+fn edges(sum: &mut [f32], line: usize, high: usize, a: Point, b: Point) {
+    let most = (line - 2) as f32;
+    let inside = |p: Point| (0.0..=most).contains(&p[0]);
+    if inside(a) && inside(b) {
+        return edge(sum, line, high, a, b);
+    }
+    let mut cuts = [0.0, 1.0, 1.0, 1.0];
+    let mut n = 1;
+    for x in [0.0, most] {
+        let t = (x - a[0]) / (b[0] - a[0]);
+        if t > 0.0 && t < 1.0 {
+            cuts[n] = t;
+            n += 1;
+        }
+    }
+    if cuts[1] > cuts[2] {
+        cuts.swap(1, 2);
+    }
+    let at = |t: f32| [(a[0] + (b[0] - a[0]) * t).clamp(0.0, most), a[1] + (b[1] - a[1]) * t];
+    for w in cuts.windows(2) {
+        if w[0] < w[1] {
+            edge(sum, line, high, at(w[0]), at(w[1]));
+        }
     }
 }
 

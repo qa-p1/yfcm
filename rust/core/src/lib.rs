@@ -5,6 +5,7 @@ mod cube;
 mod exif;
 pub mod look;
 mod params;
+pub mod parts;
 mod recipe;
 mod table;
 

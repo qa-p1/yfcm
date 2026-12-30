@@ -3,9 +3,13 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Camera, Flash, Params, look::Look};
+use crate::{
+    Camera, Params,
+    look::Look,
+    parts::{DateStamp, Flashed, Frame, Glass, Texture, kindly},
+};
 
-pub const RECIPE_VERSION: u32 = 1;
+pub const RECIPE_VERSION: u32 = 2;
 
 /// What was done to a shot. The original beside it is never changed, so this is all it takes to make the picture again.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -23,7 +27,15 @@ pub struct Recipe {
     #[serde(default = "all", skip_serializing_if = "is_all")]
     pub strength: f32,
     #[serde(default)]
-    pub flash: Flash,
+    pub flash: Flashed,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub glass: Option<Glass>,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub texture: Option<Texture>,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub stamp: Option<DateStamp>,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub frame: Option<Frame>,
     /// Everything that is thrown like dice comes from this number.
     pub seed: u32,
     /// What a newer yfcm wrote. It is kept, so opening a shot in an old one loses nothing.
@@ -59,7 +71,11 @@ impl Recipe {
             p: camera.p.clone(),
             look: None,
             strength: 1.0,
-            flash: camera.flash,
+            flash: Flashed::Word(camera.flash),
+            glass: None,
+            texture: None,
+            stamp: None,
+            frame: None,
             seed,
             rest: Map::new(),
         }

@@ -1,0 +1,454 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+
+import 'bridge/api/live.dart' show LiveShape;
+import 'cameras.dart';
+import 'capture/capture.dart';
+import 'capture/fake.dart';
+import 'capture/native.dart';
+import 'darkroom.dart';
+import 'errors.dart';
+import 'live.dart';
+import 'log.dart';
+import 'looks.dart';
+import 'recipe.dart';
+import 'settings.dart';
+import 'shots.dart';
+
+const flashSetting = Setting('flash', 'off');
+const timerSetting = Setting<num>('timer', 0);
+
+/// How many photos follow the timer.
+const rowSetting = Setting<num>('row', 1);
+
+/// The shape of the picture: `camera` takes the one of the camera in use, else its name in [shapes].
+const shapeSetting = Setting('shape', 'camera');
+const mirrorSetting = Setting('mirror', true);
+const naturalSetting = Setting('natural', false);
+
+/// Width to height, lying down.
+const shapes = <String, double>{
+  '3:4': 4 / 3,
+  '1:1': 1,
+  '9:16': 16 / 9,
+  '4:5': 5 / 4,
+  '2:3': 3 / 2,
+  '2.39': 2.39,
+  '65:24': 65 / 24,
+  '2:1': 2,
+};
+
+/// The shape of the next picture with a camera, upright or lying.
+double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
+  final name = settings.pick(shapeSetting);
+  final wide = name == 'camera' ? (c.shape ?? 4 / 3) : (shapes[name] ?? 4 / 3);
+  // A half frame stands upright in every camera.
+  return wide < 1 || lying ? wide : 1 / wide;
+}
+
+final captureProvider = Provider<Capture>((ref) {
+  if (FakeCapture.wanted) return FakeCapture();
+  final c = NativeCapture();
+  ref.onDispose(c.end);
+  return c;
+});
+
+/// What the camera page needs to know.
+@immutable
+class Shooting {
+  const Shooting({
+    this.live,
+    this.capture = const CaptureState(),
+    this.lenses = const [],
+    this.side = Side.back,
+    this.zoom = 1,
+    this.ev = 0,
+    this.at,
+    this.locked = false,
+    this.countdown = 0,
+    this.presses = 0,
+    this.taking = 0,
+    this.trouble,
+    this.ratio = 0.75,
+    this.lying = false,
+  });
+
+  final LivePicture? live;
+  final CaptureState capture;
+  final List<Lens> lenses;
+  final Side side;
+
+  /// Seen from the usual lens.
+  final double zoom;
+  final double ev;
+
+  /// Where a finger asked for focus and light, 0 to 1 in the picture on the screen.
+  final (double, double)? at;
+  final bool locked;
+
+  /// Seconds left of the timer.
+  final int countdown;
+
+  /// Goes up with each photo, so that the page can blink.
+  final int presses;
+
+  /// Photos that the camera has not handed over yet.
+  final int taking;
+  final Trouble? trouble;
+
+  /// Width to height of the picture on the screen.
+  final double ratio;
+
+  /// The feed lies, as on a computer.
+  final bool lying;
+
+  List<Lens> get here => [
+    for (final l in lenses)
+      if (l.side == side) l,
+  ];
+  bool get canTurn => {for (final l in lenses) l.side}.length > 1;
+  double get least => here.isEmpty ? 1 : here.map((l) => l.factor).reduce(min);
+  double get most =>
+      here.isEmpty ? 1 : here.map((l) => l.factor * (l.factor >= 1 ? l.maxZoom / l.factor : 1)).reduce(max);
+  bool get hasFlash => here.any((l) => l.flash);
+  bool get isFront => side == Side.front;
+  bool get canNatural => here.any((l) => l.raw);
+
+  /// Phones know how they are held. Computers do not.
+  bool get canTilt => side != Side.outside;
+
+  Shooting copyWith({
+    LivePicture? Function()? live,
+    CaptureState? capture,
+    List<Lens>? lenses,
+    Side? side,
+    double? zoom,
+    double? ev,
+    (double, double)? Function()? at,
+    bool? locked,
+    int? countdown,
+    int? presses,
+    int? taking,
+    Trouble? Function()? trouble,
+    double? ratio,
+    bool? lying,
+  }) => Shooting(
+    live: live == null ? this.live : live(),
+    capture: capture ?? this.capture,
+    lenses: lenses ?? this.lenses,
+    side: side ?? this.side,
+    zoom: zoom ?? this.zoom,
+    ev: ev ?? this.ev,
+    at: at == null ? this.at : at(),
+    locked: locked ?? this.locked,
+    countdown: countdown ?? this.countdown,
+    presses: presses ?? this.presses,
+    taking: taking ?? this.taking,
+    trouble: trouble == null ? this.trouble : trouble(),
+    ratio: ratio ?? this.ratio,
+    lying: lying ?? this.lying,
+  );
+}
+
+/// The camera at work: it keeps the feed, the look and the settings together, and turns presses into shots.
+class Shooter extends Notifier<Shooting> {
+  Capture get _capture => ref.read(captureProvider);
+  StreamSubscription<CaptureState>? _states;
+  StreamSubscription<void>? _moved;
+  final _dice = Random();
+  late var _seed = _dice.nextInt(1 << 31);
+  Timer? _count;
+  bool _open = false;
+  int _pixels = 1080;
+  Future<void> _turn = Future.value();
+
+  @override
+  Shooting build() {
+    ref.onDispose(() {
+      unawaited(_states?.cancel());
+      unawaited(_moved?.cancel());
+      _count?.cancel();
+    });
+    ref.listen(chosenProvider, (_, _) => _relook());
+    ref.listen(settingsProvider, (a, b) {
+      if (a == null) return;
+      if (a.pick(tweaks) != b.pick(tweaks) || a.pick(shapeSetting) != b.pick(shapeSetting)) _relook();
+      if (a.pick(flashSetting) != b.pick(flashSetting) || a.pick(naturalSetting) != b.pick(naturalSetting)) _set();
+      if (a.pick(mirrorSetting) != b.pick(mirrorSetting)) _reshape();
+    });
+    return const Shooting();
+  }
+
+  Map<String, Object?> get _settings => ref.read(settingsProvider);
+
+  FlashMode get _flash => FlashMode.values.asNameMap()[_settings.pick(flashSetting)] ?? FlashMode.off;
+
+  /// One thing after the other: opening, closing and turning never overlap.
+  Future<void> _inTurn(Future<void> Function() what) =>
+      _turn = _turn.then((_) => what()).onError((e, _) => _trouble(e, Trouble.cameraFailed));
+
+  void _trouble(Object? e, Trouble or) {
+    if (e is! YfTrouble) Log.say(or.name, e);
+    if (ref.mounted) state = state.copyWith(trouble: () => e is YfTrouble ? e.trouble : or);
+  }
+
+  void understood() => state = state.copyWith(trouble: () => null);
+
+  // ---- the feed
+
+  /// Starts the camera. Called when its page comes to the front.
+  Future<void> open() => _inTurn(() async {
+    _open = true;
+    final all = await ref.read(camerasProvider.future);
+    _states ??= _capture.states.listen(_hear);
+    _moved ??= _capture.moved.listen((_) {
+      if (!state.locked && state.ev == 0) letGo();
+    });
+    if (state.lenses.isEmpty) {
+      final lenses = await _capture.lenses();
+      if (lenses.isEmpty) {
+        state = state.copyWith(capture: const CaptureState(status: CaptureStatus.missing));
+        return;
+      }
+      final side = lenses.any((l) => l.side == Side.back) ? Side.back : lenses.first.side;
+      state = state.copyWith(lenses: lenses, side: side, lying: side == Side.outside);
+    }
+    if (state.live == null) {
+      final c = ref.read(chosenProvider) ?? all.first;
+      state = state.copyWith(ratio: shapeOf(c, _settings, lying: state.lying));
+      final live = await LivePicture.open(_shape(), _recipe(c));
+      state = state.copyWith(live: () => live);
+    }
+    await _start();
+  });
+
+  Future<void> _start() async {
+    final here = state.here;
+    if (here.isEmpty || state.live == null) return;
+    final lens = here.reduce((a, b) => (a.factor - 1).abs() <= (b.factor - 1).abs() ? a : b);
+    await _capture.open(lens, state.live!.id, _wanted());
+  }
+
+  /// Gives the camera back to the system. The last picture stays on the screen.
+  Future<void> close() {
+    cancelTimer();
+    return _inTurn(() async {
+      _open = false;
+      await _capture.close();
+    });
+  }
+
+  void _hear(CaptureState now) {
+    if (!ref.mounted) return;
+    final before = state.capture;
+    state = state.copyWith(capture: now);
+    if (before.quarters != now.quarters || before.cut != now.cut || before.hot != now.hot) _reshape();
+  }
+
+  CaptureSettings _wanted() {
+    (double, double)? feed((double, double)? at) => at == null ? null : _onFeed(at);
+    return CaptureSettings(
+      zoom: state.zoom,
+      ev: state.ev,
+      flash: _flash,
+      focusAt: feed(state.at),
+      lightAt: feed(state.at),
+      locked: state.locked,
+      natural: _settings.pick(naturalSetting),
+    );
+  }
+
+  /// From a place in the picture to the same place in the whole upright feed, which is larger.
+  (double, double) _onFeed((double, double) at) {
+    final c = state.capture;
+    final feed = c.quarters.isOdd ? c.high / c.wide : c.wide / c.high;
+    var (w, h) = state.ratio < feed ? (state.ratio / feed, 1.0) : (1.0, feed / state.ratio);
+    w /= max(1, c.cut);
+    h /= max(1, c.cut);
+    return (0.5 + (at.$1 - 0.5) * w, 0.5 + (at.$2 - 0.5) * h);
+  }
+
+  void _set() {
+    if (_open) unawaited(_capture.set(_wanted()).onError((e, _) => Log.say('set', e)));
+  }
+
+  // ---- the look
+
+  Recipe _recipe(Camera c) => recipeFor(c, _settings, seed: _seed);
+
+  bool get _mirrored => state.side == Side.front;
+
+  LiveShape _shape() {
+    final hot = state.capture.hot;
+    final wide = hot ? min(_pixels, 720) : _pixels;
+    final lying = state.ratio > 1;
+    // Even numbers, and the longer side decides, so that no shape costs more than another.
+    final long = wide * 4 / 3;
+    var w = lying ? long : min(wide.toDouble(), long * state.ratio);
+    if (!lying && w / state.ratio > long) w = long * state.ratio;
+    final h = w / state.ratio;
+    return LiveShape(
+      wide: (w / 2).round() * 2,
+      high: (h / 2).round() * 2,
+      quarters: state.capture.quarters,
+      mirror: _mirrored,
+      zoom: max(1, state.capture.cut),
+      seed: _seed,
+      fps: 0,
+      film: false,
+    );
+  }
+
+  /// How many pixels the picture has across on this screen. More would only make the device warm.
+  void sharpFor(double pixels) {
+    final want = pixels.round().clamp(320, 1290);
+    if ((want - _pixels).abs() < 8) return;
+    _pixels = want;
+    _reshape();
+  }
+
+  void _reshape() {
+    final live = state.live;
+    if (live != null) unawaited(live.shape(_shape()).onError((e, _) => Log.say('shape', e)));
+  }
+
+  void _relook() {
+    final c = ref.read(chosenProvider);
+    if (c == null) return;
+    final ratio = shapeOf(c, _settings, lying: state.lying);
+    final other = ratio != state.ratio;
+    if (other) state = state.copyWith(ratio: ratio);
+    final live = state.live;
+    if (live == null) return;
+    unawaited(live.look(_recipe(c)).onError((e, _) => Log.say('look', e)));
+    if (other) _reshape();
+  }
+
+  // ---- what a finger does
+
+  void zoom(double to) {
+    final z = to.clamp(state.least, state.most).toDouble();
+    if (z == state.zoom) return;
+    state = state.copyWith(zoom: z);
+    _set();
+  }
+
+  void focus((double, double) at, {bool lock = false}) {
+    state = state.copyWith(at: () => at, locked: lock, ev: 0);
+    _set();
+  }
+
+  /// Focus and light are up to the device again.
+  void letGo() {
+    if (state.at == null && state.ev == 0 && !state.locked) return;
+    state = state.copyWith(at: () => null, locked: false, ev: 0);
+    _set();
+  }
+
+  void light(double ev) {
+    state = state.copyWith(ev: ev.clamp(-3, 3).toDouble());
+    _set();
+  }
+
+  Future<void> turnAround() => _inTurn(() async {
+    final sides = {for (final l in state.lenses) l.side}.toList();
+    if (sides.length < 2) return;
+    final side = sides[(sides.indexOf(state.side) + 1) % sides.length];
+    state = state.copyWith(side: side, zoom: 1, ev: 0, at: () => null, locked: false);
+    _reshape();
+    await _start();
+  });
+
+  // ---- the shutter
+
+  /// The shutter button. With a timer it counts first, and a second press stops the counting.
+  void press() {
+    if (state.countdown > 0) return cancelTimer();
+    if (!state.capture.runs) return;
+    final wait = _settings.pick(timerSetting).toInt();
+    final row = _settings.pick(rowSetting).toInt().clamp(1, 10);
+    if (wait == 0) {
+      unawaited(shoot());
+      return;
+    }
+    state = state.copyWith(countdown: wait);
+    _count = Timer.periodic(const Duration(seconds: 1), (t) {
+      state = state.copyWith(countdown: state.countdown - 1);
+      if (state.countdown > 0) return;
+      t.cancel();
+      unawaited(_row(row));
+    });
+  }
+
+  void cancelTimer() {
+    _count?.cancel();
+    if (state.countdown > 0) state = state.copyWith(countdown: 0);
+  }
+
+  Future<void> _row(int n) async {
+    for (var i = 0; i < n && ref.mounted && state.capture.runs; i++) {
+      await shoot();
+      if (i + 1 < n) await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+  }
+
+  /// Takes one photo now, also while others are on their way.
+  Future<Shot?> shoot() async {
+    final c = ref.read(chosenProvider);
+    if (c == null || !state.capture.runs) return null;
+    final shots = ref.read(shotsProvider.notifier);
+    final ratio = state.ratio;
+    final mirror = _mirrored && _settings.pick(mirrorSetting);
+    final cut = max(1.0, state.capture.cut);
+    final at = DateTime.now();
+    // This picture gets the dust and leaks that were on the screen, the next one gets others.
+    var recipe = _recipe(c);
+    recipe = recipe.copyWith(
+      rest: {...recipe.rest, 'shape': ratio, if (mirror) 'mirror': true, if (cut > 1) 'cut': cut},
+    );
+    state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
+    try {
+      final folder = shots.folder(at: at);
+      final taking = _capture.take(folder.path);
+      _nextSeed();
+      final (taken, _) = await (taking, shots.noteDown(folder, recipe)).wait;
+      final turned = taken.quarters.isOdd && ratio != 1;
+      if (turned) {
+        recipe = recipe.copyWith(rest: {...recipe.rest, 'shape': 1 / ratio});
+        await shots.noteDown(folder, recipe);
+      }
+      final shot = Shot(
+        id: p.basename(folder.path),
+        folder: folder.path,
+        taken: at,
+        original: p.basename(taken.path),
+        raw: taken.raw == null || taken.raw == taken.path ? null : p.basename(taken.raw!),
+        film: taken.film == null ? null : p.basename(taken.film!),
+        camera: c.id,
+        ratio: turned ? 1 / ratio : ratio,
+      );
+      await shots.add(shot);
+      if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);
+      return shot;
+    } on ParallelWaitError<(Taken?, void), (AsyncError?, AsyncError?)> catch (e) {
+      _trouble((e.errors.$1 ?? e.errors.$2)?.error, Trouble.photoFailed);
+    } on Object catch (e) {
+      _trouble(e, Trouble.photoFailed);
+    } finally {
+      if (ref.mounted) state = state.copyWith(taking: state.taking - 1);
+    }
+    return null;
+  }
+
+  void _nextSeed() {
+    _seed = _dice.nextInt(1 << 31);
+    _relook();
+    _reshape();
+  }
+}
+
+final shooterProvider = NotifierProvider<Shooter, Shooting>(Shooter.new);

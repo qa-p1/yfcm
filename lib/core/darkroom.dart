@@ -1,0 +1,173 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+
+import 'bridge/api/photo.dart' as rust;
+import 'errors.dart';
+import 'files/places.dart';
+import 'files/whole.dart';
+import 'log.dart';
+import 'recipe.dart';
+import 'rust.dart';
+import 'settings.dart';
+import 'shots.dart';
+
+/// Finished photos go into the photos of the system, or on a computer into the folder for pictures.
+const saveFinished = Setting('saveFinished', true);
+
+/// How good the JPEG is, 1 to 100.
+const quality = Setting('quality', 95);
+
+/// How the darkroom makes a picture of a shot. A film or a bridge to another tool can stand in for it in a test.
+rust.Develop developOf(Shot s, Recipe r, {int longest = 0}) => rust.Develop(
+  from: s.originalPath,
+  recipe: r.write(),
+  shape: ((r.rest['shape'] as num?) ?? 0).toDouble(),
+  mirror: (r.rest['mirror'] as bool?) ?? false,
+  zoom: ((r.rest['cut'] as num?) ?? 1).toDouble(),
+  longest: longest,
+);
+
+/// Hands a finished file over. On a phone it goes into the photos, on a computer into a folder.
+typedef HandOver = Future<void> Function(File finished, String name);
+
+final handOverProvider = Provider<HandOver>((ref) {
+  final folder = ref.watch(placesProvider).pictures;
+  if (folder != null) {
+    return (file, name) async {
+      await folder.create(recursive: true);
+      var to = File(p.join(folder.path, name));
+      for (var n = 2; to.existsSync(); n++) {
+        to = File(p.join(folder.path, '${p.withoutExtension(name)}-$n${p.extension(name)}'));
+      }
+      await writeWhole(to, await file.readAsBytes());
+    };
+  }
+  const door = MethodChannel('yfcm/capture');
+  return (file, name) async {
+    final said = await door.invokeMethod<String>('addToPhotos', {'path': file.path, 'name': name});
+    if (said == 'refused') throw YfTrouble(Trouble.photosRefused);
+    if (said != 'ok') throw YfTrouble(Trouble.saveFailed, said);
+  };
+});
+
+/// What the darkroom is busy with, and the last thing that went wrong.
+class DarkroomState {
+  const DarkroomState({this.waiting = 0, this.trouble});
+  final int waiting;
+  final Trouble? trouble;
+}
+
+/// Develops shots one after the other, in the background: first a small picture of each for the screen, then the full
+/// ones. What was not done when the app ended is done after the next start.
+class Darkroom extends Notifier<DarkroomState> {
+  final _small = <String>[];
+  final _full = <String>[];
+  var _busy = false;
+  final _tried = <String, int>{};
+
+  @override
+  DarkroomState build() => const DarkroomState();
+
+  /// After the start: what an earlier run left undone.
+  Future<void> resume() async {
+    await ref.read(shotsProvider.notifier).ready;
+    for (final s in ref.read(shotsProvider)) {
+      if (s.gone == null && (s.seen == 0 || !s.saved)) develop(s.id);
+    }
+  }
+
+  void develop(String id) {
+    if (!_small.contains(id)) _small.add(id);
+    if (!_full.contains(id)) _full.add(id);
+    _tell();
+    unawaited(_work());
+  }
+
+  /// Nothing is waiting any more. For tests, and before the app is closed.
+  Future<void> idle() async {
+    while (_busy || _small.isNotEmpty || _full.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+
+  void _tell([Trouble? t]) {
+    if (ref.mounted) state = DarkroomState(waiting: {..._small, ..._full}.length, trouble: t ?? state.trouble);
+  }
+
+  void understood() => state = DarkroomState(waiting: state.waiting);
+
+  Future<void> _work() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      while (ref.mounted && (_small.isNotEmpty || _full.isNotEmpty)) {
+        final small = _small.isNotEmpty;
+        final id = (small ? _small : _full).removeAt(0);
+        final shot = ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
+        if (shot == null || shot.isFilm) continue;
+        try {
+          await (small ? _view(shot) : _finish(shot));
+        } on Object catch (e) {
+          final t = e is YfTrouble ? e.trouble : (isFull(e) ? Trouble.diskFull : Trouble.saveFailed);
+          if (e is! YfTrouble) Log.say('develop', e);
+          final tries = _tried[id] = (_tried[id] ?? 0) + 1;
+          // Once more, then it waits for the next start. The original is safe.
+          if (tries < 2 && t == Trouble.saveFailed) {
+            _small.add(id);
+            _full.add(id);
+          } else {
+            _tell(t);
+          }
+        }
+        _tell();
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _view(Shot shot) async {
+    final part = '${shot.viewPath}.part';
+    await Rust.ready();
+    final r = await shot.recipe();
+    final made = await rust.develop(d: developOf(shot, r, longest: 1600), to: part, quality: 88);
+    await File(part).rename(shot.viewPath);
+    if (!ref.mounted) return;
+    await ref
+        .read(shotsProvider.notifier)
+        .change(shot.id, (s) => s.copyWith(seen: s.seen + 1, ratio: made.wide / made.high));
+  }
+
+  Future<void> _finish(Shot shot) async {
+    if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
+    await Rust.ready();
+    final t = shot.id.split('-');
+    final name = 'yfcm-${t.take(3).join('-')}.jpg';
+    final out = File(p.join(ref.read(placesProvider).cache.path, 'out', name));
+    await out.parent.create(recursive: true);
+    try {
+      final r = await shot.recipe();
+      final cooked = shot.rest['cooked'];
+      await rust.develop(
+        d: developOf(shot, r),
+        to: out.path,
+        quality: ref.read(settingsProvider).pick(quality).toInt(),
+      );
+      await ref.read(handOverProvider)(out, name);
+      // It was changed while this was made: the next one in the line makes it again.
+      if (ref.mounted) {
+        await ref
+            .read(shotsProvider.notifier)
+            .change(shot.id, (s) => s.rest['cooked'] == cooked ? s.copyWith(saved: true) : s);
+      }
+    } finally {
+      if (out.existsSync()) await out.delete();
+    }
+  }
+}
+
+final darkroomProvider = NotifierProvider<Darkroom, DarkroomState>(Darkroom.new);

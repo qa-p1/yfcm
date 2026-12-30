@@ -22,6 +22,15 @@ class FakeCapture implements Capture {
 
   @override
   Stream<CaptureState> get states => _states.stream;
+  @override
+  Stream<Press> get buttons => const Stream.empty();
+  @override
+  Stream<void> get moved => const Stream.empty();
+
+  /// A hand that sways a little, and is level now and then.
+  @override
+  Stream<double> get tilt =>
+      Stream.periodic(const Duration(milliseconds: 50), (i) => ((i % 160) - 80).abs() / 80 * 9 - 3);
 
   void _say(CaptureState s) => _states.add(_now = s);
 

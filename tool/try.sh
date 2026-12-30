@@ -4,7 +4,7 @@
 # DO holds what a person does, one after the other, with ";" between:
 #   x,y (tap)  hold:x,y,seconds  drag:x,y,x,y[,seconds]  type:words  key:name  wait:seconds  shot:FILE.png
 out=$1 size=${2:-390x844} wait=${3:-4}
-export YFCM_FAKE=${YFCM_FAKE-1} YFCM_DIR=${YFCM_DIR:-$(mktemp -d)} YFCM_SIZE=$size
+export YFCM_FAKE=${YFCM_FAKE-1} YFCM_HOME=${YFCM_HOME:-$(mktemp -d)} YFCM_SIZE=$size
 export DO out wait log=${LOG:-/tmp/yfcm-run.log} app=build/linux/x64/${KIND:-debug}/bundle/yfcm
 xvfb-run -a -s "-screen 0 ${size}x24" sh -c '
   $app $OPEN > $log 2>&1 &

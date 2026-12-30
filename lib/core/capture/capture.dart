@@ -60,6 +60,10 @@ class CaptureState {
     this.focusing = false,
     this.dark = false,
     this.hot = false,
+    this.cut = 1,
+    this.raw = false,
+    this.aperture,
+    this.turned = 0,
   });
 
   final CaptureStatus status;
@@ -80,18 +84,47 @@ class CaptureState {
   /// The device is hot: the live picture gets smaller, never the photo.
   final bool hot;
 
-  CaptureState copyWith({CaptureStatus? status, double? iso, double? shutter, bool? focusing, bool? dark, bool? hot}) =>
-      CaptureState(
-        status: status ?? this.status,
-        wide: wide,
-        high: high,
-        quarters: quarters,
-        iso: iso ?? this.iso,
-        shutter: shutter ?? this.shutter,
-        focusing: focusing ?? this.focusing,
-        dark: dark ?? this.dark,
-        hot: hot ?? this.hot,
-      );
+  /// Zoom that the device leaves to the engine.
+  final double cut;
+
+  /// A photo without the processing of the system can be taken now.
+  final bool raw;
+  final double? aperture;
+
+  /// Quarters clockwise that things on the screen turn to stand upright, however the device is held.
+  final int turned;
+
+  bool get runs => status == CaptureStatus.running;
+
+  CaptureState copyWith({
+    CaptureStatus? status,
+    int? wide,
+    int? high,
+    int? quarters,
+    double? iso,
+    double? shutter,
+    bool? focusing,
+    bool? dark,
+    bool? hot,
+    double? cut,
+    bool? raw,
+    double? aperture,
+    int? turned,
+  }) => CaptureState(
+    status: status ?? this.status,
+    wide: wide ?? this.wide,
+    high: high ?? this.high,
+    quarters: quarters ?? this.quarters,
+    cut: cut ?? this.cut,
+    raw: raw ?? this.raw,
+    aperture: aperture ?? this.aperture,
+    turned: turned ?? this.turned,
+    iso: iso ?? this.iso,
+    shutter: shutter ?? this.shutter,
+    focusing: focusing ?? this.focusing,
+    dark: dark ?? this.dark,
+    hot: hot ?? this.hot,
+  );
 }
 
 /// What a person can set. What a device cannot do is left alone.
@@ -104,6 +137,7 @@ class CaptureSettings {
     this.focusAt,
     this.lightAt,
     this.locked = false,
+    this.natural = false,
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -116,6 +150,9 @@ class CaptureSettings {
   final (double, double)? lightAt;
   final bool locked;
 
+  /// Photos without the processing of the system: one lens, one moment, RAW.
+  final bool natural;
+
   CaptureSettings copyWith({
     double? zoom,
     double? ev,
@@ -123,6 +160,7 @@ class CaptureSettings {
     (double, double)? Function()? focusAt,
     (double, double)? Function()? lightAt,
     bool? locked,
+    bool? natural,
   }) => CaptureSettings(
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
@@ -130,13 +168,14 @@ class CaptureSettings {
     focusAt: focusAt == null ? this.focusAt : focusAt(),
     lightAt: lightAt == null ? this.lightAt : lightAt(),
     locked: locked ?? this.locked,
+    natural: natural ?? this.natural,
   );
 }
 
 /// A photo as the camera wrote it.
 @immutable
 class Taken {
-  const Taken(this.path, {this.raw, this.film});
+  const Taken(this.path, {this.raw, this.film, this.quarters = 0});
 
   /// The original. Never changed after this.
   final String path;
@@ -146,11 +185,24 @@ class Taken {
 
   /// The moment around a live photo.
   final String? film;
+
+  /// Quarters clockwise that the device was turned. The file itself stands upright.
+  final int quarters;
 }
+
+/// A button of the device that presses the shutter.
+enum Press { down, up, cancel }
 
 /// The camera of a device. One implementation for each system, and one for machines without a camera.
 abstract interface class Capture {
   Stream<CaptureState> get states;
+  Stream<Press> get buttons;
+
+  /// Something else is in front of the camera now, so a place that was tapped means nothing any more.
+  Stream<void> get moved;
+
+  /// How many degrees the horizon stands off the picture, while somebody listens.
+  Stream<double> get tilt;
 
   /// All lenses, the usual one first. Empty when there is no camera.
   Future<List<Lens>> lenses();

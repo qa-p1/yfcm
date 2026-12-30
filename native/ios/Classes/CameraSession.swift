@@ -37,6 +37,7 @@ final class CameraSession: NSObject {
     let center = NotificationCenter.default
     center.addObserver(self, selector: #selector(interrupted), name: .AVCaptureSessionWasInterrupted, object: session)
     center.addObserver(self, selector: #selector(resumed), name: .AVCaptureSessionInterruptionEnded, object: session)
+    center.addObserver(self, selector: #selector(moved), name: AVCaptureDevice.subjectAreaDidChangeNotification, object: nil)
     center.addObserver(self, selector: #selector(failed), name: .AVCaptureSessionRuntimeError, object: session)
   }
 
@@ -263,6 +264,15 @@ final class CameraSession: NSObject {
       },
       d.observe(\.isAdjustingFocus) { [weak self] d, _ in self?.send(["focusing": d.isAdjustingFocus]) },
     ]
+    if #available(iOS 17.0, *) {
+      _ = turn(d)
+      guard let held = coordinator as? AVCaptureDevice.RotationCoordinator else { return }
+      watched.append(
+        held.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.initial, .new]) { [weak self] c, _ in
+          let by = Int(c.videoRotationAngleForHorizonLevelCapture) / 90 - 1
+          self?.send(["turned": ((d.position == .front ? by : -by) + 4) % 4])
+        })
+    }
   }
 
   private func tell(_ now: String) {
@@ -303,6 +313,8 @@ final class CameraSession: NSObject {
     default: break
     }
   }
+  /// Something else is in front of the camera: a place that was tapped means nothing any more.
+  @objc private func moved(_: Notification) { send(["moved": true]) }
   @objc private func resumed(_: Notification) { queue.async { if self.wanted { self.tell("running") } } }
   @objc private func failed(_ n: Notification) {
     queue.async {

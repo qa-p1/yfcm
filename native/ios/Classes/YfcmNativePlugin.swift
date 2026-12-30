@@ -19,6 +19,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     let door = FlutterMethodChannel(name: "yfcm/capture", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(me, channel: door)
     FlutterEventChannel(name: "yfcm/states", binaryMessenger: registrar.messenger()).setStreamHandler(me)
+    FlutterEventChannel(name: "yfcm/tilt", binaryMessenger: registrar.messenger()).setStreamHandler(Tilt())
   }
 
   private init(_ registrar: FlutterPluginRegistrar) {
@@ -64,6 +65,12 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     case "close": camera.close { DispatchQueue.main.async { result(nil) } }
     case "facts": camera.facts { result($0) }
     case "memory": result(Self.memory())
+    case "places":
+      let find = { (d: FileManager.SearchPathDirectory) in
+        FileManager.default.urls(for: d, in: .userDomainMask).first?.path ?? NSTemporaryDirectory()
+      }
+      // Documents, so that the originals can be seen in the Files app and are part of a backup.
+      result(["data": find(.documentDirectory), "cache": find(.cachesDirectory)])
     case "addToPhotos": Album.add(args["path"] as? String ?? "") { result($0) }
     case "settings":
       if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }

@@ -31,7 +31,7 @@ pub fn lines(p: &Picture) -> Vec<u8> {
     let mut all: Vec<f32> = steep.iter().map(|s| s[2]).collect();
     all.sort_by(f32::total_cmp);
     let share = |part: f32| all[((all.len() - 1) as f32 * part) as usize];
-    let (low, high) = (share(0.86).max(0.03), share(0.95).max(0.08));
+    let (low, high) = (share(0.8).max(0.025), share(0.92).max(0.07));
     let mut strong = vec![0u8; w * h];
     let mut open = Vec::new();
     for y in 1..h - 1 {

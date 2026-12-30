@@ -130,13 +130,23 @@ class _PhotoLinesState extends State<PhotoLines> {
   Widget build(BuildContext context) => AnimatedOpacity(
     opacity: _image == null ? 0 : widget.much,
     duration: pace(context, 240),
-    child: RawImage(
-      image: _image,
-      fit: BoxFit.contain,
-      color: CameraColours.lamp,
-      colorBlendMode: BlendMode.srcIn,
-      filterQuality: FilterQuality.medium,
+    // White on a dark edge, so that they show on a bright wall and at night.
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final by in const [Offset(1, 1), Offset(-1, 1), Offset(1, -1), Offset(-1, -1)])
+          Transform.translate(offset: by * 0.8, child: _drawn(CameraColours.shade)),
+        _drawn(CameraColours.ink),
+      ],
     ),
+  );
+
+  Widget _drawn(Color colour) => RawImage(
+    image: _image,
+    fit: BoxFit.contain,
+    color: colour,
+    colorBlendMode: BlendMode.srcIn,
+    filterQuality: FilterQuality.medium,
   );
 }
 

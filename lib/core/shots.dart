@@ -294,7 +294,12 @@ class Shots extends Notifier<List<Shot>> {
   }
 
   Future<void> add(Shot shot) async {
-    _show([shot, ...state]);
+    // While the folders are still compared after the start, it may have been found on the disk already.
+    _show([
+      shot,
+      for (final s in state)
+        if (s.id != shot.id) s,
+    ]);
     await _own(shot);
   }
 

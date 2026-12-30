@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'bridge/api/live.dart' as rust;
 import 'recipe.dart';
@@ -39,6 +40,9 @@ class LivePicture {
     await rust.liveClose(id: id);
   }
 }
+
+/// Opens a live picture. Tests put one here that only listens.
+final openLiveProvider = Provider<Future<LivePicture> Function(rust.LiveShape, Recipe)>((_) => LivePicture.open);
 
 /// Shows a live picture. It fills its box, so give it the shape of the picture.
 class LiveView extends StatelessWidget {

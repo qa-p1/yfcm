@@ -14,7 +14,6 @@ import '../core/slots.dart';
 import '../core/waiting.dart';
 import '../core/widgets/glass.dart';
 import '../core/widgets/rail.dart';
-import 'colours.dart';
 import 'helpers.dart';
 import 'tools.dart';
 
@@ -388,10 +387,7 @@ class LinesPanel extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   foregroundDecoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: on ? CameraColours.lamp : p.ink.withValues(alpha: 0.12),
-                      width: on ? 2 : 1,
-                    ),
+                    border: Border.all(color: on ? p.accent : p.ink.withValues(alpha: 0.12), width: on ? 2 : 1),
                   ),
                   decoration: BoxDecoration(
                     color: p.ink.withValues(alpha: 0.08),

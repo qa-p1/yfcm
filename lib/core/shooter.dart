@@ -12,6 +12,7 @@ import 'cameras.dart';
 import 'capture/capture.dart';
 import 'capture/fake.dart';
 import 'capture/native.dart';
+import 'closet.dart';
 import 'darkroom.dart';
 import 'errors.dart';
 import 'live.dart';
@@ -239,11 +240,16 @@ class Shooter extends Notifier<Shooting> {
       state = state.copyWith(lenses: lenses, side: side, lying: side == Side.outside);
     }
     if (state.live == null) {
+      // A camera that is not one of the 88 may still be read. Waiting for it is better than another one for a moment.
+      if (_settings.pick(foundSetting).isNotEmpty) await ref.read(secretCamerasProvider.future);
       final c = ref.read(chosenProvider) ?? all.first;
       state = state.copyWith(ratio: shapeOf(c, _settings, lying: state.lying));
-      final live = await LivePicture.open(_shape(), _recipe(c));
+      final live = await ref.read(openLiveProvider)(_shape(), _recipe(c));
       _shown = c.id;
       state = state.copyWith(live: () => live);
+      // What was chosen or changed while it opened.
+      _relook();
+      _reshape();
     }
     _clock?.cancel();
     _clock = Timer.periodic(const Duration(seconds: 5), _tick);

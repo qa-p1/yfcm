@@ -230,7 +230,7 @@ final closetProvider = Provider<Closet>((ref) => Closet(ref.watch(settingsProvid
 Camera? cameraOfDay(List<Camera> all, DateTime now) {
   final own = [
     for (final c in all)
-      if (c.of == null) c,
+      if (c.of == null && c.group != 'found') c,
   ];
   if (own.isEmpty) return null;
   // Each round of so many days shows all of them once, in an order of its own.

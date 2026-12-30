@@ -137,6 +137,9 @@ class PlaceLayer extends ConsumerStatefulWidget {
 class _PlaceLayerState extends ConsumerState<PlaceLayer> {
   Spot? _from;
   Offset _way = Offset.zero;
+  Offset _last = Offset.zero;
+  Offset _down = Offset.zero;
+  int _fingers = 1;
   List<double> _ink = const [];
   Size _size = Size.zero;
 
@@ -145,8 +148,11 @@ class _PlaceLayerState extends ConsumerState<PlaceLayer> {
   void _move(String target, ScaleUpdateDetails d) {
     final s = _from;
     if (s == null) return;
-    _way += d.focalPointDelta;
     final two = d.pointerCount > 1;
+    // A finger more or less does not make it jump.
+    if (d.pointerCount == _fingers) _way += d.localFocalPoint - _last;
+    _last = d.localFocalPoint;
+    _fingers = d.pointerCount;
     final to = Spot(
       (s.x + _way.dx / _size.width).clamp(0.0, 1.0),
       (s.y + _way.dy / _size.height).clamp(0.0, 1.0),
@@ -195,40 +201,47 @@ class _PlaceLayerState extends ConsumerState<PlaceLayer> {
         _size = box.biggest;
         return Semantics(
           label: writes ? 'Write on the picture' : 'Move it on the picture',
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: writes
-                ? (d) {
-                    _write(d.localPosition);
-                    _lift();
-                  }
-                : (d) {
-                    HapticFeedback.selectionClick();
-                    _from = Spot(
-                      d.localPosition.dx / _size.width,
-                      d.localPosition.dy / _size.height,
-                      size: spot!.size,
-                      angle: spot.angle,
-                      kind: spot.kind,
-                    );
-                    _way = Offset.zero;
-                    _move(target, ScaleUpdateDetails());
-                  },
-            onScaleStart: writes
-                ? (d) => _write(d.localFocalPoint)
-                : (_) {
-                    _from = spot;
-                    _way = Offset.zero;
-                  },
-            onScaleUpdate: writes
-                ? (d) {
-                    if (d.pointerCount == 1) _write(d.localFocalPoint);
-                  }
-                : (d) => _move(target, d),
-            onScaleEnd: writes ? (_) => _lift() : null,
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: writes ? _InkPainter(_ink, Paper.read(pen.ink), pen.wide) : _SpotPainter(spot!),
+          child: Listener(
+            // It moves with the finger from where the finger came down, not from where it was first understood.
+            onPointerDown: (e) => _down = e.localPosition,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: writes
+                  ? (d) {
+                      _write(d.localPosition);
+                      _lift();
+                    }
+                  : (d) {
+                      HapticFeedback.selectionClick();
+                      _from = Spot(
+                        d.localPosition.dx / _size.width,
+                        d.localPosition.dy / _size.height,
+                        size: spot!.size,
+                        angle: spot.angle,
+                        kind: spot.kind,
+                      );
+                      _way = _last = Offset.zero;
+                      _fingers = 0;
+                      _move(target, ScaleUpdateDetails(pointerCount: 1));
+                    },
+              onScaleStart: writes
+                  ? (d) => _write(_down)
+                  : (d) {
+                      _from = spot;
+                      _way = Offset.zero;
+                      _last = d.pointerCount == 1 ? _down : d.localFocalPoint;
+                      _fingers = d.pointerCount;
+                    },
+              onScaleUpdate: writes
+                  ? (d) {
+                      if (d.pointerCount == 1) _write(d.localFocalPoint);
+                    }
+                  : (d) => _move(target, d),
+              onScaleEnd: writes ? (_) => _lift() : null,
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: writes ? _InkPainter(_ink, Paper.read(pen.ink), pen.wide) : _SpotPainter(spot!),
+              ),
             ),
           ),
         );

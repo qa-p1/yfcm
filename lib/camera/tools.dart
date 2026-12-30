@@ -171,7 +171,7 @@ final tools = <Tool>[
     id: 'texture',
     name: 'Texture',
     extra: Extra.texture,
-    icon: (_) => Ph.grains,
+    icon: (_) => Ph.dotsNine,
     first: const {
       'grain': {'much': 0.4, 'size': 0.3, 'colour': 0.25},
     },

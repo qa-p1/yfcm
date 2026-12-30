@@ -74,7 +74,7 @@ pub fn stamp_layer(s: &DateStamp, size: (u32, u32)) -> Option<Layer> {
         if s.style == Stamp::Tape {
             tape(s, d, tall, short * size_, &mut pieces);
         } else {
-            let high = 0.040 * short * size_;
+            let high = 0.045 * short * size_;
             let (p, wide) = segments(&s.written.say(d));
             let wide = wide * high;
             let low = tall - edge;
@@ -156,6 +156,11 @@ pub fn stamp_layer(s: &DateStamp, size: (u32, u32)) -> Option<Layer> {
         }
         // The film spreads the light a little, so the segments have no hard edge.
         board.soft(&p.path, p.high * 0.030, |_, _| rim);
+        if p.high * scale < 30.0 {
+            // Too few pixels for a middle and a rim: all of it shines.
+            board.fill(&p.path, thin(blend(rim, core, 0.6), 0.9));
+            continue;
+        }
         let mut bright = Board::new(scale, window);
         bright.soft(&p.path, p.high * 0.045, |_, _| [1.0; 4]);
         for (o, m) in board.px.iter_mut().zip(&bright.px) {

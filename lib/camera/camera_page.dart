@@ -212,7 +212,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     final part = _part;
     final low_ = page.height - low - row - 22;
     // An editor takes the lower part, the picture the rest.
-    final panel = part == null ? page.height * 0.62 : (low_ - top) * 0.52;
+    final panel = part == null ? page.height * 0.62 : max((low_ - top) * 0.52, 214.0);
     final open = Rect.fromLTRB(8, top + 4, page.width - 8, low_ - panel - 10);
     final rect = part == null ? Rect.fromLTWH((page.width - wide) / 2, from, wide, high) : _fit(ratio, open);
     final foot = low + row + 16 + 10;

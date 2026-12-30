@@ -97,7 +97,7 @@ impl Negative {
     }
 
     /// Three rows that bring a place of the picture to the negative, for a picture seen through `view`.
-    pub(crate) fn cut(&self, view: &View) -> [[f32; 3]; 3] {
+    pub fn cut(&self, view: &View) -> [[f32; 3]; 3] {
         if let Some(m) = self.lean {
             return m;
         }

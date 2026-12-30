@@ -156,6 +156,16 @@ impl Live {
 
 /// A small copy of what the camera sees, for measuring its curve against a RAW photo.
 impl Live {
+    /// The brightness of the whole feed without any look, `longest` pixels large: how wide it is, and a byte for each pixel.
+    pub fn grey(&mut self, source: &Source, longest: u32) -> Result<(u32, Vec<u8>), EngineError> {
+        let plain = Look::with(self.gpu(), &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);
+        let (w, h) = source.size;
+        let k = (longest as f32 / w.max(h).max(1) as f32).min(1.0);
+        let shot = Shot::new(((w as f32 * k) as u32).max(1), ((h as f32 * k) as u32).max(1), 0);
+        let p = self.engine.develop(source, &plain, &shot)?;
+        Ok((p.wide, brightness(&p).iter().map(|v| (v * 255.0) as u8).collect()))
+    }
+
     pub fn glance(&mut self, source: &Source) -> Result<Vec<f32>, EngineError> {
         let plain = Look::with(self.gpu(), &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);
         let shot = Shot::new(GLANCE.0, GLANCE.1, 0);

@@ -112,6 +112,18 @@ impl Grey {
         Some(Self { wide: o.wide, high: o.high, cells: o.rgba.iter().step_by(4).copied().collect() })
     }
 
+    /// As a grey PNG, which [`Self::read`] reads again.
+    pub fn png(&self) -> Result<Vec<u8>, crate::EngineError> {
+        let wrong = |e: png::EncodingError| crate::EngineError::Size(e.to_string());
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, self.wide, self.high);
+        e.set_color(png::ColorType::Grayscale);
+        let mut w = e.write_header().map_err(wrong)?;
+        w.write_image_data(&self.cells).map_err(wrong)?;
+        w.finish().map_err(wrong)?;
+        Ok(out)
+    }
+
     /// Between the four nearest cells, for a place from 0 to 1.
     pub fn at(&self, x: f32, y: f32) -> f32 {
         let (w, h) = (self.wide as usize, self.high as usize);

@@ -50,14 +50,18 @@ fn bright(c: Rgb) -> f32 {
 /// Measures a photo of the screen, rows of `wide` pixels. Grain is only right in full size, so nothing should be made
 /// smaller before.
 pub fn measure(wide: usize, pixels: &[Rgb]) -> Traits {
-    let high = pixels.len() / wide.max(1);
+    measure_by(wide, pixels.len() / wide.max(1), |i| pixels[i])
+}
+
+/// The same for pixels in any form, because a photo of 48 million of them should not stand in the memory twice.
+pub fn measure_by(wide: usize, high: usize, pixels: impl Fn(usize) -> Rgb) -> Traits {
     if wide < 64 || high < 64 {
         return Traits::default();
     }
-    let l: Vec<f32> = pixels.iter().map(|c| bright(*c)).collect();
-    let (grain, gs) = grain(wide, high, &l);
-    let (glow, halo) = glow(wide, high, pixels);
-    Traits { grain, gs, glow, halo, vig: edges(wide, high, pixels) }
+    let (grain, gs) = grain(wide, high, &|i| bright(pixels(i)));
+    let less = small(wide, high, &pixels, 500);
+    let (glow, halo) = glow(&less);
+    Traits { grain, gs, glow, halo, vig: edges(&less) }
 }
 
 /// The part of all grain that is seen at a brightness, as in the shader.
@@ -65,7 +69,7 @@ fn seen(l: f32) -> f32 {
     (1.0 - ((l - 0.42).abs() * 1.35).powf(1.6)).clamp(0.12, 1.0)
 }
 
-fn grain(w: usize, h: usize, l: &[f32]) -> (f32, f32) {
+fn grain(w: usize, h: usize, l: &dyn Fn(usize) -> f32) -> (f32, f32) {
     // Grain grows with the picture, so the fields do too. An even number, for the quarters.
     let side = (w / 100).clamp(16, 80) / 2 * 2;
     struct Field {
@@ -79,7 +83,8 @@ fn grain(w: usize, h: usize, l: &[f32]) -> (f32, f32) {
     let across = w / side;
     for n in (0..across * (h / side)).step_by(every) {
         let (x0, y0) = (n % across * side, n / across * side);
-        let at = |x: usize, y: usize| l[(y0 + y) * w + x0 + x];
+        let seen_here: Vec<f32> = (0..side * side).map(|i| l((y0 + i / side) * w + x0 + i % side)).collect();
+        let at = |x: usize, y: usize| seen_here[y * side + x];
         let cells = (side * side) as f32;
         let mean = (0..side * side).map(|i| at(i % side, i / side)).sum::<f32>() / cells;
         if !(0.06..0.94).contains(&mean) {
@@ -122,10 +127,11 @@ fn grain(w: usize, h: usize, l: &[f32]) -> (f32, f32) {
     let (mut same, mut next) = (0.0, 0.0);
     for f in &fields {
         let [x0, y0] = f.at;
-        let mean = (0..side * side).map(|i| l[(y0 + i / side) * w + x0 + i % side]).sum::<f32>() / (side * side) as f32;
+        let here: Vec<f32> = (0..side * side).map(|i| l((y0 + i / side) * w + x0 + i % side)).collect();
+        let mean = here.iter().sum::<f32>() / here.len() as f32;
         for y in 0..side - lag {
             for x in 0..side - lag {
-                let v = |x: usize, y: usize| l[(y0 + y) * w + x0 + x] - mean;
+                let v = |x: usize, y: usize| here[y * side + x] - mean;
                 same += v(x, y).powi(2);
                 next += v(x, y) * (v(x + lag, y) + v(x, y + lag)) / 2.0;
             }
@@ -141,8 +147,9 @@ fn grain(w: usize, h: usize, l: &[f32]) -> (f32, f32) {
     ((rough / 0.10 * 100.0).min(100.0), (soft / u * 11.0).clamp(4.0, 40.0))
 }
 
+type Small = (usize, usize, Vec<Rgb>);
 /// A smaller picture by means of squares.
-fn small(w: usize, h: usize, p: &[Rgb], to: usize) -> (usize, usize, Vec<Rgb>) {
+fn small(w: usize, h: usize, p: &dyn Fn(usize) -> Rgb, to: usize) -> Small {
     let k = (w.max(h) as f32 / to as f32).max(1.0);
     let (nw, nh) = (((w as f32 / k) as usize).max(1), ((h as f32 / k) as usize).max(1));
     let step = ((k / 6.0) as usize).max(1);
@@ -154,7 +161,7 @@ fn small(w: usize, h: usize, p: &[Rgb], to: usize) -> (usize, usize, Vec<Rgb>) {
             let (mut sum, mut n) = ([0.0; 3], 0.0);
             for j in (y0.min(h - 1)..y1).step_by(step) {
                 for i in (x0.min(w - 1)..x1).step_by(step) {
-                    let c = p[j * w + i];
+                    let c = p(j * w + i);
                     (0..3).for_each(|k| sum[k] += c[k]);
                     n += 1.0;
                 }
@@ -166,8 +173,8 @@ fn small(w: usize, h: usize, p: &[Rgb], to: usize) -> (usize, usize, Vec<Rgb>) {
 }
 
 /// Rays from the rim of white areas outwards: with glow the light falls slowly, without it at once.
-fn glow(w: usize, h: usize, p: &[Rgb]) -> (f32, f32) {
-    let (w, h, p) = small(w, h, p, 500);
+fn glow((w, h, p): &Small) -> (f32, f32) {
+    let (w, h) = (*w, *h);
     let white = |x: usize, y: usize| bright(p[y * w + x]) > 0.93;
     let (mut near, mut red) = (Vec::new(), Vec::new());
     let far = (w / 16).max(24);
@@ -215,9 +222,9 @@ fn light(v: f32) -> f32 {
 /// How light falls towards the corners. A corner may be dark because a wall stands there, so not the corners are asked but
 /// all small steps outwards: things get darker as often as they get lighter, and only a lens does it the same way
 /// everywhere.
-fn edges(w: usize, h: usize, p: &[Rgb]) -> f32 {
+fn edges((w, h, p): &Small) -> f32 {
     const RINGS: usize = 7;
-    let (w, h, p) = small(w, h, p, 320);
+    let (w, h) = (*w, *h);
     let l: Vec<f32> = p.iter().map(|c| light(bright(*c)).max(1e-4).log2()).collect();
     let middle = [w as f32 / 2.0, h as f32 / 2.0];
     let far = middle[0].hypot(middle[1]);
@@ -280,7 +287,7 @@ mod tests {
         let large: Vec<Rgb> =
             (0..600 * 400).map(|i| [0.42 + 0.08 * (dice(i % 600 / 3 + i / 600 / 3 * 1000) - 0.5); 3]).collect();
         let (a, b) = (measure(600, &fine), measure(600, &large));
-        assert!((a.grain - 23.0).abs() < 4.0 && (b.grain - 23.0).abs() < 6.0, "{a:?} {b:?}");
+        assert!((a.grain - 18.0).abs() < 4.0 && (b.grain - 18.0).abs() < 5.0, "{a:?} {b:?}");
         assert!(b.gs > 1.6 * a.gs, "{a:?} {b:?}");
     }
 

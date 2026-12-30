@@ -22,6 +22,9 @@ const NEUTRAL: [f64; 3] = [0.5, 1.0, 0.625];
 /// XYZ to the colours of a sensor that sees what a screen shows.
 const MATRIX: [f64; 9] = [3.2406, -1.5372, -0.4986, -0.9689, 1.8758, 0.0415, 0.0557, -0.2040, 1.0570];
 
+/// Kind, count and bytes.
+type Values = (u16, usize, Vec<u8>);
+
 struct Bits(Vec<u8>, u32, u32);
 impl Bits {
     fn put(&mut self, v: u32, n: u32, jpeg: bool) {
@@ -172,7 +175,7 @@ fn dng(k: Kind, light: impl Fn(f32, f32) -> [f32; 3]) -> Vec<u8> {
             raw.extend([(273, long(offsets)), (278, long(&[th as u32])), (279, long(&counts))]);
         }
         raw.sort_by_key(|e| e.0);
-        let list = |entries: &[(u16, (u16, usize, Vec<u8>))], at: usize| -> Vec<u8> {
+        let list = |entries: &[(u16, Values)], at: usize| -> Vec<u8> {
             let mut out = n2(entries.len() as u16).to_vec();
             let mut more: Vec<u8> = Vec::new();
             let after = at + 2 + entries.len() * 12 + 4;

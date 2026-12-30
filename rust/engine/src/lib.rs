@@ -3,6 +3,7 @@
 //!
 //! [`Engine`] owns the graphics card. A [`Source`] is light from a camera or a file, a [`Look`] is a camera ready to use,
 //! a [`Shot`] says how large and with which dice. The same steps run for a tile of a large photo and for a live frame.
+mod compose;
 mod draw;
 mod edit;
 mod extras;
@@ -18,6 +19,7 @@ mod plan;
 mod room;
 mod source;
 
+pub use compose::{Around, inside, pair};
 pub use draw::{Cutout, Gate, Layer, Layout, Room, STICKERS, Sheet, layout, sticker_picture};
 pub use edit::Grey;
 pub use fake::{Fake, FakeSettings};

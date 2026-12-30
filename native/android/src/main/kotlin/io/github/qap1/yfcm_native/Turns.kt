@@ -51,3 +51,38 @@ internal object Turns {
         return angle - Math.rint(angle / 90) * 90
     }
 }
+
+/**
+ * Finds out when a phone is shaken. That is when a strong push turns around twice within half a second, so a step or a bump
+ * is not one.
+ */
+internal class Shakes {
+    private var x = 0f
+    private var y = 0f
+    private var z = 0f
+    private var first = 0L
+
+    /**
+     * How strong a shake was that ends with this push, 0 to 1, or null. The push comes without gravity, in the unit of the
+     * sensor (9.8 is the weight of the phone), [time] in nanoseconds.
+     */
+    fun push(x: Float, y: Float, z: Float, time: Long): Double? {
+        val much = Math.sqrt((x * x + y * y + z * z).toDouble())
+        if (much < STRONG) return null
+        val along = x * this.x + y * this.y + z * this.z
+        this.x = x
+        this.y = y
+        this.z = z
+        if (along >= 0) return null
+        if (first == 0L || time - first > 500_000_000L) {
+            first = time
+            return null
+        }
+        first = 0L
+        return minOf(1.0, (much - STRONG) / 20)
+    }
+
+    private companion object {
+        const val STRONG = 11.0
+    }
+}

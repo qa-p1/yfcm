@@ -6,6 +6,9 @@ abstract final class Paper {
   static const black = Color(0xFF000000);
   static const white = Color(0xFFFFFFFF);
 
+  /// An instant photo in the first second, before anything is seen on it.
+  static const unborn = Color(0xFF7C8B84);
+
   static const papers = {
     '#f6f5f1': 'White',
     '#f3ead6': 'Cream',

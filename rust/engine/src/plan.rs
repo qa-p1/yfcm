@@ -1,4 +1,4 @@
-use yfcm_core::Params;
+use yfcm_core::{Params, parts::Crop};
 
 /// Which part of the source is seen, and how it is turned: from a place in the picture (0 to 1) to one in the source.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -46,9 +46,63 @@ impl View {
         }
     }
 
+    /// The way back.
+    pub fn back(self) -> Self {
+        let (t, m) = (self.turn, self.move_by);
+        let det = t[0] * t[3] - t[1] * t[2];
+        if det == 0.0 {
+            return Self::WHOLE;
+        }
+        let b = [t[3] / det, -t[1] / det, -t[2] / det, t[0] / det];
+        Self { turn: b, move_by: [-(b[0] * m[0] + b[1] * m[1]), -(b[2] * m[0] + b[3] * m[1])] }
+    }
+
     pub fn at(&self, x: f32, y: f32) -> (f32, f32) {
         let (t, m) = (self.turn, self.move_by);
         (t[0] * x + t[1] * y + m[0], t[2] * x + t[3] * y + m[1])
+    }
+}
+
+/// The whole original, upright as the person saw it. Places in an edit are parts of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Negative {
+    /// From a place in it (0 to 1) to one in the source.
+    pub upright: View,
+    /// Its shape, in any unit.
+    pub size: (f32, f32),
+    /// From the picture to the negative, when the cut leans. A [`View`] cannot say that.
+    pub lean: Option<[[f32; 3]; 3]>,
+}
+impl Negative {
+    pub const PLAIN: Self = Self { upright: View::WHOLE, size: (1.0, 1.0), lean: None };
+
+    pub fn new(upright: View, size: (f32, f32)) -> Self {
+        Self { upright, size, lean: None }
+    }
+
+    /// The same negative with a cut, the view of its picture, and the size of it in the unit of the negative.
+    pub fn with_crop(self, crop: &Crop) -> (Self, View, (f32, f32)) {
+        let c = crop.fitted(self.size);
+        let m = c.map(self.size);
+        // Around the middle a leaning cut is nearly a straight one. That is enough to know how many pixels to look at.
+        let d = m[2][0] * 0.5 + m[2][1] * 0.5 + m[2][2];
+        let at = [0, 1].map(|i| (m[i][0] * 0.5 + m[i][1] * 0.5 + m[i][2]) / d);
+        let turn = [0, 1].map(|i| [0, 1].map(|j| (m[i][j] - at[i] * m[2][j]) / d));
+        let inner = View {
+            turn: [turn[0][0], turn[0][1], turn[1][0], turn[1][1]],
+            move_by: [0, 1].map(|i| at[i] - (turn[i][0] + turn[i][1]) * 0.5),
+        };
+        let lean = c.leans().then_some(m);
+        (Self { lean, ..self }, self.upright.of(inner), c.size(self.size))
+    }
+
+    /// Three rows that bring a place of the picture to the negative, for a picture seen through `view`.
+    pub(crate) fn cut(&self, view: &View) -> [[f32; 3]; 3] {
+        if let Some(m) = self.lean {
+            return m;
+        }
+        let v = self.upright.back().of(*view);
+        [[v.turn[0], v.turn[1], v.move_by[0]], [v.turn[2], v.turn[3], v.move_by[1]], [0.0, 0.0, 1.0]]
     }
 }
 
@@ -57,6 +111,7 @@ impl View {
 pub struct Shot {
     pub size: (u32, u32),
     pub view: View,
+    pub negative: Negative,
     /// Fixed for a photo by its recipe.
     pub seed: u32,
     /// Counts up while filming, so that grain lives.
@@ -66,7 +121,7 @@ pub struct Shot {
 }
 impl Shot {
     pub fn new(wide: u32, high: u32, seed: u32) -> Self {
-        Self { size: (wide, high), view: View::WHOLE, seed, frame: 0, marks: 0 }
+        Self { size: (wide, high), view: View::WHOLE, negative: Negative::PLAIN, seed, frame: 0, marks: 0 }
     }
 }
 
@@ -214,6 +269,25 @@ mod tests {
         let v = View::turned(1, false).of(View::part(0.5, 0.0, 0.5, 1.0));
         close(v.at(0.0, 0.0), View::turned(1, false).at(0.5, 0.0));
         close(v.at(1.0, 1.0), View::turned(1, false).at(1.0, 1.0));
+    }
+
+    #[test]
+    fn a_view_finds_its_way_back() {
+        let v = View::turned(1, true).of(View::part(0.1, 0.2, 0.5, 0.3));
+        close(v.of(v.back()).at(0.3, 0.8), (0.3, 0.8));
+    }
+
+    #[test]
+    fn a_cut_of_a_negative_is_a_view_of_the_source() {
+        let n = Negative::new(View::turned(1, false), (300.0, 400.0));
+        let crop = Crop { x: 0.4, y: 0.5, wide: 0.4, high: 0.5, angle: 7.0, ..Crop::default() };
+        let (cut, view, size) = n.with_crop(&crop);
+        assert!((size.0 - 120.0).abs() < 1e-3 && (size.1 - 200.0).abs() < 1e-3 && cut.lean.is_none());
+        close(view.at(0.5, 0.5), n.upright.at(0.4, 0.5));
+        let m = cut.cut(&view);
+        close((m[0][0] * 0.5 + m[0][1] * 0.5 + m[0][2], m[1][0] * 0.5 + m[1][1] * 0.5 + m[1][2]), (0.4, 0.5));
+        let leaning = n.with_crop(&Crop { down: 0.5, ..crop }).0;
+        assert!(leaning.lean.is_some());
     }
 
     #[test]

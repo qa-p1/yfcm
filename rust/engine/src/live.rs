@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use crate::{Engine, EngineError, Gpu, Look, Shot, Source, View};
+use crate::{Engine, EngineError, Gpu, Look, Negative, Shot, Source, View};
 
 /// What the live picture shows. The look is set apart, because making one takes a moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -93,6 +93,7 @@ impl Live {
         let (part, off) = (1.0 / s.zoom.max(1.0), 0.5 - 0.5 / s.zoom.max(1.0));
         Some(Shot {
             size: s.size,
+            negative: Negative::new(turned, upright),
             view: turned.of(shape).of(View::part(off, off, part, part)),
             seed: s.seed,
             frame: frame as u32,

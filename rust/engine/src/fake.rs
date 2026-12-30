@@ -94,7 +94,8 @@ impl Fake {
             self.feed = Some((texture, source));
         }
         let (light, look) = self.look(s);
-        let shot = Shot { size: FEED, view: Self::view(s, seconds), seed: 1, frame: (seconds * 30.0) as u32, marks: 0 };
+        let shot =
+            Shot { size: FEED, view: Self::view(s, seconds), frame: (seconds * 30.0) as u32, ..Shot::new(1, 1, 1) };
         let Some((texture, feed)) = &self.feed else { return Err(EngineError::Lost("no feed".into())) };
         let into = texture.create_view(&Default::default());
         self.engine.paint(&light, &look, &shot, &into, wgpu::TextureFormat::Rgba8Unorm)?;
@@ -104,7 +105,7 @@ impl Fake {
     /// A photo at full size, as the phone would save it.
     pub fn photo(&mut self, s: &FakeSettings, seconds: f32) -> Result<Picture, EngineError> {
         let (light, look) = self.look(s);
-        let shot = Shot { size: PHOTO, view: Self::view(s, seconds), seed: seconds.to_bits(), frame: 0, marks: 0 };
+        let shot = Shot { size: PHOTO, view: Self::view(s, seconds), ..Shot::new(1, 1, seconds.to_bits()) };
         self.engine.develop(&light, &look, &shot)
     }
 }

@@ -5,7 +5,7 @@ use std::{
 
 use wgpu::util::DeviceExt as _;
 
-use crate::extras::ExtraNumbers;
+use crate::{edit::EditNumbers, extras::ExtraNumbers};
 
 /// Why there is no picture. The app turns each into a plain sentence.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,12 +51,26 @@ pub(crate) enum Pass {
     GlassOver,
     Faults,
     Worn,
+    // The passes of `edit.wgsl`. The first is `SceneGlass` with an edit in it. It serves without glass as well, because
+    // it reads the light in one place of its text only and so is ready sooner than `Scene`.
+    SceneEdit,
+    Glimpse,
+    Air,
+    GuideIn,
+    GuideOut,
+    Root,
+    Calm,
+    Crisp,
+    Print,
 }
 impl Pass {
     const ALL: [Self; 7] =
         [Self::Scene, Self::Blur, Self::Small, Self::Develop, Self::Sensor, Self::AsLab, Self::Finish];
     fn is_extra(self) -> bool {
         self as usize >= Self::ALL.len()
+    }
+    fn is_edit(self) -> bool {
+        self as usize >= Self::SceneEdit as usize
     }
     fn name(self) -> &'static str {
         match self {
@@ -78,6 +92,15 @@ impl Pass {
             Self::GlassOver => "glass_over",
             Self::Faults => "faults",
             Self::Worn => "worn",
+            Self::SceneEdit => "scene_glass",
+            Self::Glimpse => "glimpse",
+            Self::Air => "air",
+            Self::GuideIn => "guide_in",
+            Self::GuideOut => "guide_out",
+            Self::Root => "root",
+            Self::Calm => "calm",
+            Self::Crisp => "crisp",
+            Self::Print => "print_",
         }
     }
 }
@@ -102,8 +125,10 @@ pub struct Gpu {
     /// Pipelines made on demand: a last pass for each kind of screen, and all of the extras.
     more: Mutex<Vec<Made>>,
     extras: OnceLock<wgpu::ShaderModule>,
+    edits: OnceLock<wgpu::ShaderModule>,
     /// Numbers for a look without extras.
     pub(crate) no_extras: wgpu::Buffer,
+    pub(crate) no_edit: wgpu::Buffer,
 }
 type Made = (Pass, wgpu::TextureFormat, wgpu::RenderPipeline);
 
@@ -166,14 +191,10 @@ impl Gpu {
         let mut entries = vec![entry(0, uniform()), entry(1, uniform()), entry(2, sampler()), entry(3, sampler())];
         entries.extend((4..=9).map(|n| entry(n, texture(wgpu::TextureViewDimension::D2))));
         entries.push(entry(10, texture(wgpu::TextureViewDimension::D3)));
-        entries.push(entry(
-            11,
-            wgpu::BindingType::Buffer {
-                ty: wgpu::BufferBindingType::Uniform,
-                has_dynamic_offset: false,
-                min_binding_size: None,
-            },
-        ));
+        entries.extend([11, 15].map(|n| {
+            let ty = wgpu::BufferBindingType::Uniform;
+            entry(n, wgpu::BindingType::Buffer { ty, has_dynamic_offset: false, min_binding_size: None })
+        }));
         entries.extend((12..=14).map(|n| entry(n, texture(wgpu::TextureViewDimension::D2))));
         let layout = device
             .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("yfcm"), entries: &entries });
@@ -218,7 +239,8 @@ impl Gpu {
         };
         let noise = flat("noise", NOISE, bytemuck::cast_slice(&grain(NOISE as usize)));
         let nothing = flat("nothing", 1, &[0; 8]);
-        let no_extras = extra_buffer(&device, &Default::default());
+        let no_extras = extra_buffer(&device, &ExtraNumbers::default());
+        let no_edit = extra_buffer::<EditNumbers>(&device, &bytemuck::Zeroable::zeroed());
         Self {
             layout,
             smooth,
@@ -234,7 +256,9 @@ impl Gpu {
             adapter,
             more: Default::default(),
             extras: OnceLock::new(),
+            edits: OnceLock::new(),
             no_extras,
+            no_edit,
             device,
             queue,
         }
@@ -288,7 +312,13 @@ impl Gpu {
         if let Some((.., p)) = made.iter().find(|(p, f, _)| (*p, *f) == (pass, into)) {
             return Ok(p.clone());
         }
-        let shader = if pass.is_extra() { self.extras.get_or_init(|| self.extra_shader()) } else { &self.shader };
+        let shader = if pass.is_edit() {
+            self.edits.get_or_init(|| self.edit_shader())
+        } else if pass.is_extra() {
+            self.extras.get_or_init(|| self.extra_shader())
+        } else {
+            &self.shader
+        };
         let p = pipeline(&self.device, &self.pipeline_layout, shader, pass, into);
         made.push((pass, into, p.clone()));
         Ok(p)
@@ -298,6 +328,17 @@ impl Gpu {
         self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("extras"),
             source: wgpu::ShaderSource::Wgsl(concat!(include_str!("yfcm.wgsl"), include_str!("extras.wgsl")).into()),
+        })
+    }
+
+    /// All three files. `taken`, which every pass takes its light from, is the one of the edit.
+    fn edit_shader(&self) -> wgpu::ShaderModule {
+        let first = include_str!("yfcm.wgsl").replace("fn taken(", "fn taken_plain(");
+        self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("edit"),
+            source: wgpu::ShaderSource::Wgsl(
+                [&first, include_str!("extras.wgsl"), include_str!("edit.wgsl")].concat().into(),
+            ),
         })
     }
 
@@ -319,7 +360,7 @@ impl Gpu {
     }
 }
 
-pub(crate) fn extra_buffer(device: &wgpu::Device, numbers: &ExtraNumbers) -> wgpu::Buffer {
+pub(crate) fn extra_buffer<T: bytemuck::Pod>(device: &wgpu::Device, numbers: &T) -> wgpu::Buffer {
     device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("extras"),
         contents: bytemuck::bytes_of(numbers),

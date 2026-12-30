@@ -5,6 +5,7 @@ use yfcm_core::{Params, Recipe, Table, colour, parts::DateStamp};
 
 use crate::{
     draw::Sheet,
+    edit::{CURVE, Edited, edited},
     extras::{Needs, extras},
     gpu::{Gpu, LIGHT, Pass, extra_buffer},
     plan::dice,
@@ -22,6 +23,30 @@ pub struct Look {
     pub(crate) stretch: f32,
     pub(crate) stamp: Option<Arc<DateStamp>>,
     pub(crate) sheet: Option<Arc<Sheet>>,
+    pub(crate) edit: Option<Arc<Edited>>,
+    /// Lines for the colours of the print.
+    pub(crate) curves: Option<wgpu::TextureView>,
+}
+
+fn line_texture(gpu: &Arc<Gpu>, cells: &[[f32; 4]]) -> wgpu::TextureView {
+    let cells: Vec<[half::f16; 4]> = cells.iter().map(|c| c.map(half::f16::from_f32)).collect();
+    let t = gpu.device.create_texture_with_data(
+        &gpu.queue,
+        &wgpu::TextureDescriptor {
+            label: Some("curves"),
+            size: wgpu::Extent3d { width: cells.len() as u32, height: 1, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: LIGHT,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        },
+        wgpu::util::TextureDataOrder::LayerMajor,
+        bytemuck::cast_slice(&cells),
+    );
+    t.create_view(&Default::default())
 }
 
 impl Look {
@@ -58,9 +83,26 @@ impl Look {
         if look.stamp.is_some() || look.sheet.is_some() {
             passes.push(Pass::Worn);
         }
+        look.edit = edited(recipe.edit.as_ref());
+        if let Some(e) = &look.edit {
+            passes.extend(e.needs.passes());
+            if e.needs.print && !e.edit.curves.is_flat() {
+                look.curves = Some(line_texture(gpu, &e.edit.curves.table(CURVE)));
+            }
+        }
         // A driver that refuses a pass says so again when it is used.
         let _ = gpu.warm(&passes);
         look
+    }
+
+    /// Reads the files that an edit names, inside of `home`: places that were found, and depth.
+    pub fn load(mut self, home: &std::path::Path) -> Self {
+        if let Some(e) = self.edit.take() {
+            let mut e = Arc::unwrap_or_clone(e);
+            e.load(home);
+            self.edit = Some(Arc::new(e));
+        }
+        self
     }
 
     /// By how much the picture has to be stretched along its long side, for a real front lens that pressed it together.
@@ -99,6 +141,8 @@ impl Look {
             stretch: 1.0,
             stamp: None,
             sheet: None,
+            edit: None,
+            curves: None,
         }
     }
 }

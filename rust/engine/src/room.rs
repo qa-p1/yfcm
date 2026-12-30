@@ -6,8 +6,9 @@ use yfcm_core::parts::{DateStamp, Frame};
 use crate::{
     Look, Picture, Pixels, Shot, Source,
     draw::{Layer, Sheet, stamp_layer},
-    gpu::{EngineError, Gpu, LIGHT, Pass},
-    plan::{LookNumbers, Plan, StepNumbers, dice},
+    edit::{Edited, GUIDE},
+    gpu::{EngineError, Gpu, LIGHT, Pass, extra_buffer},
+    plan::{LookNumbers, Plan, StepNumbers, View, dice},
 };
 
 /// Steps of one round of drawing. More than any camera needs.
@@ -27,7 +28,14 @@ pub struct Engine {
     pool: Vec<Canvas>,
     /// The date and the paper of the last picture, because the next one is likely to have the same.
     drawn: Vec<(Drawn, Option<Printed>)>,
+    /// The large even parts of the last negative and the colour of its haze.
+    guide: Option<(u64, View, Canvas, Canvas)>,
+    /// The drawn places of the last edit.
+    places: Option<(Arc<Edited>, (u32, u32), Places)>,
 }
+
+/// Drawn places in two pictures, and depth.
+type Places = [Option<wgpu::TextureView>; 3];
 
 /// What a layer was drawn from.
 #[derive(PartialEq)]
@@ -58,6 +66,7 @@ struct Round<'a> {
     encoder: wgpu::CommandEncoder,
     numbers: Vec<u8>,
     look: &'a Look,
+    edit: &'a wgpu::Buffer,
 }
 
 /// The places of the textures in the shader file.
@@ -93,6 +102,7 @@ impl Round<'_> {
             wgpu::BindGroupEntry { binding: 9, resource: wgpu::BindingResource::TextureView(&gpu.noise) },
             wgpu::BindGroupEntry { binding: 10, resource: wgpu::BindingResource::TextureView(&self.look.table) },
             wgpu::BindGroupEntry { binding: 11, resource: self.look.extra.as_entire_binding() },
+            wgpu::BindGroupEntry { binding: 15, resource: self.edit.as_entire_binding() },
         ];
         entries.extend(PLACES.iter().enumerate().map(|(i, binding)| wgpu::BindGroupEntry {
             binding: *binding,
@@ -140,6 +150,12 @@ struct Work<'a> {
     numbers: LookNumbers,
     date: Option<Printed>,
     sheet: Option<Printed>,
+    /// Numbers of the edit for this shot, and what it reads.
+    edit: wgpu::Buffer,
+    guide: Option<(wgpu::TextureView, wgpu::TextureView)>,
+    places: Places,
+    /// The cut leans, which only the pass with an edit can do.
+    leans: bool,
 }
 
 /// Soft light around bright spots, for the whole picture.
@@ -152,6 +168,8 @@ struct Lights {
     /// The parts that are out of focus, and all light that glass and film add.
     blurred: Option<Canvas>,
     veil: Option<Canvas>,
+    /// The soft picture that texture is measured against.
+    even: Option<Canvas>,
 }
 
 impl Engine {
@@ -166,13 +184,15 @@ impl Engine {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { gpu, band: BAND, numbers, pool: Vec::new(), drawn: Vec::new() }
+        Self { gpu, band: BAND, numbers, pool: Vec::new(), drawn: Vec::new(), guide: None, places: None }
     }
 
     /// Forgets the textures kept for the next picture.
     pub fn rest(&mut self) {
         self.pool.clear();
         self.drawn.clear();
+        self.guide = None;
+        self.places = None;
     }
 
     /// Draws the live picture or a frame of a film into `target`, which has the size of the shot.
@@ -190,8 +210,12 @@ impl Engine {
         let numbers = self.numbers.clone();
         let mut round = round(&gpu, &numbers, &work);
         let whole = (0, work.plan.work.1);
-        let light = self.light(&mut round, &work, whole)?;
-        let lights = self.lights(&mut round, &work, &light)?;
+        let first = if work.apart(false) { Some(self.first_lights(&mut round, &work)?) } else { None };
+        let light = self.light(&mut round, &work, whole, first.as_ref().and_then(|l| l.even.as_ref()))?;
+        let lights = match first {
+            Some(l) => l,
+            None => self.lights(&mut round, &work, &light)?,
+        };
         self.rest_of(&mut round, &work, light, &lights, (0, shot.size.1), (target, format))?;
         self.give_lights(lights);
         Ok(round.send())
@@ -288,11 +312,9 @@ impl Engine {
 
         // Light that spreads far is made once, from the whole picture.
         let mut lights = Lights::default();
-        if band < high && work.spreads() {
+        if work.apart(band < high) {
             let mut r = round(&gpu, &numbers, &work);
-            let small = self.overview(&mut r, &work)?;
-            lights = self.lights(&mut r, &work, &small)?;
-            self.pool.push(small);
+            lights = self.first_lights(&mut r, &work)?;
             r.send();
         }
         let mut top = 0;
@@ -301,8 +323,8 @@ impl Engine {
             let mut r = round(&gpu, &numbers, &work);
             let more = work.reach();
             let needed = work.rows(top.saturating_sub(more), (bottom + more).min(high));
-            let light = self.light(&mut r, &work, needed)?;
-            let own = if band >= high { Some(self.lights(&mut r, &work, &light)?) } else { None };
+            let light = self.light(&mut r, &work, needed, lights.even.as_ref())?;
+            let own = if band >= high && !work.apart(false) { Some(self.lights(&mut r, &work, &light)?) } else { None };
             self.rest_of(&mut r, &work, light, own.as_ref().unwrap_or(&lights), (top, band), (&target_view, format))?;
             r.send();
             if let Some(own) = own {
@@ -378,7 +400,111 @@ impl Engine {
             feed: source.feed,
         };
         let date = self.date(look, shot);
-        Ok(Work { source, look, plan, numbers, date, sheet: None })
+        let mut plan = plan;
+        let edit = match &look.edit {
+            None if shot.negative.lean.is_some() => extra_buffer(&self.gpu.device, &crate::edit::bare(shot)),
+            None => self.gpu.no_edit.clone(),
+            Some(e) => {
+                plan.margin += detail_reach(e, u, looks_per_pixel(source, &numbers, (1.0, 1.0)));
+                extra_buffer(&self.gpu.device, &e.numbers(shot))
+            }
+        };
+        let mut work = Work {
+            source,
+            look,
+            plan,
+            numbers,
+            date,
+            sheet: None,
+            edit,
+            guide: None,
+            places: Places::default(),
+            leans: shot.negative.lean.is_some(),
+        };
+        if let Some(e) = look.edit.as_ref().filter(|e| e.needs.scene) {
+            work.places = self.places(e, shot);
+            if e.needs.guide {
+                work.guide = Some(self.guide(&work, shot)?);
+            }
+        }
+        Ok(work)
+    }
+
+    /// The places of an edit that are drawn, for the size of a shot.
+    fn places(&mut self, e: &Arc<Edited>, shot: &Shot) -> Places {
+        let (w, h) = shot.negative.size;
+        // Large enough for the edge of a hard brush, small enough for the memory of a phone.
+        let long = shot.size.0.max(shot.size.1).clamp(1024, 2560) as f32;
+        let side = |v: f32| ((v / w.max(h) * long) as u32).max(1);
+        let size = (side(w), side(h));
+        if let Some((.., p)) = self.places.as_ref().filter(|(of, s, _)| Arc::ptr_eq(of, e) && *s == size) {
+            return p.clone();
+        }
+        let up = |size: (u32, u32), format, data: &[u8]| {
+            (!data.is_empty()).then(|| {
+                let t = self.gpu.device.create_texture_with_data(
+                    &self.gpu.queue,
+                    &wgpu::TextureDescriptor {
+                        label: Some("places"),
+                        size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 },
+                        mip_level_count: 1,
+                        sample_count: 1,
+                        dimension: wgpu::TextureDimension::D2,
+                        format,
+                        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                        view_formats: &[],
+                        texture_binding_view_dimension: None,
+                    },
+                    wgpu::util::TextureDataOrder::LayerMajor,
+                    data,
+                );
+                t.create_view(&Default::default())
+            })
+        };
+        let [a, b] = e.places(size);
+        let four = wgpu::TextureFormat::Rgba8Unorm;
+        let depth = e.depth.as_ref().and_then(|d| up((d.wide, d.high), wgpu::TextureFormat::R8Unorm, &d.cells));
+        let p = [up(size, four, &a), up(size, four, &b), depth];
+        self.places = Some((e.clone(), size, p.clone()));
+        p
+    }
+
+    /// The large even parts of the negative, and the colour of its haze. They follow the picture at its edges: a guided
+    /// filter in a small picture, used in full size. The cut and the camera have no part in it.
+    fn guide(&mut self, w: &Work<'_>, shot: &Shot) -> Result<(wgpu::TextureView, wgpu::TextureView), EngineError> {
+        let up = shot.negative.upright;
+        if let Some((.., g, a)) = self.guide.as_ref().filter(|(id, u, ..)| *id == w.source.id && *u == up) {
+            return Ok((g.view.clone(), a.view.clone()));
+        }
+        if let Some((.., a, b)) = self.guide.take() {
+            self.pool.extend([a, b]);
+        }
+        let (gpu, numbers) = (self.gpu.clone(), self.numbers.clone());
+        let mut r = round(&gpu, &numbers, w);
+        let (nw, nh) = shot.negative.size;
+        let k = GUIDE as f32 / nw.max(nh);
+        let size = (((nw * k) as u32).max(1), ((nh * k) as u32).max(1));
+        let whole = [0.0, 0.0, 1.0, 1.0];
+        let small = self.take(size, whole);
+        let (t, s) = (up.turn, w.source.size);
+        let along = (t[0] * s.0 as f32).hypot(t[2] * s.1 as f32) / size.0 as f32;
+        let down = (t[1] * s.0 as f32).hypot(t[3] * s.1 as f32) / size.1 as f32;
+        let step = StepNumbers { sigma: (along.max(down) / 2.0).ceil().clamp(1.0, 6.0), ..small.step() };
+        let from = [Some(&w.source.first), w.source.second.as_ref(), w.source.curve.as_ref()];
+        r.draw(Pass::Glimpse, (&small.view, LIGHT), step, &from)?;
+        let air = self.take((1, 1), whole);
+        r.draw(Pass::Air, (&air.view, LIGHT), air.step(), &[Some(&small.view)])?;
+        let products = self.take(size, whole);
+        r.draw(Pass::GuideIn, (&products.view, LIGHT), products.step(), &[Some(&small.view), Some(&air.view)])?;
+        let means = self.blurred(&mut r, products, (11.0, 11.0))?;
+        let follow = self.take(size, whole);
+        r.draw(Pass::GuideOut, (&follow.view, LIGHT), follow.step(), &[Some(&means.view)])?;
+        let follow = self.blurred(&mut r, follow, (7.0, 7.0))?;
+        r.send();
+        self.pool.extend([small, means]);
+        let out = (follow.view.clone(), air.view.clone());
+        self.guide = Some((w.source.id, up, follow, air));
+        Ok(out)
     }
 
     /// The date of a look, drawn for the size of a shot.
@@ -447,34 +573,104 @@ impl Engine {
     }
 
     fn give_lights(&mut self, l: Lights) {
-        self.pool.extend([l.near, l.middle, l.wide, l.mist, l.blurred, l.veil].into_iter().flatten());
+        self.pool.extend([l.near, l.middle, l.wide, l.mist, l.blurred, l.veil, l.even].into_iter().flatten());
     }
 
-    /// The light that falls on rows of the sensor, through the glass.
-    fn light(&mut self, r: &mut Round<'_>, w: &Work<'_>, (top, bottom): (u32, u32)) -> Result<Canvas, EngineError> {
+    /// The light that falls on rows of the sensor, through the glass. `even` comes from the whole picture when these rows
+    /// are only a part of it.
+    fn light(
+        &mut self,
+        r: &mut Round<'_>,
+        w: &Work<'_>,
+        (top, bottom): (u32, u32),
+        even: Option<&Canvas>,
+    ) -> Result<Canvas, EngineError> {
         let (wide, high) = (w.plan.work.0, bottom - top);
         let c = self.take((wide, high), [0.0, top as f32, wide as f32, high as f32]);
         self.scene(r, w, &c)?;
+        let c = match &w.look.edit {
+            Some(e) if e.needs.detail => {
+                let own = if even.is_none() && e.needs.texture { Some(self.even(r, w, &c)?) } else { None };
+                let c = self.detail(r, w, e, c, even.or(own.as_ref()))?;
+                self.pool.extend(own);
+                c
+            }
+            _ => c,
+        };
         self.blurred(r, c, (w.plan.soft, w.plan.soft))
     }
 
-    /// The whole picture, small.
-    fn overview(&mut self, r: &mut Round<'_>, w: &Work<'_>) -> Result<Canvas, EngineError> {
+    /// The whole picture, small, and what texture is measured against.
+    fn overview(&mut self, r: &mut Round<'_>, w: &Work<'_>) -> Result<(Canvas, Option<Canvas>), EngineError> {
         let (wide, high) = w.plan.work;
         let k = (1600.0 / wide.max(high) as f32).min(1.0);
         let size = (((wide as f32 * k) as u32).max(1), ((high as f32 * k) as u32).max(1));
         let c = self.take(size, [0.0, 0.0, wide as f32, high as f32]);
         self.scene(r, w, &c)?;
-        self.blurred(r, c, (w.plan.soft * k, w.plan.soft * k))
+        let even =
+            if w.look.edit.as_ref().is_some_and(|e| e.needs.texture) { Some(self.even(r, w, &c)?) } else { None };
+        Ok((self.blurred(r, c, (w.plan.soft * k, w.plan.soft * k))?, even))
+    }
+
+    /// The picture without anything smaller than about six pixels of one that is 1000 wide, in roots.
+    fn even(&mut self, r: &mut Round<'_>, w: &Work<'_>, c: &Canvas) -> Result<Canvas, EngineError> {
+        let small = self.smaller(r, c, NEAR_WIDE, false)?;
+        let rooted = self.take(small.size, small.part);
+        let step = StepNumbers { from0: small.part, ..rooted.step() };
+        r.draw(Pass::Root, (&rooted.view, LIGHT), step, &[Some(&small.view)])?;
+        self.pool.push(small);
+        debug_assert_eq!(rooted.part[2], w.plan.work.0 as f32);
+        let sigma = 6.0 * rooted.size.0 as f32 / 1000.0;
+        self.blurred(r, rooted, (sigma, sigma))
+    }
+
+    /// Takes noise away and makes details clearer or calmer, in the size of the sensor.
+    fn detail(
+        &mut self,
+        r: &mut Round<'_>,
+        w: &Work<'_>,
+        e: &Edited,
+        c: Canvas,
+        even: Option<&Canvas>,
+    ) -> Result<Canvas, EngineError> {
+        let mut now = self.take(c.size, c.part);
+        let from = |c: &Canvas, to: &Canvas| StepNumbers { from0: c.part, ..to.step() };
+        r.draw(Pass::Root, (&now.view, LIGHT), from(&c, &now), &[Some(&c.view)])?;
+        self.pool.push(c);
+        for (step, sigma, extra) in calm_rounds(e, looks_per_pixel(w.source, &w.numbers, (1.0, 1.0))) {
+            let next = self.take(now.size, now.part);
+            let numbers = StepNumbers { dir: [step, 0.0], sigma, extra, ..from(&now, &next) };
+            r.draw(Pass::Calm, (&next.view, LIGHT), numbers, &[Some(&now.view)])?;
+            self.pool.push(std::mem::replace(&mut now, next));
+        }
+        let u = w.plan.work.0 as f32 / 1000.0;
+        let mut softer = [None, None];
+        for (to, on, sigma) in [(0, e.needs.sharp, sharp_soft(u)), (1, e.needs.texture, texture_soft(u))] {
+            if on {
+                // The first turn reads from `now`, which is still needed.
+                let first = self.take(now.size, now.part);
+                let step = StepNumbers { dir: [1.0, 0.0], sigma, ..from(&now, &first) };
+                r.draw(Pass::Blur, (&first.view, LIGHT), step, &[Some(&now.view)])?;
+                softer[to] = Some(self.blurred(r, first, (0.0, sigma))?);
+            }
+        }
+        let out = self.take(now.size, now.part);
+        let views = [
+            Some(&now.view),
+            softer[0].as_ref().map(|c| &c.view),
+            softer[1].as_ref().map(|c| &c.view),
+            even.map(|c| &c.view),
+        ];
+        r.draw(Pass::Crisp, (&out.view, LIGHT), from(&now, &out), &views)?;
+        self.pool.push(now);
+        self.pool.extend(softer.into_iter().flatten());
+        Ok(out)
     }
 
     fn scene(&mut self, r: &mut Round<'_>, w: &Work<'_>, c: &Canvas) -> Result<(), EngineError> {
         let mut step = c.step();
         // Pixels of the source for each one drawn. Look often enough to miss none of them.
-        let (t, s, n) = (w.numbers.turn, w.source.size, w.plan.work);
-        let along = (t[0] * s.0 as f32).hypot(t[2] * s.1 as f32) * step.scale[0] / n.0 as f32;
-        let down = (t[1] * s.0 as f32).hypot(t[3] * s.1 as f32) * step.scale[1] / n.1 as f32;
-        let each = along.max(down);
+        let each = looks_per_pixel(w.source, &w.numbers, (step.scale[0], step.scale[1]));
         step.sigma = if step.scale[0] == 1.0 { w.plan.pixel } else { 0.0 };
         step.extra = if step.sigma > 0.0 {
             (each * step.sigma * 4.0).ceil().clamp(4.0, 10.0)
@@ -482,12 +678,24 @@ impl Engine {
             // Bent glass presses parts of the picture together.
             (each / 2.0 - 0.05).ceil().clamp(1.0, 6.0) + f32::from(u8::from(w.look.needs.bends))
         };
-        r.draw(
-            if w.look.needs.glass { Pass::SceneGlass } else { Pass::Scene },
-            (&c.view, LIGHT),
-            step,
-            &[Some(&w.source.first), w.source.second.as_ref(), w.source.curve.as_ref()],
-        )
+        let edits = w.look.edit.as_ref().is_some_and(|e| e.needs.scene) || w.leans;
+        let pass = match (w.look.needs.glass, edits) {
+            (false, false) => Pass::Scene,
+            (true, false) => Pass::SceneGlass,
+            (_, true) => Pass::SceneEdit,
+        };
+        let [a, b, depth] = &w.places;
+        let from = [
+            Some(&w.source.first),
+            w.source.second.as_ref(),
+            w.source.curve.as_ref(),
+            w.guide.as_ref().map(|g| &g.0),
+            a.as_ref(),
+            b.as_ref(),
+            depth.as_ref(),
+            w.guide.as_ref().map(|g| &g.1),
+        ];
+        r.draw(pass, (&c.view, LIGHT), step, if edits { &from } else { &from[..3] })
     }
 
     /// `strong` along and down, in pixels of the canvas.
@@ -514,6 +722,14 @@ impl Engine {
         let step = StepNumbers { from0: c.part, sigma: looks, extra: f32::from(u8::from(bright)), ..next.step() };
         r.draw(Pass::Small, (&next.view, LIGHT), step, &[Some(&c.view)])?;
         Ok(next)
+    }
+
+    /// Light that spreads far, out of a small picture of its own.
+    fn first_lights(&mut self, r: &mut Round<'_>, w: &Work<'_>) -> Result<Lights, EngineError> {
+        let (small, even) = self.overview(r, w)?;
+        let lights = self.lights(r, w, &small)?;
+        self.pool.push(small);
+        Ok(Lights { even, ..lights })
     }
 
     fn lights(&mut self, r: &mut Round<'_>, w: &Work<'_>, light: &Canvas) -> Result<Lights, EngineError> {
@@ -666,6 +882,12 @@ impl Engine {
         let from = [Some(&light.view), near.as_ref(), middle.as_ref(), wide.as_ref(), mist.as_ref()];
         r.draw(Pass::Develop, (&now.view, LIGHT), step, &from)?;
         self.pool.push(light);
+        if w.look.edit.as_ref().is_some_and(|e| e.needs.print) {
+            let next = self.take(now.size, now.part);
+            let step = StepNumbers { from0: now.part, ..next.step() };
+            r.draw(Pass::Print, (&next.view, LIGHT), step, &[Some(&now.view), w.look.curves.as_ref()])?;
+            self.pool.push(std::mem::replace(&mut now, next));
+        }
 
         if p.sharp > 0.0 || p.cn > 0.0 || p.grain > 0.0 || p.pal > 1.0 {
             let mut soft = None;
@@ -811,13 +1033,66 @@ fn small_part(p: &Picture, [x, y, w, h]: [u32; 4]) -> Picture {
 fn round<'a>(gpu: &'a Gpu, buffer: &'a wgpu::Buffer, work: &'a Work<'_>) -> Round<'a> {
     let mut numbers = bytemuck::bytes_of(&work.numbers).to_vec();
     numbers.resize(SLOT as usize, 0);
-    Round { gpu, buffer, encoder: gpu.device.create_command_encoder(&Default::default()), numbers, look: work.look }
+    Round {
+        gpu,
+        buffer,
+        encoder: gpu.device.create_command_encoder(&Default::default()),
+        numbers,
+        look: work.look,
+        edit: &work.edit,
+    }
+}
+
+/// How many pixels of the source, along one side, stand behind one of the picture.
+fn looks_per_pixel(source: &Source, n: &LookNumbers, scale: (f32, f32)) -> f32 {
+    let (t, s) = (n.turn, source.size);
+    let along = (t[0] * s.0 as f32).hypot(t[2] * s.1 as f32) * scale.0 / n.work[0];
+    let down = (t[1] * s.0 as f32).hypot(t[3] * s.1 as f32) * scale.1 / n.work[1];
+    along.max(down)
+}
+
+/// Rounds of smoothing against noise: how far each looks, and how much brightness and colour may differ. Noise is as large
+/// as pixels of the source, so in a small picture only the wide rounds are left.
+fn calm_rounds(e: &Edited, each: f32) -> impl Iterator<Item = (f32, f32, f32)> {
+    let (y, k) = (e.needs.noise, e.needs.colour_noise);
+    let rounds = [(0.048, 0.10), (0.032, 0.08), (0.018, 0.055), (0.0, 0.035)];
+    rounds.into_iter().enumerate().filter_map(move |(i, (a, b))| {
+        let step = (1 << i) as f32 / each.max(0.01);
+        let (sigma, extra) = (y * a, k * b);
+        (step > 0.7 && step < 60.0 && (sigma > 0.0 || extra > 0.0)).then_some((step, sigma.max(1e-4), extra.max(1e-4)))
+    })
+}
+fn sharp_soft(u: f32) -> f32 {
+    (0.55 * u).max(0.45)
+}
+fn texture_soft(u: f32) -> f32 {
+    (1.1 * u).max(0.5)
+}
+
+/// Rows above and below that detail needs.
+fn detail_reach(e: &Edited, u: f32, each: f32) -> u32 {
+    if !e.needs.detail {
+        return 0;
+    }
+    let soft = if e.needs.texture { texture_soft(u) } else { sharp_soft(u) };
+    (calm_rounds(e, each).map(|r| 2.0 * r.0).sum::<f32>() + 3.0 * soft).ceil() as u32 + 2
 }
 
 impl Work<'_> {
+    /// Whether light that spreads is made before the rest: when the picture comes in bands, and when its details are
+    /// changed. Then it is the same in both cases.
+    fn apart(&self, bands: bool) -> bool {
+        (bands || self.look.edit.as_ref().is_some_and(|e| e.needs.detail)) && self.spreads()
+    }
+
     fn spreads(&self) -> bool {
         let (p, n) = (&self.look.p, self.look.needs);
-        p.halo > 0.0 || p.glow > 0.0 || p.mist > 0.0 || n.blur || n.veil
+        p.halo > 0.0
+            || p.glow > 0.0
+            || p.mist > 0.0
+            || n.blur
+            || n.veil
+            || self.look.edit.as_ref().is_some_and(|e| e.needs.texture)
     }
 
     /// Rows above and below that faults of a machine reach for.

@@ -43,11 +43,15 @@ pub struct Source {
     pub size: (u32, u32),
     /// Steps of exposure on top.
     pub ev: f32,
+    /// Another one for each new light, so that what was worked out from it can be used again.
+    pub(crate) id: u64,
 }
 
 impl Source {
     fn new(first: wgpu::TextureView, kind: Kind, size: (u32, u32)) -> Self {
-        Self { first, second: None, curve: None, kind, feed: [0.0; 4], size, ev: 0.0 }
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Self { first, second: None, curve: None, kind, feed: [0.0; 4], size, ev: 0.0, id }
     }
 
     /// Linear light, middle grey at 0.18, as red, green, blue and one unused half float for each pixel.

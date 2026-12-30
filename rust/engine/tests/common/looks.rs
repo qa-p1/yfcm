@@ -8,7 +8,7 @@ pub fn all(group: &str) -> Vec<(&'static str, Value)> {
         "texture" => texture(),
         "stamp" => stamp(),
         "frame" => frame(),
-        "sticker" => vec![],
+        "sticker" => sticker(),
         _ => [glass(), texture(), stamp(), frame()].concat(),
     }
 }
@@ -224,4 +224,15 @@ fn frame() -> Vec<(&'static str, Value)> {
             {"name": "rainbow", "at": [0.16, 0.8], "size": 0.2}], "words": [{"text": "so good", "at": [0.5, 0.86], "ink": "#ffffff", "size": 0.12, "angle": -6}]})),
         ),
     ]
+}
+
+/// The whole set on one page.
+fn sticker() -> Vec<(&'static str, Value)> {
+    let all: Vec<Value> = (yfcm_engine::STICKERS.iter().enumerate())
+        .map(|(i, n)| {
+            let (x, y) = ((i % 8) as f32, (i / 8) as f32);
+            json!({"name": n, "at": [0.065 + x * 0.124, 0.10 + y * 0.195], "size": 0.112})
+        })
+        .collect();
+    vec![("all stickers", json!({"frame": {"kind": "none", "stickers": all}, "p": {"lo": 60}}))]
 }

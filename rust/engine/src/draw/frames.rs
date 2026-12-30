@@ -367,7 +367,7 @@ fn pattern(f: &Frame, l: &Layout, b: &mut Board, base: Ink, inside: &Path) {
     let field = 0.062 * u;
     let mut m = Board::new(b.scale, b.window);
     let (x0, y0) = (l.paper.x, l.paper.y);
-    let (nx, ny) = ((l.paper.w / field) as i32 + 2, (l.paper.h / field) as i32 + 2);
+    let (nx, ny) = ((l.paper.w / field) as i32 + 2, (l.paper.h / field / 0.80) as i32 + 2);
     match f.pattern {
         Pattern::Stripes => m.fill_by(inside, |x, y| {
             let t = ((x - y) / (field * 0.72)).rem_euclid(1.0);
@@ -438,7 +438,7 @@ fn instant(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
     let c = paper(f);
     let shape = print_shape(f, l, salt);
     let classic = f.kind == Kind::Classic;
-    b.fill_by(&shape, sheet(c, l.unit, if classic { 1.6 } else { 0.8 }, salt));
+    b.fill_by(&shape, sheet(c, l.unit, if classic { 1.05 } else { 0.7 }, salt));
     pattern(f, l, b, c, &shape);
     rim(b, &shape, l.unit);
     let hole = window(&l.gates[0], if classic { 0.006 } else { 0.010 } + f.round * 0.4, l.unit);
@@ -490,14 +490,18 @@ fn peel(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
     b.soft(&ragged(0.022, 0.016, 80), 0.006 * u, |x, y| {
         thin([0.55, 0.36, 0.16, 1.0], 0.55 + 0.35 * cloud(x / u * 7.0, y / u * 7.0, salt + 81))
     });
-    let dark = ragged(0.010, 0.012, 85);
-    b.fill_by(&dark, |x, y| {
-        let v = cloud(x / u * 12.0, y / u * 12.0, salt + 86);
-        blend([0.16, 0.10, 0.07, 1.0], [0.34, 0.20, 0.10, 1.0], (0.5 + v).clamp(0.0, 1.0))
-    });
-    b.cut(&ragged(-0.012, 0.010, 90));
+    let dark = ragged(0.006, 0.020, 85);
+    let paste = move |x: f32, y: f32| {
+        let v = cloud(x / u * 9.0, y / u * 9.0, salt + 86);
+        thin(blend([0.13, 0.09, 0.07, 1.0], [0.40, 0.25, 0.13, 1.0], (0.5 + v).clamp(0.0, 1.0)), (0.86 + 0.35 * v).min(1.0))
+    };
+    b.soft(&dark, 0.0022 * u, paste);
+    // Never past the picture: there is nothing behind it.
+    b.cut(&ragged(-0.017, 0.015, 90));
 }
 
+/// From the picture to the middle of the holes, in mm. Outside of them there is room for the print of the factory.
+const HOLES: f32 = 2.35;
 const EDGE_PRINT: Ink = [1.0, 0.62, 0.16, 1.0];
 
 /// Letters that were lit into the film: they glow a little.
@@ -523,7 +527,7 @@ fn film_edge(b: &mut Board, g: &Gate, edge: f32, lying: bool, unit: f32, n: u32,
     let (near, far) = if lying { (g.y, g.y + g.h) } else { (g.x, g.x + g.w) };
     for i in 0..count as u32 {
         let along = (i as f32 + 0.5) * pitch;
-        for side in [near - edge * 0.60, far + edge * 0.60] {
+        for side in [near - HOLES * mm, far + HOLES * mm] {
             let c = place(along, side);
             let (w, h) = if lying { (2.0 * mm, 2.75 * mm) } else { (2.75 * mm, 2.0 * mm) };
             let p = Path::round_rect(c[0] - w / 2.0, c[1] - h / 2.0, w, h, 0.5 * mm);
@@ -533,30 +537,28 @@ fn film_edge(b: &mut Board, g: &Gate, edge: f32, lying: bool, unit: f32, n: u32,
             b.outline(&p, 0.16 * mm, [0.0, 0.0, 0.0, 0.30]);
         }
     }
-    let size = 1.9 * mm;
-    let low = far + edge * 0.955;
-    let top = near - edge * 0.885;
+    let size = 1.75 * mm;
+    // Letters are 0.7 of their size high. On an upright film they run down and look to the right.
+    let up = size * 0.70;
+    let (low, top) = if lying {
+        (far + edge - 0.35 * mm, near - edge + 0.35 * mm + up)
+    } else {
+        (far + edge - 0.35 * mm - up, near - edge + 0.35 * mm)
+    };
     let turn = if lying { 0.0 } else { std::f32::consts::FRAC_PI_2 };
-    // Words stand on a line; on an upright film they run down along its right side.
-    let at = |along: f32, line: f32, up: f32| {
-        if lying { [g.x + along, line + up] } else { [line - up, g.y + along] }
-    };
-    lit(b, &format!("{n}"), at(long * 0.06, low, 0.0), size, turn, EDGE_PRINT);
-    lit(b, &format!("{n}A"), at(long * 0.56, low, 0.0), size, turn, EDGE_PRINT);
-    let arrow = |along: f32| {
-        let p = Path::poly(&[[0.0, -0.62], [0.72, -0.31], [0.0, 0.0]]);
-        p.placed(at(along, low, 0.0), size, turn)
-    };
-    b.fill(&arrow(long * 0.06 + size * 1.5), EDGE_PRINT);
-    b.fill(&arrow(long * 0.56 + size * 2.0), EDGE_PRINT);
-    let above = if lying { size * 0.62 } else { 0.0 };
-    lit(b, note, at(long * 0.10, top, above), size * 0.92, turn, thin(EDGE_PRINT, 0.92));
+    let at = |along: f32, line: f32| if lying { [g.x + along, line] } else { [line, g.y + along] };
+    let arrow = |along: f32| Path::poly(&[[0.0, -0.62], [0.72, -0.31], [0.0, 0.0]]).placed(at(along, low), size, turn);
+    for (part, text) in [(0.06, format!("{n}")), (0.56, format!("{n}A"))] {
+        lit(b, &text, at(long * part, low), size, turn, EDGE_PRINT);
+        b.fill(&arrow(long * part + size * (0.54 * text.len() as f32 + 0.35)), EDGE_PRINT);
+    }
+    lit(b, note, at(long * 0.10, top), size * 0.95, turn, thin(EDGE_PRINT, 0.92));
     // The bar code tells machines which film it is.
     for i in 0..13 {
         if dots(i, n as i32, 91) > 0.42 {
-            let a = at(long * 0.80 + i as f32 * 0.42 * mm, low, -size * 0.62);
-            let (w, h) = (0.30 * mm, size * 0.62);
-            let p = if lying { Path::rect(a[0], a[1], w, h) } else { Path::rect(a[0] - h, a[1], h, w) };
+            let a = at(long * 0.80 + i as f32 * 0.42 * mm, low);
+            let w = 0.30 * mm;
+            let p = if lying { Path::rect(a[0], a[1] - up, w, up) } else { Path::rect(a[0], a[1], up, w) };
             b.fill(&p, thin(EDGE_PRINT, 0.85));
         }
     }
@@ -680,15 +682,15 @@ fn film_edge_dark(b: &mut Board, g: &Gate, edge: f32, lying: bool, unit: f32, n:
     let (near, far) = if lying { (g.y, g.y + g.h) } else { (g.x, g.x + g.w) };
     for i in 0..count as u32 {
         let a = -mm + (i as f32 + 0.5) * pitch;
-        for side in [near - edge * 0.60, far + edge * 0.60] {
+        for side in [near - HOLES * mm, far + HOLES * mm] {
             let c = if lying { [g.x + a, side] } else { [side, g.y + a] };
             let (w, h) = if lying { (2.0 * mm, 2.75 * mm) } else { (2.75 * mm, 2.0 * mm) };
             b.fill(&Path::round_rect(c[0] - w / 2.0, c[1] - h / 2.0, w, h, 0.5 * mm), [0.0, 0.0, 0.0, 1.0]);
         }
     }
-    let size = 1.9 * mm;
+    let size = 1.75 * mm;
     let turn = if lying { 0.0 } else { std::f32::consts::FRAC_PI_2 };
-    let low = far + edge * 0.955;
+    let low = far + edge - 0.35 * mm - if lying { 0.0 } else { size * 0.70 };
     for (part, text) in [(0.06, format!("{n}")), (0.56, format!("{n}A"))] {
         let at = if lying { [g.x + long * part, low] } else { [low, g.y + long * part] };
         lit(b, &text, at, size, turn, [0.93, 0.93, 0.91, 1.0]);
@@ -715,7 +717,6 @@ fn medium(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
     );
     lit(b, &note_of(f, "SAFETY FILM"), [left, g.y + g.h * 0.44], size, down, thin(c, 0.9));
     lit(b, &format!("{n}"), [right, g.y + g.h * 0.62], size * 1.15, down, c);
-    // Two bites at the side say which back it was in.
     let hole = window(&g, 0.007, u);
     let mut o = Vec::new();
     for (i, p) in hole.0.iter().flatten().enumerate() {
@@ -726,10 +727,6 @@ fn medium(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
     let shape = Path(vec![o]);
     b.soft(&shape, 0.004 * u, |_, _| [0.0, 0.0, 0.0, 0.7]);
     b.cut(&shape);
-    for i in 0..2 {
-        let y = g.y + g.h * 0.30 + i as f32 * 0.050 * u;
-        b.cut(&Path::poly(&[[g.x + 0.002 * u, y - 0.013 * u], [g.x - 0.019 * u, y], [g.x + 0.002 * u, y + 0.013 * u]]));
-    }
 }
 
 /// The picture goes on under the holes of the film.

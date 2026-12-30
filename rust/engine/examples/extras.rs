@@ -46,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let shape = more["shape"].as_f64().map_or(ratio, |v| v as f32);
         let view = View::middle((source.size.0 as f32, source.size.1 as f32), shape);
         let p = match Sheet::of(&recipe) {
-            Some(s) if args[0] == "frame" => {
+            Some(s) if args[0] == "frame" || args[0] == "sticker" => {
                 let s = s.load();
                 let shot = Shot { view, ..Shot::new(2000, (2000.0 / shape) as u32, recipe.seed) };
                 e.develop_framed(&source, &look, &shot, &s, wide)?

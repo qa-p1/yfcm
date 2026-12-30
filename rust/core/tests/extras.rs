@@ -97,9 +97,9 @@ fn time_and_the_developer_do_what_they_do_to_film() {
     // Pushed film is steeper.
     let push = Texture { push: 2.0, ..Texture::default() };
     assert!(at(push.clone(), 0.2)[0] < to_lab([0.2; 3])[0] && at(push.clone(), 0.85)[0] > to_lab([0.85; 3])[0]);
-    assert!(push.on(&Params::default()).ev > 1.0 && push.grain().unwrap().much > 0.2);
+    assert!(push.on(&Params::default()).ev > 1.1 && push.grain().unwrap().much > 0.2);
     let pull = Texture { push: -2.0, ..Texture::default() };
-    assert!(pull.on(&Params::default()).ev < -1.0 && pull.grain().is_none());
+    assert!(pull.on(&Params::default()).ev < -1.1 && pull.grain().is_none());
     // Fade lifts black, yellow changes white and leaves black alone.
     assert!(at(Texture { fade: 1.0, ..Texture::default() }, 0.0)[0] > 0.15);
     let yellow = Texture { yellow: 1.0, ..Texture::default() };

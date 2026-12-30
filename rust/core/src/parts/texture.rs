@@ -227,7 +227,7 @@ impl Texture {
             p.grain = 0.0;
         }
         if self.push != 0.0 {
-            p.ev += self.push.clamp(-2.0, 3.0) * 0.7;
+            p.ev += self.push.clamp(-2.0, 3.0) * 0.6;
         }
         if let Some(d) = self.digital {
             p.cn = p.cn.max(d.noise * 95.0);
@@ -287,7 +287,7 @@ impl Texture {
                 (a, b) = (a * keep + cast[0] * w, b * keep + cast[1] * w);
             }
             if fade > 0.0 {
-                l = fade * 0.20 + l * (1.0 - fade * 0.24);
+                l = fade * 0.27 + l * (1.0 - fade * 0.32);
                 let s = 1.0 - fade * 0.22 * (1.0 - soft(0.2, 0.7, l));
                 (a, b) = (a * s, b * s);
             }

@@ -471,7 +471,7 @@ fn veil(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let dream = extra.old.w;
     var x = bloom * (middle * 0.26 + wide * 0.62);
     if (step_ > 0.0) {
-        if (extra.film.w < 0.5) { x += step_ * (mist * 0.16 + wide * 0.75 + middle * 0.10); }
+        if (extra.film.w < 0.5) { x += step_ * (mist * 0.17 + wide * 0.55 + middle * 0.10); }
         else if (extra.film.w < 1.5) { x += step_ * (mist * 0.36 + wide * 0.62 + 0.035); }
         else { x += step_ * (wide * 0.95 + middle * 0.22); }
     }
@@ -485,7 +485,8 @@ fn veil(@builtin(position) at: vec4f) -> @location(0) vec4f {
     x += extra.lights.y * other.z * extra.streak.rgb * 1.15;
     x += extra.lights.x * textureSampleLevel(t7, smooth_, uv, 0.0).rgb * 1.6;
     if (extra.digital.w > 0.0) {
-        x += extra.digital.w * textureSampleLevel(t0, smooth_, vec2f(uv.x, 0.5), 0.0).rgb * vec3f(9.0, 8.4, 9.6);
+        let c = textureSampleLevel(t0, smooth_, vec2f(uv.x, 0.5), 0.0).rgb * 7.0;
+        x += extra.digital.w * mix(c, vec3f(bright(c)), 0.6) / (1.0 + bright(c) * 1.6) * vec3f(1.0, 0.94, 1.08);
     }
     // Light that went through the film and came back from behind, wider than the lamp itself.
     let back = halation * (bright(middle) * 0.75 + bright(wide) * 0.55);
@@ -665,6 +666,13 @@ fn faults(@builtin(position) at: vec4f) -> @location(0) vec4f {
     return vec4f(clamp(y, vec3f(0.0), vec3f(1.0)), 1.0);
 }
 
+// How different two colours look: brightness counts more than colour.
+fn unlike(d: vec3f) -> f32 {
+    let l = bright(d);
+    let c = d - l;
+    return 3.2 * l * l + 0.55 * dot(c, c);
+}
+
 // The nearest two colours of a small palette, mixed by a pattern of dots as large as the pixels.
 fn few_colours(c: vec3f, q: vec2f, n: i32) -> vec3f {
     let k = select(1.0, look.k, look.k < 1.0);
@@ -673,10 +681,8 @@ fn few_colours(c: vec3f, q: vec2f, n: i32) -> vec3f {
     let t = (order[at.y * 4u + at.x] + 0.5) / 16.0;
     var best = 0;
     var far = 1e9;
-    let eye = vec3f(0.9, 1.3, 0.7);
     for (var i = 0; i < n; i++) {
-        let d = (c - extra.palette[i].rgb) * eye;
-        let e = dot(d, d);
+        let e = unlike(c - extra.palette[i].rgb);
         if (e < far) { far = e; best = i; }
     }
     let a = extra.palette[best].rgb;
@@ -687,11 +693,11 @@ fn few_colours(c: vec3f, q: vec2f, n: i32) -> vec3f {
     for (var i = 0; i < n; i++) {
         if (i == best) { continue; }
         let b = extra.palette[i].rgb;
-        let v = (b - a) * eye;
-        let part = clamp(dot((c - a) * eye, v) / max(dot(v, v), 1e-5), 0.0, 0.5);
-        let d = (c - mix(a, b, part)) * eye;
+        // Brightness decides how much of it, as the eye does.
+        let v = bright(b - a);
+        let part = clamp(bright(c - a) * v / max(v * v, 1e-5), 0.0, 0.5);
         // Colours that are far from each other make an ugly pattern.
-        let e = dot(d, d) + 0.018 * dot(v, v);
+        let e = unlike(c - mix(a, b, part)) + 0.018 * unlike(b - a);
         if (e < least && t < part) { second = b; }
         if (e < least) { least = e; if (t >= part) { second = a; } }
     }
@@ -757,9 +763,12 @@ fn leaked(q: vec2f) -> vec3f {
         var rim = extra.leak_rim.rgb;
         var core = extra.leak_hot.rgb;
         if (rainbow_) {
-            let c = 0.5 + 0.5 * cos(6.283 * (vec3f(0.0, 0.33, 0.67) + n.y * 0.8 + n.x * 0.55 + g.z));
-            rim = c * c * 1.05;
-            core = mix(c, vec3f(1.0, 0.92, 0.8), 0.55);
+            // From red over gold and pink to blue and back. Film never leaks green.
+            let c = fract(n.y * 0.55 + n.x * 0.45 + g.z + t * 0.25) * 4.0;
+            let near = vec4f(c, abs(c - 1.0), abs(c - 2.0), abs(c - 3.0));
+            let w = max(1.0 - min(near, 4.0 - near), vec4f(0.0));
+            rim = w.x * vec3f(1.0, 0.16, 0.08) + w.y * vec3f(1.0, 0.56, 0.10) + w.z * vec3f(0.96, 0.18, 0.62) + w.w * vec3f(0.20, 0.34, 1.0);
+            core = mix(rim, vec3f(1.0, 0.94, 0.86), 0.6);
         }
         // Little light turns the film red, a lot burns it to yellow and white.
         let c = mix(rim, core, smoothstep(0.30, 0.95, t)) * pow(t, 0.85);
@@ -858,9 +867,16 @@ fn folded_paper(q: vec2f) -> vec2f {
     let count = 1 + i32(extra.worn.w * 2.6);
     for (var i = 0; i < count; i++) {
         let h = hash(vec2f(f32(i), 47.0) + look.dice2.xy * 1000.0);
-        let turn = select(0.0, PI * 0.5, i % 2 == 1) + (h.x - 0.5) * 0.10 + select(0.0, 0.6, i > 1);
-        let c = look.out * (vec2f(0.5) + (h.yz - 0.5) * 0.36);
-        let n = turned(turn);
+        let turn = select(0.0, PI * 0.5, i % 2 == 1) + (h.x - 0.5) * 0.06;
+        var c = look.out * (vec2f(0.5) + (h.yz - 0.5) * 0.36);
+        var n = turned(turn);
+        if (i > 1) {
+            // The third one is a dog-eared corner.
+            let corner = vec2f(step(0.5, h.y), step(0.5, h.w));
+            let into = 1.0 - 2.0 * corner;
+            n = normalize(into * vec2f(1.0, 0.8 + 0.4 * h.z));
+            c = corner * look.out + into * look.out.x * (0.09 + 0.06 * h.x);
+        }
         let along = dot(q - c, vec2f(-n.y, n.x)) / u;
         let d = dot(q - c, n) / u + waves(vec2f(along / 34.0, f32(i)), 3.0) * 1.3 + waves(vec2f(along / 6.0, f32(i)), 9.0) * 0.4;
         let deep = 0.60 + 0.40 * waves(vec2f(along / 160.0, f32(i)), 6.0);
@@ -881,7 +897,7 @@ fn worn_grain(q: vec2f, l: f32) -> vec3f {
     let amp = (0.30 + 0.95 * smoothstep(0.0, 0.26, l)) * (1.0 - 0.80 * smoothstep(0.34, 1.0, l));
     let grey = a.a * 0.82 + b.a * 0.55;
     let spots = a.rgb * vec3f(1.0, 0.72, 1.25) * 0.95;
-    return mix(vec3f(grey), vec3f(grey) * 0.45 + spots, extra.grain.z) * extra.grain.x * 0.125 * amp;
+    return mix(vec3f(grey), vec3f(grey) * 0.45 + spots, extra.grain.z) * extra.grain.x * 0.085 * amp;
 }
 
 // t1 the date, in the part `from1`. t2 what lies on the whole picture. `dir` says which of them there are.

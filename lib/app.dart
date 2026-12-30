@@ -1,12 +1,19 @@
+import 'package:flutter/gestures.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
+import 'camera/prints.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
+import 'shelf/arrange.dart';
+import 'shelf/grow.dart';
+import 'shelf/one_camera.dart';
 import 'shelf/shelf_page.dart';
+import 'shelf/try_all.dart';
+import 'shelf/waiting_page.dart';
 
 /// The whole app. The camera page is the first page and always dark; the rest follows the system.
 class YfcmApp extends StatefulWidget {
@@ -27,6 +34,21 @@ class _YfcmAppState extends State<YfcmApp> {
       ),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(path: '/shelf', pageBuilder: (_, s) => _sheet(s, const ShelfPage())),
+      GoRoute(
+        path: '/shelf/:id',
+        pageBuilder: (_, s) => growPage(s, OneCamera(id: s.pathParameters['id']!)),
+      ),
+      GoRoute(path: '/arrange', pageBuilder: (_, s) => _over(s, const ArrangeRoom())),
+      GoRoute(path: '/all', pageBuilder: (_, s) => _over(s, const TryAllPage())),
+      GoRoute(
+        path: '/all/:id',
+        pageBuilder: (_, s) => _over(s, TryAllPage(shot: s.pathParameters['id'])),
+      ),
+      GoRoute(path: '/waiting', pageBuilder: (_, s) => _over(s, const WaitingPage())),
+      GoRoute(
+        path: '/print/:id',
+        pageBuilder: (_, s) => _over(s, PrintPage(id: s.pathParameters['id']!)),
+      ),
     ],
   );
 
@@ -51,7 +73,8 @@ class _YfcmAppState extends State<YfcmApp> {
         ? FadeTransition(opacity: a, child: child)
         : SlideTransition(
             position: Tween(
-              begin: const Offset(0, 1),
+              // Where it stands as a panel on the left, it comes from the left.
+              begin: hasPanel(MediaQuery.sizeOf(context)) ? const Offset(-1, 0) : const Offset(0, 1),
               end: Offset.zero,
             ).animate(CurvedAnimation(parent: a, curve: YfMotion.curve)),
             child: child,
@@ -69,8 +92,16 @@ class _YfcmAppState extends State<YfcmApp> {
   Widget build(BuildContext context) => MaterialApp.router(
     title: 'yfcm',
     debugShowCheckedModeBanner: false,
+    scrollBehavior: const _Pulled(),
     theme: yfTheme(YfBrand.yfcm.light),
     darkTheme: yfTheme(YfBrand.yfcm.dark),
     routerConfig: _router,
   );
+}
+
+/// A mouse pulls pages and lists as a finger does. Flutter leaves that out on computers, where only the wheel scrolls.
+class _Pulled extends MaterialScrollBehavior {
+  const _Pulled();
+  @override
+  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
 }

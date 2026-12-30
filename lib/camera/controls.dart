@@ -15,6 +15,7 @@ import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import '../core/widgets/rail.dart';
 import 'colours.dart';
+import 'more_tools.dart';
 import 'tools.dart';
 
 /// The glass panel over the lower part of the page. The picture stays visible above it.
@@ -76,9 +77,16 @@ class _ControlsState extends ConsumerState<Controls> {
                 ),
                 if (open is PartTool)
                   PartPanel(open)
+                else if (open is PanelTool)
+                  ToolPanel(open)
                 else ...[
                   const _Light(),
-                  const _Strength(),
+                  const Row(
+                    children: [
+                      Expanded(child: _Strength()),
+                      HoldBare(small: true),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(open.name, style: YfType.caption.copyWith(color: p.inkSoft)),
                   const SizedBox(height: 6),
@@ -112,6 +120,11 @@ class _ControlsState extends ConsumerState<Controls> {
                       ],
                     ),
                   ),
+                  if (wordsOf(open, settings) case final words?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(words, style: YfType.caption.copyWith(color: p.inkSoft)),
+                    ),
                   const SizedBox(height: 12),
                   LayoutBuilder(
                     builder: (context, box) {
@@ -133,7 +146,7 @@ class _ControlsState extends ConsumerState<Controls> {
                                     onTap: () {
                                       ref.read(openToolProvider.notifier).open(t.id);
                                       // Two choices need no second tap.
-                                      if (t.choices.length == 2 && t is! PartTool) t.next(ref);
+                                      if (t.choices.length == 2 && t is! PartTool && t is! PanelTool) t.next(ref);
                                     },
                                   ),
                                   const SizedBox(height: 4),

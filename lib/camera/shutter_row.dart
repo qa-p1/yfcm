@@ -1,17 +1,19 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
-import '../core/cameras.dart';
 import '../core/looks.dart';
 import '../core/shooter.dart';
 import '../core/shots.dart';
 import '../core/slots.dart';
+import '../core/waiting.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
 
@@ -116,9 +118,14 @@ class LastPhoto extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final last = ref.watch(rollProvider.select((r) => r.where((s) => s.seen > 0).firstOrNull));
+    // One that still comes on its paper is not shown here before it is there.
+    final coming = ref.watch(fadingProvider.select((f) => f.keys.join(' '))).split(' ');
+    final last = ref.watch(
+      rollProvider.select((r) => r.where((s) => s.seen > 0 && !coming.contains(s.id)).firstOrNull),
+    );
     final busy = ref.watch(shooterProvider.select((s) => s.taking > 0));
     final p = context.yf;
+    if (ref.watch(waitsProvider).isNotEmpty) return const WaitingPhotos();
     return Tap(
       label: last == null ? 'No photos yet' : 'Last photo',
       round: 14,
@@ -158,6 +165,58 @@ class LastPhoto extends ConsumerWidget {
   }
 }
 
+/// Stands in the place of the last photo while photos wait to be developed: how full the roll is, or a clock.
+class WaitingPhotos extends ConsumerWidget {
+  const WaitingPhotos({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.yf;
+    final waits = ref.watch(waitsProvider), all = ref.watch(shotsProvider);
+    final last = all.where((s) => waits.contains(s.id)).firstOrNull;
+    final w = last == null ? null : Wait.read(last);
+    final on = w?.film == null ? 0 : onFilm(all, w!.film!);
+    final filling = w?.film != null && on < w!.of;
+    return Tap(
+      label: filling ? 'Roll of film, $on of ${w.of}' : '${waits.length} photos wait to be developed',
+      round: 14,
+      onTap: () => context.push('/waiting'),
+      child: SizedBox.square(
+        dimension: 48,
+        child: Glass(
+          radius: 14,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (filling)
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: CircularProgressIndicator(
+                      value: on / w.of,
+                      strokeWidth: 2.5,
+                      strokeCap: StrokeCap.round,
+                      color: CameraColours.lamp,
+                      backgroundColor: p.ink.withValues(alpha: 0.16),
+                    ),
+                  ),
+                ),
+              if (filling)
+                Text(
+                  '$on',
+                  textScaler: TextScaler.noScaling,
+                  style: YfType.number.copyWith(color: p.ink, fontSize: 16),
+                )
+              else
+                Icon(Ph.hourglassMedium, size: 21, color: p.ink),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The camera in use. A tap opens the shelf; held and pulled, it goes through the favourites.
 class CameraButton extends ConsumerStatefulWidget {
   const CameraButton({super.key, required this.axis});
@@ -169,33 +228,33 @@ class CameraButton extends ConsumerStatefulWidget {
 
 class _CameraButtonState extends ConsumerState<CameraButton> {
   final _above = OverlayPortalController();
-  final _link = LayerLink();
-  double _pulled = 0;
   int _start = 0;
   int _at = 0;
 
-  static const _step = 44.0;
+  static const _step = 40.0;
 
   void _open() {
     final hearts = ref.read(heartsProvider);
     if (hearts.isEmpty) return;
     HapticFeedback.mediumImpact();
     _start = hearts.indexWhere((c) => c.id == ref.read(chosenProvider)?.id);
+    // One that has no heart stays in use until the finger moves.
     if (_start < 0) _start = 0;
     _at = _start;
-    _pulled = 0;
     setState(_above.show);
   }
 
-  void _pull(double way) {
+  void _pull(Offset way) {
     if (!_above.isShowing) return;
     final hearts = ref.read(heartsProvider);
-    _pulled = way;
-    final now = (_start + (_pulled / _step).round()).clamp(0, hearts.length - 1);
+    // Beside the picture a hand rather moves up and down.
+    final by = widget.axis == Axis.vertical && way.dy.abs() > way.dx.abs() ? way.dy : way.dx;
+    final now = (_start + (by / _step).round()).clamp(0, hearts.length - 1);
     if (now == _at) return;
     HapticFeedback.selectionClick();
+    final way_ = now > _at ? 1 : -1;
     setState(() => _at = now);
-    ref.read(chosenProvider.notifier).use(hearts[now]);
+    ref.read(chosenProvider.notifier).use(hearts[now], way: way_);
   }
 
   void _leave() {
@@ -207,27 +266,43 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
     final c = ref.watch(chosenProvider);
     final body = ref.watch(bodyPictureProvider);
     final turned = ref.watch(shooterProvider.select((s) => s.capture.turned));
-    final flat = widget.axis == Axis.horizontal;
-    return CompositedTransformTarget(
-      link: _link,
-      child: OverlayPortal(
-        controller: _above,
-        overlayChildBuilder: (context) => _Hearts(at: _at, link: _link, flat: flat),
-        child: GestureDetector(
-          onLongPressStart: (_) => _open(),
-          onLongPressMoveUpdate: (d) => _pull(d.localOffsetFromOrigin.dx),
-          onLongPressEnd: (_) => _leave(),
-          onLongPressCancel: _leave,
-          child: Tap(
-            label: 'Cameras',
-            value: c?.name,
-            onTap: () => context.push('/shelf'),
-            child: SizedBox.square(
-              dimension: 48,
-              child: Glass(
-                radius: 24,
-                child: Center(
-                  child: Turned(quarters: turned, child: c == null ? const SizedBox() : body(c, 32)),
+    return OverlayPortal(
+      controller: _above,
+      overlayChildBuilder: (_) => HeartsWheel(at: _at, button: this.context, axis: widget.axis),
+      child: RawGestureDetector(
+        gestures: {
+          LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 280)),
+            (g) => g
+              ..onLongPressStart = ((_) => _open())
+              ..onLongPressMoveUpdate = ((d) => _pull(d.localOffsetFromOrigin))
+              ..onLongPressEnd = ((_) => _leave())
+              ..onLongPressCancel = _leave,
+          ),
+        },
+        child: Tap(
+          label: 'Cameras',
+          value: c?.name,
+          // The name in a bubble waits for a long press too, and would win it.
+          tip: false,
+          onTap: () => context.push('/shelf'),
+          child: SizedBox.square(
+            dimension: 48,
+            child: Glass(
+              radius: 24,
+              child: Center(
+                child: Turned(
+                  quarters: turned,
+                  child: AnimatedSwitcher(
+                    duration: pace(context, 220),
+                    transitionBuilder: (child, a) => FadeTransition(
+                      opacity: a,
+                      child: context.yfCalm
+                          ? child
+                          : ScaleTransition(scale: Tween(begin: 0.7, end: 1.0).animate(a), child: child),
+                    ),
+                    child: c == null ? const SizedBox() : KeyedSubtree(key: ValueKey(c.id), child: body(c, 36)),
+                  ),
                 ),
               ),
             ),
@@ -238,52 +313,95 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
   }
 }
 
-/// The favourites in a row above the finger.
-class _Hearts extends ConsumerWidget {
-  const _Hearts({required this.at, required this.link, required this.flat});
+/// The favourites above the finger, like a wheel: the one in the middle is in use, the others pass by.
+class HeartsWheel extends ConsumerWidget {
+  const HeartsWheel({super.key, required this.at, required this.button, required this.axis});
   final int at;
-  final LayerLink link;
-  final bool flat;
+
+  /// Where the finger is.
+  final BuildContext button;
+  final Axis axis;
+
+  static const _each = 62.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hearts = ref.watch(heartsProvider);
     final body = ref.watch(bodyPictureProvider);
-    Camera? c(int i) => i < 0 || i >= hearts.length ? null : hearts[i];
+    final box = button.findRenderObject()! as RenderBox;
+    final over = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final from = box.localToGlobal(Offset.zero, ancestor: over) & box.size;
+    final page = over.size;
+    final wide = min(page.width - 24, 330.0), high = 96 + MediaQuery.textScalerOf(context).scale(38);
+    final flat = axis == Axis.horizontal;
+    final left = flat ? (from.center.dx - wide / 2).clamp(12.0, page.width - 12 - wide) : from.left - 14 - wide;
+    final top = flat ? from.top - 26 - high : (from.center.dy - high / 2).clamp(12.0, page.height - 12 - high);
+    final c = at < hearts.length ? hearts[at] : null;
     return Positioned(
-      left: 0,
-      top: 0,
-      child: CompositedTransformFollower(
-        link: link,
-        targetAnchor: flat ? Alignment.topLeft : Alignment.centerLeft,
-        followerAnchor: flat ? Alignment.bottomLeft : Alignment.centerRight,
-        offset: flat ? const Offset(-72, -14) : const Offset(-14, 0),
-        child: Glass(
-          radius: 22,
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = at - 2; i <= at + 2; i++)
-                    AnimatedOpacity(
-                      duration: pace(context, 160),
-                      opacity: i == at ? 1 : 0.45,
-                      child: AnimatedScale(
-                        duration: pace(context, 160),
-                        scale: i == at ? 1.15 : 0.85,
-                        child: SizedBox.square(
-                          dimension: 52,
-                          child: c(i) == null ? null : Center(child: body(c(i)!, 42)),
-                        ),
-                      ),
+      left: left,
+      top: top,
+      width: wide,
+      height: high,
+      child: IgnorePointer(
+        child: TweenAnimationBuilder(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: pace(context, 240),
+          curve: YfMotion.curve,
+          builder: (context, v, child) => Opacity(
+            opacity: v,
+            child: context.yfCalm
+                ? child
+                : Transform.scale(
+                    scale: 0.86 + 0.14 * v,
+                    // It grows out of the button.
+                    origin: flat ? Offset(from.center.dx - left - wide / 2, high / 2) : Offset(wide / 2, 0),
+                    child: child,
+                  ),
+          ),
+          child: Glass(
+            radius: 26,
+            child: Column(
+              children: [
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 74,
+                  child: ClipRect(
+                    child: Stack(
+                      children: [
+                        for (final (i, h) in hearts.indexed)
+                          if ((i - at).abs() < 5)
+                            AnimatedPositioned(
+                              key: ValueKey(h.id),
+                              duration: pace(context, 200),
+                              curve: YfMotion.curve,
+                              left: wide / 2 - _each / 2 + (i - at) * _each,
+                              top: 0,
+                              width: _each,
+                              height: 74,
+                              child: AnimatedOpacity(
+                                duration: pace(context, 200),
+                                opacity: i == at ? 1 : 0.42,
+                                child: AnimatedScale(
+                                  duration: pace(context, 200),
+                                  curve: YfMotion.curve,
+                                  scale: i == at ? 1.3 : 0.86,
+                                  child: Center(child: body(h, 52)),
+                                ),
+                              ),
+                            ),
+                      ],
                     ),
-                ],
-              ),
-              Text(c(at)?.name ?? '', style: YfType.strong.copyWith(color: CameraColours.ink)),
-            ],
+                  ),
+                ),
+                Text(
+                  c?.name ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: YfType.strong.copyWith(color: CameraColours.ink),
+                ),
+                Text('${c?.year ?? ''}', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
+              ],
+            ),
           ),
         ),
       ),

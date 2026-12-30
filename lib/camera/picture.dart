@@ -13,6 +13,8 @@ import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'grid.dart';
+import 'helpers.dart';
+import 'prints.dart';
 
 /// The live picture with everything that lies on it, and what fingers do on it.
 class LiveArea extends ConsumerStatefulWidget {
@@ -128,11 +130,13 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                         ? null
                         : AnimatedOpacity(opacity: runs ? 1 : 0.35, duration: pace(context), child: LiveView(live)),
                   ),
+                  const HelpLayer(),
                   if (grid != 'off') IgnorePointer(child: CustomPaint(painter: GridPainter(grid))),
                   if (level && runs) const IgnorePointer(child: _Level()),
                   if (runs) const _FocusBox(),
                   const IgnorePointer(child: _Blink()),
                   const IgnorePointer(child: _Countdown()),
+                  if (!widget.small) ...const [BesideLayer(), PrintsLayer()],
                 ],
               ),
             ),

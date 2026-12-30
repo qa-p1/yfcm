@@ -21,7 +21,16 @@ class LivePicture {
     return LivePicture._(id, await _door.invokeMethod<int>('texture', id) ?? -1);
   }
 
-  Future<void> look(Recipe recipe) => rust.liveLook(id: id, recipe: recipe.write());
+  /// Puts another look on the picture: at once, or running over it for `ms`.
+  Future<void> look(Recipe recipe, {rust.Comes comes = rust.Comes.atOnce, int ms = 0}) =>
+      rust.liveLook(id: id, recipe: recipe.write(), comes: comes, ms: ms);
+
+  /// Shows a second look on the right of a line, 0 to 1 across. Null takes it away.
+  Future<void> beside(Recipe? recipe, double at) => rust.liveBeside(id: id, recipe: recipe?.write(), at: at);
+  Future<void> line(double at) => rust.liveLine(id: id, at: at);
+
+  /// Writes what the camera sees now, without a look, as a JPEG.
+  Future<void> still(String to, {int longest = 1200}) => rust.liveStill(id: id, to: to, longest: longest);
   Future<void> shape(rust.LiveShape shape) => rust.liveShape(id: id, shape: shape);
   rust.LiveNumbers? get numbers => rust.liveNumbers(id: id);
 

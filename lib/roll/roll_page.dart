@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/keys.dart';
 import '../core/paper.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
@@ -67,6 +68,15 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
     unawaited(_pages.animateToPage(to, duration: pace(context, 260), curve: YfMotion.curve));
   }
 
+  DateTime _wheeled = DateTime(0);
+  void _wheel(int by) {
+    // A touchpad sends many small steps for one push.
+    final now = DateTime.now();
+    if (now.difference(_wheeled) < const Duration(milliseconds: 220)) return;
+    _wheeled = now;
+    _go(by);
+  }
+
   @override
   Widget build(BuildContext context) {
     final roll = ref.watch(rollProvider);
@@ -89,71 +99,76 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
     );
   }
 
-  Widget _page(BuildContext context, List<Shot> roll, int at, Shot shot, RollActions act, double gone) =>
-      CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(1),
-          const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(-1),
-          const SingleActivator(LogicalKeyboardKey.escape): context.pop,
-          const SingleActivator(LogicalKeyboardKey.keyH): () => unawaited(act.heart([shot])),
-          const SingleActivator(LogicalKeyboardKey.keyI): () => unawaited(act.details(shot)),
-          const SingleActivator(LogicalKeyboardKey.keyG): _toGrid,
-          const SingleActivator(LogicalKeyboardKey.delete): () => unawaited(act.delete([shot])),
-        },
-        child: Focus(
-          autofocus: true,
-          child: Scaffold(
-            backgroundColor: Paper.black.withValues(alpha: 1 - gone * 0.8),
-            body: BackdropGroup(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: GestureDetector(
-                      onVerticalDragUpdate: _close ? null : (d) => setState(() => _down += d.delta.dy),
-                      onVerticalDragEnd: _close
-                          ? null
-                          : (d) {
-                              final v = d.velocity.pixelsPerSecond.dy;
-                              if (_down > 110 || (_down > 20 && v > 700)) return context.pop();
-                              if (_down < -70 || v < -900) unawaited(act.details(shot));
-                              setState(() => _down = 0);
-                            },
-                      child: AnimatedContainer(
-                        duration: _down == 0 ? pace(context, 240) : Duration.zero,
-                        curve: YfMotion.curve,
-                        transformAlignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..translateByDouble(0, _down > 0 ? _down : _down * 0.4, 0, 1)
-                          ..scaleByDouble(1 - gone * 0.25, 1 - gone * 0.25, 1, 1),
-                        child: PageView.builder(
-                          controller: _pages,
-                          physics: _close ? const NeverScrollableScrollPhysics() : null,
-                          itemCount: roll.length,
-                          onPageChanged: (i) => setState(() {
-                            _id = roll[i].id;
-                            _close = false;
-                          }),
-                          itemBuilder: (_, i) => Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: LargePhoto(
-                              roll[i],
-                              key: ValueKey(roll[i].id),
-                              onZoom: (c) => setState(() => _close = c),
-                              onTap: () => setState(() => _bare = !_bare),
-                              onPinchOut: _toGrid,
-                            ),
-                          ),
+  Widget _page(BuildContext context, List<Shot> roll, int at, Shot shot, RollActions act, double gone) => KeyBinds(
+    autofocus: true,
+    binds: {
+      YfKey.nextPhoto: (_) => _go(1),
+      YfKey.photoBefore: (_) => _go(-1),
+      YfKey.back: (_) => context.pop(),
+      YfKey.heart: (_) => unawaited(act.heart([shot])),
+      YfKey.details: (_) => unawaited(act.details(shot)),
+      YfKey.share: (_) => unawaited(act.share([shot])),
+      YfKey.versions: (_) => unawaited(context.push('/compare/${shot.id}')),
+      YfKey.all: (_) => _toGrid(),
+      YfKey.delete: (_) => unawaited(act.delete([shot])),
+    },
+    child: Listener(
+      // The wheel goes from photo to photo, as the arrows do.
+      onPointerSignal: (e) {
+        if (e is PointerScrollEvent && !_close && e.scrollDelta.dy.abs() > 4) _wheel(e.scrollDelta.dy > 0 ? 1 : -1);
+      },
+      child: Scaffold(
+        backgroundColor: Paper.black.withValues(alpha: 1 - gone * 0.8),
+        body: BackdropGroup(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  onVerticalDragUpdate: _close ? null : (d) => setState(() => _down += d.delta.dy),
+                  onVerticalDragEnd: _close
+                      ? null
+                      : (d) {
+                          final v = d.velocity.pixelsPerSecond.dy;
+                          if (_down > 110 || (_down > 20 && v > 700)) return context.pop();
+                          if (_down < -70 || v < -900) unawaited(act.details(shot));
+                          setState(() => _down = 0);
+                        },
+                  child: AnimatedContainer(
+                    duration: _down == 0 ? pace(context, 240) : Duration.zero,
+                    curve: YfMotion.curve,
+                    transformAlignment: Alignment.center,
+                    transform: Matrix4.identity()
+                      ..translateByDouble(0, _down > 0 ? _down : _down * 0.4, 0, 1)
+                      ..scaleByDouble(1 - gone * 0.25, 1 - gone * 0.25, 1, 1),
+                    child: PageView.builder(
+                      controller: _pages,
+                      physics: _close ? const NeverScrollableScrollPhysics() : null,
+                      itemCount: roll.length,
+                      onPageChanged: (i) => setState(() {
+                        _id = roll[i].id;
+                        _close = false;
+                      }),
+                      itemBuilder: (_, i) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: LargePhoto(
+                          roll[i],
+                          key: ValueKey(roll[i].id),
+                          onZoom: (c) => setState(() => _close = c),
+                          onTap: () => setState(() => _bare = !_bare),
+                          onPinchOut: _toGrid,
                         ),
                       ),
                     ),
                   ),
-                  _bars(context, roll, at, shot, act, hidden: _bare || _down != 0),
-                ],
+                ),
               ),
-            ),
+              _bars(context, roll, at, shot, act, hidden: _bare || _down != 0),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _bars(BuildContext context, List<Shot> roll, int at, Shot shot, RollActions act, {required bool hidden}) {
     final p = context.yf;
@@ -223,6 +238,12 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                     on: shot.heart,
                     onTap: () => unawaited(act.heart([shot])),
                   ),
+                  if (context.yfWide)
+                    GlassButton(
+                      icon: Ph.columns,
+                      label: 'Side by side',
+                      onTap: () => unawaited(context.push('/compare/${shot.id}')),
+                    ),
                   GlassButton(icon: Ph.info, label: 'Details', onTap: () => unawaited(act.details(shot))),
                   GlassButton(icon: Ph.trash, label: 'Delete', onTap: () => unawaited(act.delete([shot]))),
                 ],

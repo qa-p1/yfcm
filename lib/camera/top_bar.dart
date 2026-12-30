@@ -8,6 +8,7 @@ import 'package:yf_kit/yf_kit.dart';
 import '../core/looks.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
+import '../core/slots.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'tools.dart';
@@ -47,6 +48,7 @@ class TopBar extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: [
+            ?ref.watch(deskButtonProvider),
             for (final t in mine.take(half)) button(t),
             const Expanded(child: _State()),
             for (final t in mine.skip(half)) button(t),

@@ -8,14 +8,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'body/picture.dart';
+import 'core/bridge/api/desk.dart' show isPhoto;
 import 'core/files/places.dart';
 import 'core/log.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
-import 'core/slots.dart' show bodyPictureProvider, framesPageProvider;
+import 'core/slots.dart'
+    show bodyPictureProvider, deskButtonProvider, framesPageProvider, shelfPanelProvider, startPageProvider;
+import 'desk/desk_button.dart';
+import 'desk/door.dart';
+import 'desk/start_page.dart';
+import 'desk/watch.dart';
 import 'shelf/frames_page.dart';
+import 'shelf/shelf_page.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> words) async {
   WidgetsFlutterBinding.ensureInitialized();
   final show = FlutterError.onError;
   FlutterError.onError = (d) {
@@ -40,6 +47,17 @@ Future<void> main() async {
         settingsProvider.overrideWith(() => Settings(settings)),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
+        if (isDesk) ...[
+          shelfPanelProvider.overrideWithValue((close) => ShelfPage(onClose: close)),
+          deskButtonProvider.overrideWithValue(const DeskButton()),
+          startPageProvider.overrideWithValue(StartPage.new),
+          photoFilesProvider.overrideWithValue((path) => isPhoto(path: path)),
+          // Files behind the name of the program. The words of a Mac are none.
+          startFilesProvider.overrideWithValue([
+            for (final w in words)
+              if (!w.startsWith('-')) File(w).absolute.path,
+          ]),
+        ],
       ],
       child: const YfcmApp(),
     ),

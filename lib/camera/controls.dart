@@ -77,7 +77,7 @@ class _ControlsState extends ConsumerState<Controls> {
                 if (open is PartTool)
                   PartPanel(open)
                 else ...[
-                  const _Light(),
+                  if (now.canLight) const _Light(),
                   const _Strength(),
                   const SizedBox(height: 8),
                   Text(open.name, style: YfType.caption.copyWith(color: p.inkSoft)),

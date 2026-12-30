@@ -17,10 +17,19 @@ import 'colours.dart';
 
 /// Last photo, camera, shutter, controls, turn around. Upright they stand in a row, on a computer in a column.
 class ShutterRow extends ConsumerWidget {
-  const ShutterRow({super.key, required this.onControls, required this.controls, this.axis = Axis.horizontal});
+  const ShutterRow({
+    super.key,
+    required this.onControls,
+    required this.controls,
+    this.axis = Axis.horizontal,
+    this.onCameras,
+  });
   final VoidCallback onControls;
   final bool controls;
   final Axis axis;
+
+  /// Opens the shelf another way than as a sheet.
+  final VoidCallback? onCameras;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,7 +40,7 @@ class ShutterRow extends ConsumerWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         const LastPhoto(),
-        CameraButton(axis: axis),
+        CameraButton(axis: axis, onTap: onCameras),
         const Shutter(),
         GlassButton(icon: Ph.slidersHorizontal, label: 'Controls', on: controls, quarters: turned, onTap: onControls),
         if (canTurn)
@@ -160,8 +169,9 @@ class LastPhoto extends ConsumerWidget {
 
 /// The camera in use. A tap opens the shelf; held and pulled, it goes through the favourites.
 class CameraButton extends ConsumerStatefulWidget {
-  const CameraButton({super.key, required this.axis});
+  const CameraButton({super.key, required this.axis, this.onTap});
   final Axis axis;
+  final VoidCallback? onTap;
 
   @override
   ConsumerState<CameraButton> createState() => _CameraButtonState();
@@ -221,7 +231,7 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
           child: Tap(
             label: 'Cameras',
             value: c?.name,
-            onTap: () => context.push('/shelf'),
+            onTap: widget.onTap ?? () => context.push('/shelf'),
             child: SizedBox.square(
               dimension: 48,
               child: Glass(

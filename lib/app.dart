@@ -4,6 +4,12 @@ import 'package:yf_kit/yf_kit.dart';
 
 import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
+import 'desk/backup_page.dart';
+import 'desk/batch_page.dart';
+import 'desk/compare_page.dart';
+import 'desk/door.dart';
+import 'desk/keys_page.dart';
+import 'desk/shell.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/shelf_page.dart';
@@ -17,6 +23,7 @@ class YfcmApp extends StatefulWidget {
 }
 
 class _YfcmAppState extends State<YfcmApp> {
+  final _words = GlobalKey<ScaffoldMessengerState>();
   final _router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const CameraPage()),
@@ -27,6 +34,10 @@ class _YfcmAppState extends State<YfcmApp> {
       ),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(path: '/shelf', pageBuilder: (_, s) => _sheet(s, const ShelfPage())),
+      GoRoute(path: '/batch', pageBuilder: (_, s) => _over(s, const BatchPage())),
+      GoRoute(path: '/compare/:id', pageBuilder: (_, s) => _over(s, ComparePage(s.pathParameters['id']!))),
+      GoRoute(path: '/keys', pageBuilder: (_, s) => _over(s, const KeysPage())),
+      GoRoute(path: '/backup', pageBuilder: (_, s) => _over(s, const BackupPage())),
     ],
   );
 
@@ -72,5 +83,7 @@ class _YfcmAppState extends State<YfcmApp> {
     theme: yfTheme(YfBrand.yfcm.light),
     darkTheme: yfTheme(YfBrand.yfcm.dark),
     routerConfig: _router,
+    scaffoldMessengerKey: _words,
+    builder: isDesk ? (_, child) => DeskShell(router: _router, words: _words, child: child!) : null,
   );
 }

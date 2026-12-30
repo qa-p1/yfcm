@@ -33,6 +33,9 @@ const shapeSetting = Setting('shape', 'camera');
 const mirrorSetting = Setting('mirror', true);
 const naturalSetting = Setting('natural', false);
 
+/// The webcam that was used last. A computer can have several.
+const webcamSetting = Setting('webcam', '');
+
 /// Width to height, lying down.
 const shapes = <String, double>{
   '3:4': 4 / 3,
@@ -118,7 +121,11 @@ class Shooting {
     for (final l in lenses)
       if (l.side == side) l,
   ];
-  bool get canTurn => {for (final l in lenses) l.side}.length > 1;
+  bool get canTurn => {for (final l in lenses) l.side}.length > 1 || webcams.length > 1;
+
+  /// All cameras of a computer. Only one of them runs.
+  List<Lens> get webcams => side == Side.outside ? here : const [];
+  bool get canLight => here.isEmpty || here.any((l) => l.light);
   double get least => here.isEmpty ? 1 : here.map((l) => l.factor).reduce(min);
   double get most =>
       here.isEmpty ? 1 : here.map((l) => l.factor * (l.factor >= 1 ? l.maxZoom / l.factor : 1)).reduce(max);
@@ -249,8 +256,42 @@ class Shooter extends Notifier<Shooting> {
   Future<void> _start() async {
     final here = state.here;
     if (here.isEmpty || state.live == null) return;
-    final lens = here.reduce((a, b) => (a.factor - 1).abs() <= (b.factor - 1).abs() ? a : b);
+    final lens = webcam ?? here.reduce((a, b) => (a.factor - 1).abs() <= (b.factor - 1).abs() ? a : b);
     await _capture.open(lens, state.live!.id, _wanted());
+  }
+
+  /// The webcam in use, or null on a phone.
+  Lens? get webcam {
+    final all = state.webcams, last = _settings.pick(webcamSetting);
+    return all.where((l) => l.id == last).firstOrNull ?? all.firstOrNull;
+  }
+
+  Future<void> useWebcam(Lens l) => _inTurn(() async {
+    ref.read(settingsProvider.notifier).set(webcamSetting, l.id);
+    letGo();
+    await _start();
+  });
+
+  /// A camera was plugged in or pulled out.
+  Future<void> lookAgain() async {
+    await _inTurn(() async {
+      final was = webcam?.id;
+      final lenses = await _capture.lenses();
+      if (!ref.mounted) return;
+      final runs = state.capture.runs;
+      if (lenses.isEmpty) {
+        state = state.copyWith(
+          lenses: const [],
+          capture: const CaptureState(status: CaptureStatus.missing),
+        );
+        return;
+      }
+      if (state.lenses.isEmpty) return;
+      state = state.copyWith(lenses: lenses);
+      if (_open && (!runs || webcam?.id != was)) await _start();
+    });
+    // The first one there is opens the whole way.
+    if (ref.mounted && _open && state.lenses.isEmpty) await open();
   }
 
   /// Gives the camera back to the system. The last picture stays on the screen.
@@ -407,7 +448,13 @@ class Shooter extends Notifier<Shooting> {
     _set();
   }
 
-  Future<void> turnAround() => _inTurn(() async {
+  Future<void> turnAround() async {
+    final all = state.webcams;
+    if (all.length > 1) return useWebcam(all[(all.indexWhere((l) => l.id == webcam?.id) + 1) % all.length]);
+    return _otherSide();
+  }
+
+  Future<void> _otherSide() => _inTurn(() async {
     final sides = {for (final l in state.lenses) l.side}.toList();
     if (sides.length < 2) return;
     final side = sides[(sides.indexOf(state.side) + 1) % sides.length];

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/keys.dart';
 import '../core/paper.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
@@ -64,148 +65,151 @@ class _GridPageState extends ConsumerState<GridPage> {
         if (_picked.contains(s.id)) s,
     ];
     final act = RollActions(context, ref);
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () => _picking ? _stop() : context.pop(),
-        const SingleActivator(LogicalKeyboardKey.keyA, control: true): () => setState(() {
+    return KeyBinds(
+      binds: {
+        YfKey.backFromAll: (_) => _picking ? _stop() : context.pop(),
+        YfKey.chooseAll: (_) => setState(() {
           _picking = true;
           _picked.addAll(shots.map((s) => s.id));
         }),
+        YfKey.deleteChosen: (_) {
+          if (picked.isEmpty || _show == _Show.bin) return;
+          unawaited(act.delete(picked));
+          _stop();
+        },
       },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: BackdropGroup(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: GestureDetector(
-                    onScaleStart: (_) => _from = _columns,
-                    onScaleUpdate: (d) {
-                      if (d.pointerCount > 1) setState(() => _columns = (_from / d.scale).clamp(2, 10));
-                    },
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 12, 16, 8),
-                          sliver: SliverToBoxAdapter(
-                            child: Row(
-                              children: [
-                                GlassButton(
-                                  icon: Ph.caretLeft,
-                                  label: 'Back to the camera',
-                                  size: 44,
-                                  onTap: context.pop,
+      autofocus: true,
+      child: Scaffold(
+        body: BackdropGroup(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  onScaleStart: (_) => _from = _columns,
+                  onScaleUpdate: (d) {
+                    if (d.pointerCount > 1) setState(() => _columns = (_from / d.scale).clamp(2, 10));
+                  },
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 12, 16, 8),
+                        sliver: SliverToBoxAdapter(
+                          child: Row(
+                            children: [
+                              GlassButton(
+                                icon: Ph.caretLeft,
+                                label: 'Back to the camera',
+                                size: 44,
+                                onTap: context.pop,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _picking ? '${picked.length} chosen' : 'Photos',
+                                  style: YfType.heading.copyWith(color: p.ink),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _picking ? '${picked.length} chosen' : 'Photos',
-                                    style: YfType.heading.copyWith(color: p.ink),
-                                  ),
-                                ),
-                                if (shots.isNotEmpty)
-                                  Tap(
-                                    label: _picking ? 'Done' : 'Choose',
-                                    onTap: _picking ? _stop : () => setState(() => _picking = true),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                                      child: Text(
-                                        _picking ? 'Done' : 'Choose',
-                                        style: YfType.strong.copyWith(color: p.accentText),
-                                      ),
+                              ),
+                              if (shots.isNotEmpty)
+                                Tap(
+                                  label: _picking ? 'Done' : 'Choose',
+                                  onTap: _picking ? _stop : () => setState(() => _picking = true),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    child: Text(
+                                      _picking ? 'Done' : 'Choose',
+                                      style: YfType.strong.copyWith(color: p.accentText),
                                     ),
                                   ),
-                              ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        sliver: SliverToBoxAdapter(
+                          child: YfSegmented<_Show>(
+                            value: _show,
+                            onChanged: (v) => setState(() {
+                              _show = v;
+                              _picked.clear();
+                            }),
+                            values: _Show.values,
+                            labels: const ['All', 'Hearts', 'Bin'],
+                          ),
+                        ),
+                      ),
+                      if (shots.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: YfEmpty(
+                            icon: switch (_show) {
+                              _Show.all => Ph.images,
+                              _Show.hearts => Ph.heart,
+                              _Show.bin => Ph.trash,
+                            },
+                            title: switch (_show) {
+                              _Show.all => 'No photos yet',
+                              _Show.hearts => 'No hearts yet',
+                              _Show.bin => 'The bin is empty',
+                            },
+                            detail: switch (_show) {
+                              _Show.all => 'Take one, and it stands here.',
+                              _Show.hearts => 'Give one to a photo you like.',
+                              _Show.bin => 'Deleted photos stay here for 30 days.',
+                            },
+                          ),
+                        ),
+                      for (final d in days.entries) ...[
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                          sliver: SliverToBoxAdapter(
+                            child: Semantics(
+                              header: true,
+                              child: Text(d.key, style: YfType.title.copyWith(color: p.ink)),
                             ),
                           ),
                         ),
                         SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          sliver: SliverToBoxAdapter(
-                            child: YfSegmented<_Show>(
-                              value: _show,
-                              onChanged: (v) => setState(() {
-                                _show = v;
-                                _picked.clear();
-                              }),
-                              values: _Show.values,
-                              labels: const ['All', 'Hearts', 'Bin'],
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          sliver: SliverGrid.builder(
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columns,
+                              mainAxisSpacing: 2,
+                              crossAxisSpacing: 2,
+                            ),
+                            itemCount: d.value.length,
+                            itemBuilder: (_, i) => _Cell(
+                              d.value[i],
+                              size: wide / columns,
+                              picking: _picking,
+                              picked: _picked.contains(d.value[i].id),
+                              onTap: () => _picking || _show == _Show.bin
+                                  ? _pick(d.value[i])
+                                  : unawaited(context.push('/roll/${d.value[i].id}')),
+                              onHold: () {
+                                HapticFeedback.mediumImpact();
+                                _pick(d.value[i]);
+                              },
                             ),
                           ),
                         ),
-                        if (shots.isEmpty)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: YfEmpty(
-                              icon: switch (_show) {
-                                _Show.all => Ph.images,
-                                _Show.hearts => Ph.heart,
-                                _Show.bin => Ph.trash,
-                              },
-                              title: switch (_show) {
-                                _Show.all => 'No photos yet',
-                                _Show.hearts => 'No hearts yet',
-                                _Show.bin => 'The bin is empty',
-                              },
-                              detail: switch (_show) {
-                                _Show.all => 'Take one, and it stands here.',
-                                _Show.hearts => 'Give one to a photo you like.',
-                                _Show.bin => 'Deleted photos stay here for 30 days.',
-                              },
-                            ),
-                          ),
-                        for (final d in days.entries) ...[
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                            sliver: SliverToBoxAdapter(
-                              child: Semantics(
-                                header: true,
-                                child: Text(d.key, style: YfType.title.copyWith(color: p.ink)),
-                              ),
-                            ),
-                          ),
-                          SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            sliver: SliverGrid.builder(
-                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columns,
-                                mainAxisSpacing: 2,
-                                crossAxisSpacing: 2,
-                              ),
-                              itemCount: d.value.length,
-                              itemBuilder: (_, i) => _Cell(
-                                d.value[i],
-                                size: wide / columns,
-                                picking: _picking,
-                                picked: _picked.contains(d.value[i].id),
-                                onTap: () => _picking || _show == _Show.bin
-                                    ? _pick(d.value[i])
-                                    : unawaited(context.push('/roll/${d.value[i].id}')),
-                                onHold: () {
-                                  HapticFeedback.mediumImpact();
-                                  _pick(d.value[i]);
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SliverToBoxAdapter(child: SizedBox(height: 120)),
                       ],
-                    ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                    ],
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: MediaQuery.paddingOf(context).bottom + 14,
-                  child: AnimatedSwitcher(
-                    duration: pace(context, 240),
-                    child: !_picking || picked.isEmpty ? const SizedBox() : Center(child: _bar(act, picked)),
-                  ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: MediaQuery.paddingOf(context).bottom + 14,
+                child: AnimatedSwitcher(
+                  duration: pace(context, 240),
+                  child: !_picking || picked.isEmpty ? const SizedBox() : Center(child: _bar(act, picked)),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -17,7 +17,10 @@ const _groups = {
 
 /// All cameras in a sheet that follows the finger, with the picture still live above it.
 class ShelfPage extends ConsumerStatefulWidget {
-  const ShelfPage({super.key});
+  const ShelfPage({super.key, this.onClose});
+
+  /// Set when it stands as a panel beside the picture, on a computer. Then it fills its box.
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<ShelfPage> createState() => _ShelfPageState();
@@ -37,6 +40,77 @@ class _ShelfPageState extends ConsumerState<ShelfPage> {
           for (final c in all)
             if (_group == null || c.group == _group) c,
         ];
+        Widget shelf(ScrollController? scroll) => Material(
+          color: p.bg,
+          borderRadius: widget.onClose == null
+              ? const BorderRadius.vertical(top: Radius.circular(28))
+              : BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text('Cameras', style: YfType.heading.copyWith(color: p.ink)),
+                      ),
+                      GlassButton(icon: Ph.x, label: 'Close', size: 44, onTap: widget.onClose ?? context.pop),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      for (final g in <String?>[null, ..._groups.keys])
+                        Tap(
+                          label: g == null ? 'All' : _groups[g]!,
+                          selected: g == _group,
+                          round: 14,
+                          tip: false,
+                          onTap: () => setState(() => _group = g),
+                          child: Container(
+                            height: 44,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: g == _group ? p.accent : p.raised,
+                            ),
+                            child: Text(
+                              g == null ? 'All' : _groups[g]!,
+                              style: YfType.strong.copyWith(color: g == _group ? p.onAccent : p.ink),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.paddingOf(context).bottom),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 190,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    mainAxisExtent: MediaQuery.textScalerOf(context).scale(76) + 100,
+                  ),
+                  itemCount: shown.length,
+                  itemBuilder: (_, i) => _Card(shown[i]),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (widget.onClose != null) return shelf(null);
         return DraggableScrollableSheet(
           initialChildSize: 0.56,
           minChildSize: 0.3,
@@ -49,74 +123,7 @@ class _ShelfPageState extends ConsumerState<ShelfPage> {
               if (n.extent <= n.minExtent + 0.01 && context.canPop()) context.pop();
               return false;
             },
-            child: Material(
-              color: p.bg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              clipBehavior: Clip.antiAlias,
-              child: CustomScrollView(
-                controller: scroll,
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text('Cameras', style: YfType.heading.copyWith(color: p.ink)),
-                          ),
-                          GlassButton(icon: Ph.x, label: 'Close', size: 44, onTap: context.pop),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                      child: Row(
-                        spacing: 6,
-                        children: [
-                          for (final g in <String?>[null, ..._groups.keys])
-                            Tap(
-                              label: g == null ? 'All' : _groups[g]!,
-                              selected: g == _group,
-                              round: 14,
-                              tip: false,
-                              onTap: () => setState(() => _group = g),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  color: g == _group ? p.accent : p.raised,
-                                ),
-                                child: Text(
-                                  g == null ? 'All' : _groups[g]!,
-                                  style: YfType.strong.copyWith(color: g == _group ? p.onAccent : p.ink),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.paddingOf(context).bottom),
-                    sliver: SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 190,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        mainAxisExtent: MediaQuery.textScalerOf(context).scale(76) + 100,
-                      ),
-                      itemCount: shown.length,
-                      itemBuilder: (_, i) => _Card(shown[i]),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            child: shelf(scroll),
           ),
         );
       },

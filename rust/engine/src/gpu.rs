@@ -234,7 +234,7 @@ fn grain(side: usize) -> Vec<[half::f16; 4]> {
     };
     let weights: Vec<f32> = (-6i32..=6).map(|d| (-(d * d) as f32 / (2.0 * SIZE * SIZE)).exp()).collect();
     let mut out = vec![[half::f16::ZERO; 4]; side * side];
-    for channel in 0..4 {
+    for channel in [0, 1, 2, 3] {
         let mut field: Vec<f32> = (0..side * side)
             .map(|_| (-2.0 * dice().max(1e-7).ln()).sqrt() * (std::f32::consts::TAU * dice()).cos())
             .collect();
@@ -271,7 +271,7 @@ mod tests {
     fn grain_is_even_and_has_no_seam() {
         let side = 64;
         let g = super::grain(side);
-        for channel in 0..4 {
+        for channel in [0, 1, 2, 3] {
             let v = |i: usize| g[i][channel].to_f32();
             let spread = (0..side * side).map(|i| v(i).powi(2)).sum::<f32>() / (side * side) as f32;
             assert!((spread - 1.0).abs() < 0.02, "{spread}");

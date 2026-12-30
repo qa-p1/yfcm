@@ -139,7 +139,9 @@ class _PaperViewState extends State<PaperView> {
             clipBehavior: Clip.hardEdge,
             children: [
               if (_paper != null && widget.frame?['fill'] == 'blur')
-                Positioned.fill(
+                // Larger than the paper, because the rim of a blur is half see-through.
+                Positioned.fromRect(
+                  rect: (Offset.zero & size).inflate(size.width / 8),
                   child: ImageFiltered(
                     imageFilter: ui.ImageFilter.blur(sigmaX: size.width / 24, sigmaY: size.width / 24),
                     child: FittedBox(

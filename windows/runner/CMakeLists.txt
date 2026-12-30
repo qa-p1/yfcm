@@ -38,3 +38,17 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# The same program for a console, see console.cpp. Windows looks for yfcm.com before yfcm.exe.
+add_executable(yfcm_console "console.cpp" "utils.cpp")
+apply_standard_settings(yfcm_console)
+set_target_properties(yfcm_console PROPERTIES
+  OUTPUT_NAME "yfcm"
+  SUFFIX ".com"
+  PDB_NAME "yfcm_console"
+  COMPILE_PDB_NAME "yfcm_console_objects"
+)
+target_compile_definitions(yfcm_console PRIVATE "NOMINMAX")
+target_link_libraries(yfcm_console PRIVATE flutter flutter_wrapper_app yfcm_native_plugin)
+target_link_options(yfcm_console PRIVATE "/INCREMENTAL:NO" "/MANIFESTUAC:level='asInvoker'")
+add_dependencies(yfcm_console flutter_assemble)

@@ -64,13 +64,9 @@ class _DevelopedState extends State<Developed> {
     try {
       if (wish == null) return;
       await Rust.ready();
-      final image = await imageOf(await rust.developSmall(d: wish));
-      if (!mounted) return image.dispose();
-      setState(() {
-        _image?.dispose();
-        _image = image;
-        _wrong = false;
-      });
+      // The first one comes small and at once, then as sharp as it is wanted.
+      if (_image == null && wish.longest > 800) await _show(wish, 420);
+      await _show(wish, wish.longest);
     } on Object catch (e) {
       Log.say('preview', e);
       if (mounted) setState(() => _wrong = true);
@@ -79,6 +75,24 @@ class _DevelopedState extends State<Developed> {
       _busy = false;
       if (mounted) scheduleMicrotask(_go);
     }
+  }
+
+  Future<void> _show(rust.Develop d, int longest) async {
+    final small = rust.Develop(
+      from: d.from,
+      recipe: d.recipe,
+      shape: d.shape,
+      mirror: d.mirror,
+      zoom: d.zoom,
+      longest: longest,
+    );
+    final image = await imageOf(await rust.developSmall(d: small));
+    if (!mounted) return image.dispose();
+    setState(() {
+      _image?.dispose();
+      _image = image;
+      _wrong = false;
+    });
   }
 
   @override

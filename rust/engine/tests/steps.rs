@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 mod common;
 use yfcm_core::{Params, Recipe};
-use yfcm_engine::{Engine, EngineError, Look, Picture, Shot, Source, View};
+use yfcm_engine::{Curve, Engine, EngineError, Look, Matrix, Mix, Picture, Plane, Planes, Shot, Source, View};
 
 fn far(a: &Picture, b: &Picture) -> (f32, f32) {
     assert_eq!((a.wide, a.high), (b.wide, b.high));
@@ -156,4 +156,65 @@ fn wrong_sizes_are_an_error_and_not_a_crash() {
     assert!(e.develop(&source, &look, &Shot::new(0, 5, 1)).is_err());
     assert!(e.develop(&source, &look, &Shot::new(1_000_000, 5, 1)).is_err());
     assert!(e.develop(&source, &look, &Shot::new(1, 1, 1)).is_ok());
+}
+
+#[test]
+fn a_feed_in_two_planes_has_the_right_colours() {
+    let mut e = Engine::new().unwrap();
+    let mut recipe = Recipe::of(&common::cameras()[0], 1);
+    (recipe.p, recipe.strength) = (Params::default(), 0.0);
+    let look = Look::of(&e.gpu, &recipe);
+    let mut planes = Planes::default();
+    for (matrix, kr, kb) in
+        [(Matrix::Bt601, 0.299, 0.114), (Matrix::Bt709, 0.2126, 0.0722), (Matrix::Bt2020, 0.2627, 0.0593)]
+    {
+        for full in [true, false] {
+            for want in [[200.0f32, 60.0, 30.0], [20.0, 120.0, 220.0], [128.0, 128.0, 128.0]] {
+                let [r, g, b] = want.map(|v| v / 255.0);
+                let y: f32 = kr * r + (1.0 - kr - kb) * g + kb * b;
+                let (cb, cr) = ((b - y) / (2.0 * (1.0 - kb)), (r - y) / (2.0 * (1.0 - kr)));
+                let (y, k) = if full { (y * 255.0, 255.0) } else { (16.0 + y * 219.0, 224.0) };
+                let c = |v: f32| (128.0 + v * k).round() as u8;
+                // Rows with space at their end, as cameras give them.
+                let luma = vec![y.round() as u8; 32 * 16];
+                let chroma = [c(cb), c(cr)].repeat(16 * 8);
+                let source = planes
+                    .feed(
+                        &e.gpu,
+                        (20, 16),
+                        Plane { data: &luma, line: 32 },
+                        Plane { data: &chroma, line: 32 },
+                        Mix { matrix, full, log: false },
+                    )
+                    .unwrap();
+                let got = e.develop(&source, &look, &Shot::new(20, 16, 1)).unwrap().at(10, 8);
+                for i in 0..3 {
+                    assert!((got[i] * 255.0 - want[i]).abs() < 4.0, "{matrix:?} {full}: {got:?} is not {want:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_measured_curve_and_log_bring_back_the_light() {
+    let mut e = Engine::new().unwrap();
+    let mut recipe = Recipe::of(&common::cameras()[0], 1);
+    (recipe.p, recipe.strength) = (Params::default(), 0.0);
+    let look = Look::of(&e.gpu, &recipe);
+    let mut planes = Planes::default();
+    let mut grey = |value: u8, mix: Mix, curve: Option<&Curve>, e: &mut Engine| {
+        let (y, c) = (vec![value; 256], vec![128u8; 128]);
+        let (y, c) = (Plane { data: &y, line: 16 }, Plane { data: &c, line: 16 });
+        let source = planes.feed(&e.gpu, (16, 16), y, c, mix).unwrap().with_curve(curve);
+        e.develop(&source, &look, &Shot::new(16, 16, 1)).unwrap().at(8, 8)[1]
+    };
+    // Middle grey is 0.488 in Apple Log.
+    let mix = Mix { matrix: Matrix::Bt2020, full: true, log: true };
+    let want = yfcm_core::colour::film(0.18);
+    assert!((grey(124, mix, None, &mut e) - want).abs() < 0.02);
+    // A curve that says that everything is 0.05 of light.
+    let curve = Curve::texture(&e.gpu, &[0.05; 256]);
+    let mix = Mix { full: true, ..Mix::default() };
+    assert!((grey(200, mix, Some(&curve), &mut e) - yfcm_core::colour::film(0.05)).abs() < 0.01);
 }

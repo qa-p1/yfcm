@@ -4,6 +4,7 @@ use yfcm_engine::{Engine, Pixels, Shot, Source, View, jpeg, open_photo, save};
 
 use crate::{
     api::live::look,
+    native::{Seen, open_by_system},
     rooms::{self, hold},
 };
 
@@ -25,7 +26,7 @@ pub struct Small {
 
 /// How a picture is made from its original.
 pub struct Develop {
-    /// The original. A JPEG or PNG.
+    /// The original: a JPEG, a PNG, or what the system can open.
     pub from: String,
     pub recipe: String,
     /// Width to height of the picture. 0 keeps the shape of the original.
@@ -50,20 +51,36 @@ fn upright(orientation: u16) -> (u8, bool) {
     }
 }
 
+/// Opens a photo onto the graphics card, by ourselves or with the system. When `longest` pixels are enough, the system may
+/// give fewer than there are.
+fn open(path: &str, longest: u32, zoom: f32) -> Result<(Source, yfcm_core::Exif), String> {
+    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
+    let data = std::fs::read(path).map_err(|e| format!("the original cannot be read: {e}"))?;
+    let finished = |o: yfcm_engine::Opened| {
+        Source::screen(&gpu, o.wide, o.high, &o.rgba).map(|s| (s, o.exif)).map_err(|e| e.to_string())
+    };
+    if let Some(o) = open_photo(&data).map_err(|e| e.to_string())? {
+        return finished(o);
+    }
+    drop(data);
+    let enough = (longest as f32 * zoom.max(1.0) * 1.5) as u32;
+    match open_by_system(path, enough) {
+        Some(Seen::Finished(o)) => finished(o),
+        Some(Seen::Light((w, h, light), exif)) => {
+            Source::linear(&gpu, w, h, &light).map(|s| (s, exif)).map_err(|e| e.to_string())
+        }
+        None => Err("this kind of file is not known here".into()),
+    }
+}
+
 fn make<T>(
     d: &Develop,
     then: impl FnOnce(yfcm_engine::Picture, yfcm_core::Exif, &yfcm_core::Recipe) -> Result<T, String>,
 ) -> Result<T, String> {
-    let data = std::fs::read(&d.from).map_err(|e| format!("the original cannot be read: {e}"))?;
-    let opened = open_photo(&data)
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "this kind of file is not known here".to_owned())?;
-    drop(data);
     let (recipe, look) = look(&d.recipe)?;
-    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
-    let source = Source::screen(&gpu, opened.wide, opened.high, &opened.rgba).map_err(|e| e.to_string())?;
-    let (quarters, mirrored) = upright(opened.exif.orientation.unwrap_or(1));
-    let (w, h) = (opened.wide as f32, opened.high as f32);
+    let (source, original) = open(&d.from, d.longest, d.zoom)?;
+    let (quarters, mirrored) = upright(original.orientation.unwrap_or(1));
+    let (w, h) = (source.size.0 as f32, source.size.1 as f32);
     let (w, h) = if quarters % 2 == 1 { (h, w) } else { (w, h) };
     let shape = if d.shape > 0.0 { d.shape } else { w / h };
     let zoom = d.zoom.max(1.0);
@@ -80,12 +97,13 @@ fn make<T>(
     let k = if d.longest > 0 { (d.longest as f32 / wide.max(high)).min(1.0) } else { 1.0 };
     let size = (((wide * k).round() as u32).max(1), ((high * k).round() as u32).max(1));
     let shot = Shot { size, view, ..Shot::new(1, 1, recipe.seed) };
+    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
     let picture = {
         let mut engine = hold(&ENGINE);
-        let engine = engine.get_or_insert_with(|| Engine::with(gpu));
+        let engine = engine.get_or_insert_with(|| Engine::with(gpu.clone()));
         engine.develop(&source, &look, &shot).map_err(|e| e.to_string())?
     };
-    let exif = yfcm_core::Exif { orientation: Some(1), ..opened.exif };
+    let exif = yfcm_core::Exif { orientation: Some(1), ..original };
     then(picture, exif, &recipe)
 }
 
@@ -107,4 +125,19 @@ pub fn develop_small(d: Develop) -> Result<Small, String> {
         Pixels::Eight(rgba) => Ok(Small { wide: p.wide, high: p.high, rgba }),
         Pixels::Deep(_) => Err("8 bits were asked for".into()),
     })
+}
+
+/// Brightness of a RAW photo in linear light, at a few thousand places.
+pub(crate) fn brightness_of(path: &str) -> Option<Vec<f32>> {
+    let Some(Seen::Light((w, h, light), _)) = open_by_system(path, 640) else { return None };
+    let every = ((w * h) as usize / 12_000).max(1);
+    Some(
+        light
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .step_by(every)
+            .map(|p| p[0].to_f32() * 0.2126 + p[1].to_f32() * 0.7152 + p[2].to_f32() * 0.0722)
+            .collect(),
+    )
 }

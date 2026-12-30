@@ -1190,6 +1190,8 @@ name = "rust_lib_yfcm"
 version = "1.0.0"
 dependencies = [
  "flutter_rust_bridge",
+ "objc2",
+ "objc2-metal",
  "serde_json",
  "yfcm-core",
  "yfcm-engine",

@@ -17,6 +17,8 @@ struct Look {
     turn: vec4f, move_by: vec2f, dither: f32, pad0: f32,
     dice: vec4f, dice2: vec4f,
     table: f32, strength: f32, pad1: f32, pad2: f32,
+    // a feed of brightness and colour: its matrix (0 is 601, 1 is 709, 2 is 2020), full range, its curve, a measured curve
+    feed: vec4f,
 }
 
 // One pass: which part of the picture the target covers, and what a pass wants to know on top.
@@ -105,10 +107,52 @@ fn film_back(v: vec3f) -> vec3f {
 
 // ---- 1 and 2: light and glass ----
 
-const LINEAR = 0.0;
 const SCREEN = 1.0;
+const FEED = 2.0;
+
+const APPLE_LOG = 1.0;
+
+// Apple Log to light, as Apple describes it. The colours are those of BT.2020.
+fn apple_log(v: vec3f) -> vec3f {
+    let low = vec3f(-0.05641088);
+    let knee = 47.28711236 * (0.01 + 0.05641088) * (0.01 + 0.05641088);
+    let light = pow(vec3f(2.0), (v - 0.69336945) / 0.08550479) - 0.00964052;
+    let dark = sqrt(max(v, vec3f(0.0)) / 47.28711236) + low;
+    let x = select(dark, light, v >= vec3f(knee));
+    return vec3f(
+        dot(x, vec3f(1.6605, -0.5876, -0.0728)),
+        dot(x, vec3f(-0.1246, 1.1329, -0.0083)),
+        dot(x, vec3f(-0.0182, -0.1006, 1.1187)));
+}
+
+fn from_feed(uv: vec2f) -> vec3f {
+    var y = textureSampleLevel(t0, smooth_, uv, 0.0).r;
+    var c = textureSampleLevel(t1, smooth_, uv, 0.0).rg - 128.0 / 255.0;
+    if (look.feed.y < 0.5) {
+        y = (y - 16.0 / 255.0) * 255.0 / 219.0;
+        c *= 255.0 / 224.0;
+    }
+    // Kr and Kb say how a feed was mixed.
+    var k = vec2f(0.299, 0.114);
+    if (look.feed.x > 1.5) { k = vec2f(0.2627, 0.0593); } else if (look.feed.x > 0.5) { k = REC.xz; }
+    let r = y + 2.0 * (1.0 - k.x) * c.y;
+    let b = y + 2.0 * (1.0 - k.y) * c.x;
+    let rgb = vec3f(r, (y - k.x * r - k.y * b) / (1.0 - k.x - k.y), b);
+    if (look.feed.z == APPLE_LOG) { return max(apple_log(rgb), vec3f(0.0)); }
+    let v = clamp(rgb, vec3f(0.0), vec3f(1.0));
+    if (look.feed.w > 0.5) {
+        // Measured against a RAW photo of the same scene: 256 steps from the screen back to light.
+        let at = (v * 255.0 + 0.5) / 256.0;
+        return vec3f(
+            textureSampleLevel(t2, smooth_, vec2f(at.r, 0.5), 0.0).r,
+            textureSampleLevel(t2, smooth_, vec2f(at.g, 0.5), 0.0).r,
+            textureSampleLevel(t2, smooth_, vec2f(at.b, 0.5), 0.0).r);
+    }
+    return film_back(v);
+}
 
 fn light(uv: vec2f) -> vec3f {
+    if (look.kind == FEED) { return from_feed(uv); }
     let c = textureSampleLevel(t0, smooth_, uv, 0.0);
     if (look.kind == SCREEN) { return film_back(c.rgb); }
     return c.rgb;

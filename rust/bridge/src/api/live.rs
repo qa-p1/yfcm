@@ -90,3 +90,26 @@ pub fn live_numbers(id: u32) -> Option<LiveNumbers> {
 pub fn live_close(id: u32) {
     rooms::close(id);
 }
+
+/// Remembers what the camera sees now, for [`live_measure`]. Call it when a RAW photo is taken.
+#[flutter_rust_bridge::frb(sync)]
+pub fn live_glance(id: u32) {
+    if let Some(r) = rooms::room(id) {
+        r.look_now.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Finds out how the feed of a lens turns light into numbers, from the RAW photo of the same moment. `None` when the
+/// scene says too little.
+pub fn live_measure(id: u32, raw: String) -> Option<Vec<f32>> {
+    let seen = hold(&rooms::room(id)?.seen).take()?;
+    let light = crate::api::photo::brightness_of(&raw)?;
+    yfcm_engine::measure_curve(&seen, &light).map(|c| c.to_vec())
+}
+
+/// Uses a measured curve for the feed, or none.
+pub fn live_curve(id: u32, curve: Option<Vec<f32>>) {
+    let (Some(r), Ok(gpu)) = (rooms::room(id), rooms::gpu()) else { return };
+    let steps = curve.and_then(|c| <[f32; 256]>::try_from(c).ok());
+    *hold(&r.curve) = steps.map(|s| yfcm_engine::Curve::texture(&gpu, &s));
+}

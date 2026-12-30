@@ -53,7 +53,7 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
                 let (settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
                 r.fake.frame(&settings, at)
             };
-            if frame.and_then(|f| room.show(&f)).is_err() {
+            if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
                 break;
             }
             std::thread::sleep(Duration::from_millis(33).saturating_sub(began.elapsed()).max(Duration::from_millis(1)));

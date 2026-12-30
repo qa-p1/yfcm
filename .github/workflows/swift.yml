@@ -1,0 +1,33 @@
+# Builds the iOS app for the simulator, quickly, when its own code changed. The files for people come from build.yml.
+name: swift
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/ios/**', 'ios/**', '.github/workflows/swift.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.50.4', cache: true }
+      - run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x" && xcodebuild -version
+      - run: rustup target add aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, shared-key: ios, cache-directories: build/ios }
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign 2>&1 | tee build.log | grep -vE '^ {8}' | tail -150
+      - run: test -d build/ios/iphoneos/Runner.app && du -sh build/ios/iphoneos/Runner.app

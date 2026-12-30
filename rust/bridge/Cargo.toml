@@ -15,6 +15,10 @@ yfcm-engine.workspace = true
 flutter_rust_bridge = "=2.13.0"
 serde_json.workspace = true
 
+[target.'cfg(target_vendor = "apple")'.dependencies]
+objc2 = "0.6.5"
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLTexture", "MTLResource", "MTLAllocation", "MTLDevice"] }
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 

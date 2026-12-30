@@ -139,3 +139,25 @@ impl Live {
         Ok(true)
     }
 }
+
+/// A small copy of what the camera sees, for measuring its curve against a RAW photo.
+impl Live {
+    pub fn glance(&mut self, source: &Source) -> Result<Vec<f32>, EngineError> {
+        let plain = Look::with(self.gpu(), &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);
+        let shot = Shot::new(GLANCE.0, GLANCE.1, 0);
+        // Without a measured curve, the numbers of the feed come out as they went in.
+        let p = self.engine.develop(&source.clone().with_curve(None), &plain, &shot)?;
+        Ok(brightness(&p))
+    }
+}
+
+pub const GLANCE: (u32, u32) = (120, 90);
+
+pub(crate) fn brightness(p: &crate::Picture) -> Vec<f32> {
+    (0..p.wide * p.high)
+        .map(|i| {
+            let [r, g, b] = p.at(i % p.wide, i / p.wide);
+            r * 0.2126 + g * 0.7152 + b * 0.0722
+        })
+        .collect()
+}

@@ -7,18 +7,22 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `make`, `upright`
+// These functions are ignored because they are not marked as `pub`: `brightness_of`, `make`, `open`, `upright`
 
 /// Makes the finished photo and writes it as a JPEG.
-Future<Made> develop({required Develop d, required String to, required int quality}) =>
-    RustLib.instance.api.crateApiPhotoDevelop(d: d, to: to, quality: quality);
+Future<Made> develop({
+  required Develop d,
+  required String to,
+  required int quality,
+}) => RustLib.instance.api.crateApiPhotoDevelop(d: d, to: to, quality: quality);
 
 /// The same for the screen.
-Future<Small> developSmall({required Develop d}) => RustLib.instance.api.crateApiPhotoDevelopSmall(d: d);
+Future<Small> developSmall({required Develop d}) =>
+    RustLib.instance.api.crateApiPhotoDevelopSmall(d: d);
 
 /// How a picture is made from its original.
 class Develop {
-  /// The original. A JPEG or PNG.
+  /// The original: a JPEG, a PNG, or what the system can open.
   final String from;
   final String recipe;
 
@@ -41,7 +45,12 @@ class Develop {
 
   @override
   int get hashCode =>
-      from.hashCode ^ recipe.hashCode ^ shape.hashCode ^ mirror.hashCode ^ zoom.hashCode ^ longest.hashCode;
+      from.hashCode ^
+      recipe.hashCode ^
+      shape.hashCode ^
+      mirror.hashCode ^
+      zoom.hashCode ^
+      longest.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -69,7 +78,11 @@ class Made {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Made && runtimeType == other.runtimeType && wide == other.wide && high == other.high && ms == other.ms;
+      other is Made &&
+          runtimeType == other.runtimeType &&
+          wide == other.wide &&
+          high == other.high &&
+          ms == other.ms;
 }
 
 /// Pixels for a widget, four bytes each.

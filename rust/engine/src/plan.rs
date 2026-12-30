@@ -111,6 +111,7 @@ pub(crate) struct LookNumbers {
     pub table: f32,
     pub strength: f32,
     pub pad: [f32; 2],
+    pub feed: [f32; 4],
 }
 
 /// `struct Step` of the shader file.

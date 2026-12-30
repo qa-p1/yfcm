@@ -299,6 +299,7 @@ impl Engine {
             table: look.table_size as f32,
             strength: look.strength,
             pad: [0.0; 2],
+            feed: source.feed,
         };
         Ok(Work { source, look, plan, numbers })
     }
@@ -362,7 +363,7 @@ impl Engine {
         } else {
             (each / 2.0 - 0.05).ceil().clamp(1.0, 6.0)
         };
-        r.draw(Pass::Scene, (&c.view, LIGHT), step, [Some(&w.source.first), None, None, None, None])
+        r.draw(Pass::Scene, (&c.view, LIGHT), step, [Some(&w.source.first), w.source.second.as_ref(), w.source.curve.as_ref(), None, None])
     }
 
     /// `strong` along and down, in pixels of the canvas.

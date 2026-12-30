@@ -2,12 +2,12 @@ use std::{
     collections::HashMap,
     sync::{
         Arc, Mutex, MutexGuard, OnceLock, PoisonError,
-        atomic::{AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::{Duration, Instant},
 };
 
-use yfcm_engine::{EngineError, Frame, Gpu, Live, LiveSettings, Look, Source};
+use yfcm_engine::{Curve, EngineError, Frame, Gpu, Live, LiveSettings, Look, Planes, Source};
 
 /// A lock that goes on after a panic in another thread. What it holds is only pictures.
 pub fn hold<T: ?Sized>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -46,6 +46,12 @@ pub struct Room {
     back: Mutex<Frame>,
     pub tell: Mutex<Option<Tell>>,
     pub numbers: Mutex<Numbers>,
+    /// The measured way from the feed back to light, one for each lens.
+    pub curve: Mutex<Option<Curve>>,
+    pub planes: Mutex<Planes>,
+    /// Set when somebody wants to know what the camera sees right now, and what it was.
+    pub look_now: AtomicBool,
+    pub seen: Mutex<Option<Vec<f32>>>,
     start: Instant,
 }
 
@@ -54,8 +60,16 @@ impl Room {
         self.start.elapsed()
     }
 
+    /// What a frame of the camera is before it is drawn: with its curve, and looked at when somebody asked.
+    pub fn ready(&self, source: Source) -> Source {
+        if self.look_now.swap(false, Ordering::Relaxed) {
+            *hold(&self.seen) = hold(&self.live).glance(&source).ok();
+        }
+        source.with_curve(hold(&self.curve).as_ref())
+    }
+
     /// Draws `source` and tells the system about it.
-    pub fn show(&self, source: &Source) -> Result<(), EngineError> {
+    pub fn show(&self, source: &Source) -> Result<bool, EngineError> {
         let began = Instant::now();
         let mut back = hold(&self.back);
         let drawn = hold(&self.live).draw(source, self.since(), &mut back);
@@ -65,7 +79,7 @@ impl Room {
         drop(back);
         self.count(&drawn, began);
         self.told(&drawn);
-        drawn.map(drop)
+        drawn
     }
 
     pub fn count(&self, drawn: &Result<bool, EngineError>, began: Instant) {
@@ -99,6 +113,10 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         back: Mutex::default(),
         tell: Mutex::new(None),
         numbers: Mutex::default(),
+        curve: Mutex::default(),
+        planes: Mutex::default(),
+        look_now: AtomicBool::new(false),
+        seen: Mutex::default(),
         start: Instant::now(),
     };
     let id = NEXT.fetch_add(1, Ordering::Relaxed);

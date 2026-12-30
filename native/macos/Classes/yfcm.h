@@ -1,0 +1,46 @@
+// What the camera code of each system calls in Rust (rust/bridge/src/native.rs).
+// ios/Classes and macos/Classes hold copies of this file, because a pod cannot look outside its folder.
+#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Calls `call` with `user` from any thread when a new live picture is in memory. A null `call` ends it.
+void yfcm_live_tell(uint32_t live, void (*call)(void*), void* user);
+// Copies the newest live picture (RGBA) and says how large it is. Returns its bytes. Copies nothing when room_for is smaller.
+size_t yfcm_live_copy(uint32_t live, uint8_t* into, size_t room_for, uint32_t* wide, uint32_t* high);
+// The size that the live picture wants to be drawn in. False when it is closed.
+bool yfcm_live_size(uint32_t live, uint32_t* wide, uint32_t* high);
+
+// Draws a frame out of memory: brightness, and colour in half size with blue and red beside each other (NV12).
+// matrix: 0 is BT.601, 1 is BT.709, 2 is BT.2020. Returns 1 when drawn, 0 when left out, -1 when it failed.
+int32_t yfcm_live_feed(uint32_t live, uint32_t wide, uint32_t high, const uint8_t* y, uint32_t y_line, const uint8_t* c,
+                       uint32_t c_line, uint8_t matrix, bool full);
+
+// A photo that the system opened, upright. kind 0: RGBA bytes in sRGB. kind 1: RGBA half floats, linear light in the colours
+// of sRGB, middle grey at 0.18. exif is JSON as in rust/core/src/exif.rs, or null. keep is for the system.
+typedef struct {
+  uint32_t wide;
+  uint32_t high;
+  uint32_t kind;
+  const uint8_t* pixels;
+  size_t line;
+  const char* exif;
+  void* keep;
+} YfcmOpened;
+// How the system opens files that Rust does not know. `open` gets a path and the longest side that is needed (0 is all).
+void yfcm_set_opener(bool (*open)(const char* path, uint32_t longest, YfcmOpened* out), void (*end)(YfcmOpened* out));
+
+#ifdef __APPLE__
+// The id<MTLDevice> that all textures must be made on. Do not release it.
+void* yfcm_metal_device(void);
+// Draws a frame from textures (id<MTLTexture>) into `out` (BGRA) and waits until it is there. With `deep` they have 16 bits.
+int32_t yfcm_live_metal(uint32_t live, void* y, void* c, void* out, uint8_t matrix, bool full, bool log, bool deep);
+#endif
+
+#ifdef __cplusplus
+}
+#endif

@@ -24,6 +24,18 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>yfcm is a camera. The picture stays on this device.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>For the sound of your films. It stays on this device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>To put finished photos into your photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To show your photos in yfcm and keep an album for new ones.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

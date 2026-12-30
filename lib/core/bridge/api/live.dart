@@ -23,9 +23,24 @@ Future<void> liveShape({required int id, required LiveShape shape}) =>
 Future<void> liveLook({required int id, required String recipe}) =>
     RustLib.instance.api.crateApiLiveLiveLook(id: id, recipe: recipe);
 
-LiveNumbers? liveNumbers({required int id}) => RustLib.instance.api.crateApiLiveLiveNumbers(id: id);
+LiveNumbers? liveNumbers({required int id}) =>
+    RustLib.instance.api.crateApiLiveLiveNumbers(id: id);
 
-Future<void> liveClose({required int id}) => RustLib.instance.api.crateApiLiveLiveClose(id: id);
+Future<void> liveClose({required int id}) =>
+    RustLib.instance.api.crateApiLiveLiveClose(id: id);
+
+/// Remembers what the camera sees now, for [`live_measure`]. Call it when a RAW photo is taken.
+void liveGlance({required int id}) =>
+    RustLib.instance.api.crateApiLiveLiveGlance(id: id);
+
+/// Finds out how the feed of a lens turns light into numbers, from the RAW photo of the same moment. `None` when the
+/// scene says too little.
+Future<Float32List?> liveMeasure({required int id, required String raw}) =>
+    RustLib.instance.api.crateApiLiveLiveMeasure(id: id, raw: raw);
+
+/// Uses a measured curve for the feed, or none.
+Future<void> liveCurve({required int id, Float32List? curve}) =>
+    RustLib.instance.api.crateApiLiveLiveCurve(id: id, curve: curve);
 
 /// What the live picture costs.
 class LiveNumbers {
@@ -47,7 +62,12 @@ class LiveNumbers {
 
   @override
   int get hashCode =>
-      card.hashCode ^ frames.hashCode ^ leftOut.hashCode ^ failed.hashCode ^ meanMs.hashCode ^ worstMs.hashCode;
+      card.hashCode ^
+      frames.hashCode ^
+      leftOut.hashCode ^
+      failed.hashCode ^
+      meanMs.hashCode ^
+      worstMs.hashCode;
 
   @override
   bool operator ==(Object other) =>

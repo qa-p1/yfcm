@@ -7,7 +7,7 @@ mod path;
 mod stamp;
 mod stickers;
 
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use yfcm_core::{
     Recipe,
@@ -73,10 +73,10 @@ impl Sheet {
         Some(Self { frame: Arc::new(frame), seed: r.seed, own: None, cutouts: Vec::new(), others: Vec::new() })
     }
 
-    /// Reads the files that the recipe names. One that is gone is left out.
-    pub fn load(mut self) -> Self {
+    /// Reads the files that the recipe names, inside of `home`. One that is gone is left out.
+    pub fn load(mut self, home: &Path) -> Self {
         let read = |path: &str| {
-            let o = crate::open_photo(&std::fs::read(path).ok()?).ok()??;
+            let o = crate::open_photo(&std::fs::read(home.join(path)).ok()?).ok()??;
             Some(Cutout { wide: o.wide, high: o.high, rgba: o.rgba })
         };
         self.own = self.frame.file.as_deref().and_then(read);

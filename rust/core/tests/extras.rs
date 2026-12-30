@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use yfcm_core::{
-    Flash, Params, RECIPE_VERSION, Recipe, Stamp,
+    Exif, Flash, Params, RECIPE_VERSION, Recipe, Stamp,
     colour::to_lab,
     parts::{
         DateStamp, FlashLight, Flashed, Frame, Gel, Glass, Grain, Hex, Kind, Leaks, Pixels, Prism, PrismKind, Star,
@@ -112,4 +112,29 @@ fn coloured_glass_lets_its_own_colour_through() {
     assert!(red[0] > 1.0 && red[1] < 0.6 && red[2] < 0.6, "{red:?}");
     let none = Tint { much: 0.0, ..Tint::default() }.light();
     assert!(none.iter().all(|v| (v - 1.0).abs() < 1e-5));
+}
+
+#[test]
+fn the_data_of_a_photo_come_into_the_words_that_ask_for_them() {
+    let facts = Exif {
+        taken: Some("2026:12:30 20:14:09".into()),
+        iso: Some(200),
+        shutter: Some(1.0 / 125.0),
+        aperture: Some(1.78),
+        focal35: Some(24),
+        ..Exif::default()
+    };
+    assert_eq!(facts.light(), "24 mm  f1.8  1/125  ISO 200");
+    let long = Exif { shutter: Some(2.0), ..Exif::default() };
+    assert_eq!((long.light().as_str(), Exif::default().light().as_str()), ("2 s", ""));
+    let more = r#"{"version":2,"camera":"ruby","seed":5,"stamp":{"line":{"text":"Goa","facts":true}},
+        "frame":{"kind":"border","data":{"name":"ruby","facts":true}}}"#;
+    let mut r = Recipe::read(more).unwrap();
+    r.told(&facts);
+    let d = r.frame.clone().unwrap().data.unwrap();
+    assert_eq!((d.right.as_str(), d.under.as_str()), ("24 mm  f1.8  1/125  ISO 200", "30.12.2026 20:14"));
+    let line = |r: &Recipe| r.stamp.clone().unwrap().line.unwrap().text;
+    assert_eq!(line(&r), "Goa  24 mm  f1.8  1/125  ISO 200");
+    r.told(&facts);
+    assert_eq!(line(&r), "Goa  24 mm  f1.8  1/125  ISO 200");
 }

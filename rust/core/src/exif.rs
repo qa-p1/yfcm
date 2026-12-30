@@ -95,6 +95,26 @@ impl Reader<'_> {
 }
 
 /// Reads the block that starts with `II` or `MM`. A JPEG has `Exif\0\0` before it, which may be there too.
+impl Exif {
+    /// Lens, light and time in one line, as people write them under a photo. Empty when nothing is known.
+    pub fn light(&self) -> String {
+        let mut said = Vec::new();
+        if let Some(f) = self.focal35.filter(|f| *f > 0) {
+            said.push(format!("{f} mm"));
+        }
+        if let Some(a) = self.aperture.filter(|a| *a > 0.0) {
+            said.push(format!("f{}", (a * 10.0).round() / 10.0));
+        }
+        if let Some(s) = self.shutter.filter(|s| *s > 0.0) {
+            said.push(if s < 0.3 { format!("1/{:.0}", 1.0 / s) } else { format!("{} s", (s * 10.0).round() / 10.0) });
+        }
+        if let Some(i) = self.iso {
+            said.push(format!("ISO {i}"));
+        }
+        said.join("  ")
+    }
+}
+
 pub fn read_exif(block: &[u8]) -> Option<Exif> {
     let b = block.strip_prefix(b"Exif\0\0").unwrap_or(block);
     let r = Reader { b, little: b.get(..2)? == b"II" };

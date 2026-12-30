@@ -796,7 +796,7 @@ fn dusty(q: vec2f) -> vec2f {
             let a = atan2(d.y, d.x);
             // Many small ones and a few large ones, none of them round.
             let s = select(0.7 + 1.9 * g.x * g.x, 1.6 + 5.2 * g.x * g.x * g.x, k == 1) * u;
-            let wobble = 0.72 + 0.26 * sin(a * 2.0 + g.y * 6.28) + 0.20 * sin(a * 3.0 + g.z * 6.28) + 0.12 * sin(a * 7.0 + g.w * 6.28);
+            let wobble = 0.72 + 0.26 * sin(a * 2.0 + g.y * 6.28) + 0.20 * sin(a * 3.0 + g.z * 6.28) + 0.06 * sin(a * 5.0 + g.w * 6.28);
             let c = clamp((s * wobble - r) / soft + 0.5, 0.0, 1.0) * min(s / 0.6, 1.0) * (0.50 + 0.5 * h.w);
             if (g.y > 0.24) { m.x = max(m.x, c); } else { m.y = max(m.y, c * 0.8); }
         }
@@ -927,10 +927,10 @@ fn worn(@builtin(position) at: vec4f) -> @location(0) vec4f {
     if (extra.leaks.w > 0.0) {
         // Paper: long fibres, fine tooth, and a little light from the upper left.
         let f = q / u;
-        let tooth = waves(f / 2.2, 1.0) * 0.5 + waves(f / 5.5, 2.0) * 0.5;
+        let tooth = waves(f / 1.5, 1.0) * 0.6 + waves(f / 4.0, 2.0) * 0.4;
         let fibre = waves(vec2f(f.x / 28.0 + f.y / 90.0, f.y / 4.0), 3.0) * 0.5 + waves(vec2f(f.x / 4.5, f.y / 34.0 - f.x / 70.0), 4.0) * 0.5;
-        let lit = waves(f / 3.2, 5.0) - waves((f + 1.1) / 3.2, 5.0);
-        let v = tooth * 0.030 + fibre * 0.030 + lit * 0.050;
+        let lit = waves(f / 2.4, 5.0) - waves((f + 0.8) / 2.4, 5.0);
+        let v = tooth * 0.026 + fibre * 0.026 + lit * 0.030;
         y = y * (1.0 + v * extra.leaks.w * 1.5) + v * extra.leaks.w * 0.35;
         y = mix(y, 0.035 + y * 0.945, extra.leaks.w * 0.7);
     }

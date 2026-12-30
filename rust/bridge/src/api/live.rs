@@ -38,11 +38,15 @@ pub struct LiveNumbers {
     pub worst_ms: f32,
 }
 
-pub(crate) fn look(recipe: &str) -> Result<(Recipe, Look), String> {
+fn look(recipe: &str) -> Result<Look, String> {
     let recipe = Recipe::read(recipe).map_err(|e| e.to_string())?;
     let gpu = rooms::gpu().map_err(|e| e.to_string())?;
-    let look = Look::of(&gpu, &recipe);
-    Ok((recipe, look))
+    Ok(Look::of(&gpu, &recipe))
+}
+
+/// Says where the shots are. Called once at the start.
+pub fn set_home(path: String) {
+    rooms::set_home(path);
 }
 
 /// Opens the graphics card, so that the first picture comes sooner.
@@ -51,7 +55,7 @@ pub fn warm_up() -> Result<String, String> {
 }
 
 pub fn live_open(shape: LiveShape, recipe: String) -> Result<u32, String> {
-    let (_, look) = look(&recipe)?;
+    let look = look(&recipe)?;
     rooms::open(look, shape.into()).map_err(|e| e.to_string())
 }
 
@@ -63,7 +67,7 @@ pub fn live_shape(id: u32, shape: LiveShape) {
 
 /// Puts another camera on the live picture. It is made ready first, so no frame waits for it.
 pub fn live_look(id: u32, recipe: String) -> Result<(), String> {
-    let (_, look) = look(&recipe)?;
+    let look = look(&recipe)?;
     if let Some(r) = rooms::room(id) {
         hold(&r.live).set_look(look);
     }

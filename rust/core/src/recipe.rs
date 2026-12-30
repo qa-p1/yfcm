@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    Camera, Params,
+    Camera, Exif, Params,
     look::Look,
     parts::{DateStamp, Flashed, Frame, Glass, Texture, kindly},
 };
@@ -86,6 +86,25 @@ impl Recipe {
         let mut r: Self = serde_json::from_str(json).map_err(RecipeError::Broken)?;
         r.version = r.version.max(RECIPE_VERSION);
         Ok(r)
+    }
+
+    /// Puts the data of a photo into the words that asked for them.
+    pub fn told(&mut self, facts: &Exif) {
+        let light = facts.light();
+        if let Some(d) = self.frame.as_mut().and_then(|f| f.data.as_mut()).filter(|d| d.facts) {
+            if !light.is_empty() {
+                d.right.clone_from(&light);
+            }
+            if let Some(t) = facts.taken.as_ref().filter(|t| d.under.is_empty() && t.len() >= 16 && t.is_ascii()) {
+                d.under = format!("{}.{}.{} {}", &t[8..10], &t[5..7], &t[..4], &t[11..16]);
+            }
+        }
+        if let Some(l) = self.stamp.as_mut().and_then(|s| s.line.as_mut()).filter(|l| l.facts && !light.is_empty()) {
+            let words = l.text.trim();
+            l.text = if words.is_empty() { light } else { format!("{words}  {light}") };
+            // Once is enough.
+            l.facts = false;
+        }
     }
 
     pub fn write(&self) -> String {

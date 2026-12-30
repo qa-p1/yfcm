@@ -179,6 +179,9 @@ pub struct Data {
     pub under: String,
     pub right: String,
     pub right_under: String,
+    /// When the photo is made, its own data take the place of `right`, and its date that of `under` if that is empty.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub facts: bool,
 }
 
 /// A line drawn with a finger. Places are parts of the whole framed picture, the width is a part of its width.

@@ -146,6 +146,9 @@ pub enum Side {
 #[serde(default)]
 pub struct Line {
     pub text: String,
+    /// The data of the photo follow the words when it is made.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub facts: bool,
     pub side: Side,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colour: Option<Hex>,

@@ -20,6 +20,16 @@ pub fn gpu() -> Result<Arc<Gpu>, EngineError> {
     GPU.get_or_init(Gpu::new).clone()
 }
 
+/// Where the shots and frames of the person are. Recipes name files inside of it, because on a phone the whole path is
+/// another one after each update.
+static HOME: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+pub fn set_home(path: String) {
+    *hold(&HOME) = Some(path.into());
+}
+pub fn home() -> std::path::PathBuf {
+    hold(&HOME).clone().unwrap_or_default()
+}
+
 /// Tells the code of the system that a new picture is there.
 #[derive(Clone, Copy)]
 pub struct Tell {

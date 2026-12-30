@@ -8,6 +8,7 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../core/paper.dart';
 import '../core/shots.dart';
+import '../core/waiting.dart';
 import '../core/widgets/glass.dart';
 import 'actions.dart';
 import 'photo.dart';
@@ -41,7 +42,8 @@ class _GridPageState extends ConsumerState<GridPage> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(shotsProvider);
+    final waits = ref.watch(waitsProvider);
+    final all = ref.watch(shotsProvider).where((s) => !waits.contains(s.id));
     final shots = [
       for (final s in all)
         if (switch (_show) {

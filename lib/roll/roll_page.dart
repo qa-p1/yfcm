@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/closet.dart';
 import '../core/paper.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
@@ -175,7 +176,7 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                       children: [
                         Text(dayWords(shot.taken), style: YfType.strong.copyWith(color: p.ink)),
                         Text(
-                          '${two(shot.taken.hour)}:${two(shot.taken.minute)}  ${shot.camera}',
+                          '${two(shot.taken.hour)}:${two(shot.taken.minute)}  ${ref.watch(cameraNameProvider(shot.camera))}',
                           style: YfType.caption.copyWith(color: p.inkSoft),
                         ),
                       ],
@@ -222,6 +223,11 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                     label: shot.heart ? 'Take the heart away' : 'Heart',
                     on: shot.heart,
                     onTap: () => unawaited(act.heart([shot])),
+                  ),
+                  GlassButton(
+                    icon: Ph.squaresFour,
+                    label: 'All looks on this photo',
+                    onTap: shot.isFilm ? null : () => unawaited(context.push('/all/${shot.id}')),
                   ),
                   GlassButton(icon: Ph.info, label: 'Details', onTap: () => unawaited(act.details(shot))),
                   GlassButton(icon: Ph.trash, label: 'Delete', onTap: () => unawaited(act.delete([shot]))),

@@ -367,8 +367,9 @@ internal class CameraSession(
         val asked = SystemClock.elapsedRealtime()
         lastAsked = asked
         control.startFocusAndMetering(action).addListener({
-            // Locked only once the light at the place was found, and only when nothing else was asked for meanwhile.
-            if (locked && lastAsked == asked) hold(true)
+            // Locked only once the light at the place was found, which takes a few frames more than the focus, and only when
+            // nothing else was asked for meanwhile.
+            main.postDelayed({ if (locked && lastAsked == asked) hold(true) }, 350)
         }, onMain)
     }
 

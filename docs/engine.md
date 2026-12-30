@@ -36,6 +36,6 @@ Several photos: join their pixels before measuring. Grain: how rough the flattes
 - Use deferred start for a quick opening and responsive capture so that no early press is lost. Work in the frame callback must be small: hand the buffer over and return.
 - Frames never go through Dart. The engine draws into a shared buffer (IOSurface) that Flutter shows as a texture.
 
-**Android:** CameraX with Camera2 for what it lacks. Ask each phone what it can do, RAW as DNG where it is offered, and never show what it cannot. The live picture goes in as YUV planes, and out through a surface of Flutter.
+**Android:** CameraX with Camera2 for what it lacks. Ask each phone what it can do, RAW as DNG where it is offered, and never show what it cannot. The live picture goes in as YUV planes, and out through a surface of Flutter, which the engine draws into by itself (`rust/bridge/src/screen.rs`). When the graphics card cannot do that, pixels are copied, and the page of numbers says so.
 
 **Computers:** any webcam, any phone connected as a webcam, and above all files: photos, films and RAW files dropped onto the window.

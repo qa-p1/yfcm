@@ -199,7 +199,29 @@ impl Default for Stroke {
     }
 }
 
-/// Words in handwriting.
+/// The ten typefaces for own words. `hand` is a pen, all others are printed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Typeface {
+    #[default]
+    Hand,
+    Sans,
+    Serif,
+    Round,
+    Tall,
+    Script,
+    Typewriter,
+    Mono,
+    Groove,
+    Pixel,
+}
+impl Typeface {
+    fn is_hand(&self) -> bool {
+        *self == Self::Hand
+    }
+}
+
+/// Words that a person puts on a picture or its paper. Several lines stand under each other.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Words {
@@ -210,10 +232,19 @@ pub struct Words {
     /// Height of a line, in parts of the width.
     pub size: f32,
     pub angle: f32,
+    #[serde(skip_serializing_if = "Typeface::is_hand")]
+    pub font: Typeface,
 }
 impl Default for Words {
     fn default() -> Self {
-        Self { text: String::new(), ink: Hex([0x1c, 0x22, 0x36]), at: [0.5, 0.92], size: 0.09, angle: 0.0 }
+        Self {
+            text: String::new(),
+            ink: Hex([0x1c, 0x22, 0x36]),
+            at: [0.5, 0.92],
+            size: 0.09,
+            angle: 0.0,
+            font: Typeface::Hand,
+        }
     }
 }
 

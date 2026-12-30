@@ -23,6 +23,9 @@ pub struct Recipe {
     /// Colours taken from a photo. They come in place of the colours of the numbers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<Look>,
+    /// A `.cube` file inside of the folder of yfcm, in place of the colours of the numbers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<String>,
     /// 0 is no look, 1 is all of it.
     #[serde(default = "all", skip_serializing_if = "is_all")]
     pub strength: f32,
@@ -73,6 +76,7 @@ impl Recipe {
             camera: camera.id.clone(),
             p: camera.p.clone(),
             look: None,
+            table: None,
             strength: 1.0,
             flash: Flashed::Word(camera.flash),
             glass: None,

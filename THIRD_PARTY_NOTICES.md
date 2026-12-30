@@ -6,6 +6,7 @@ The parts of yfcm that others made, and their licences.
 
 - **Bricolage Grotesque:** SIL Open Font License 1.1. The text is in `packages/yf_kit/fonts/OFL.txt`.
 - **Caveat** (handwriting on frames) and **Share Tech Mono** (letters of film edges, slides and recorders): SIL Open Font License 1.1. The texts are in `rust/engine/fonts`.
+- **Outfit, DM Serif Display, Fredoka, Bebas Neue, Pacifico, Courier Prime, Shrikhand, Silkscreen** (own words on a picture): SIL Open Font License 1.1. They are kept as `Words*.ttf` in `rust/engine/fonts` with their licences beside them, cut down to Latin letters and under names of our own, as the licence asks for changed versions.
 - **Phosphor icons:** MIT. The text is in `packages/yf_kit/fonts/Phosphor-MIT.txt`.
 
 ## Libraries
@@ -17,6 +18,7 @@ The parts of yfcm that others made, and their licences.
 - **cargokit** (`native/cargokit`): MIT and Apache-2.0.
 - **flutter_riverpod:** MIT. **go_router, file_selector:** BSD-3-Clause.
 - **ttf-parser:** MIT or Apache-2.0.
+- **qrcode, miniz_oxide:** MIT or Apache-2.0 (miniz_oxide also Zlib). **rqrr:** MIT or Apache-2.0, with parts of quirc under the ISC licence.
 
 ## Pictures
 

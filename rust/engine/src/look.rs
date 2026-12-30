@@ -1,7 +1,11 @@
-use std::sync::Arc;
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, PoisonError},
+    time::SystemTime,
+};
 
 use wgpu::util::DeviceExt as _;
-use yfcm_core::{Params, Recipe, Table, colour, parts::DateStamp};
+use yfcm_core::{Params, Recipe, Table, colour, parts::DateStamp, read_cube};
 
 use crate::{
     draw::Sheet,
@@ -28,6 +32,20 @@ pub struct Look {
     pub(crate) curves: Option<wgpu::TextureView>,
 }
 
+/// A table out of a file. The last one is kept, because a slider asks for it again and again.
+fn table_of(path: &Path) -> Option<Arc<Table>> {
+    type Kept = Option<(PathBuf, SystemTime, Arc<Table>)>;
+    static LAST: Mutex<Kept> = Mutex::new(None);
+    let when = std::fs::metadata(path).ok()?.modified().ok()?;
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((.., t)) = last.as_ref().filter(|(p, w, _)| p == path && *w == when) {
+        return Some(t.clone());
+    }
+    let table = Arc::new(read_cube(&String::from_utf8_lossy(&std::fs::read(path).ok()?)).ok()?.1);
+    *last = Some((path.to_owned(), when, table.clone()));
+    Some(table)
+}
+
 fn line_texture(gpu: &Arc<Gpu>, cells: &[[f32; 4]]) -> wgpu::TextureView {
     let cells: Vec<[half::f16; 4]> = cells.iter().map(|c| c.map(half::f16::from_f32)).collect();
     let t = gpu.device.create_texture_with_data(
@@ -51,16 +69,34 @@ fn line_texture(gpu: &Arc<Gpu>, cells: &[[f32; 4]]) -> wgpu::TextureView {
 
 impl Look {
     pub fn of(gpu: &Arc<Gpu>, recipe: &Recipe) -> Self {
+        Self::made(gpu, recipe, None)
+    }
+
+    /// The same with all files that the recipe names, inside of `home`: a colour table, places that were found, depth.
+    pub fn at_home(gpu: &Arc<Gpu>, recipe: &Recipe, home: &Path) -> Self {
+        let mut look = Self::made(gpu, recipe, recipe.table.as_ref().and_then(|t| table_of(&home.join(t))));
+        if let Some(e) = look.edit.take() {
+            let mut e = Arc::unwrap_or_clone(e);
+            e.load(home);
+            look.edit = Some(Arc::new(e));
+        }
+        look
+    }
+
+    fn made(gpu: &Arc<Gpu>, recipe: &Recipe, table: Option<Arc<Table>>) -> Self {
         let p = recipe.texture.as_ref().map_or_else(|| recipe.p.clone(), |t| t.on(&recipe.p));
-        let camera = |c| match &recipe.look {
-            Some(look) => look.at(c),
-            None => colour::look(c, &p),
+        let camera = |c| match (&table, &recipe.look) {
+            (Some(table), _) => table.at(c),
+            (None, Some(look)) => look.at(c),
+            (None, None) => colour::look(c, &p),
         };
+        // A table of a file keeps its own steps, or it would lose some.
+        let steps = table.as_ref().map_or(33, |t| t.size().clamp(33, 65));
         let tilt = recipe.glass.as_ref().and_then(|g| g.tilt);
         let still = dice(recipe.seed, u32::MAX - 1);
         let tone = recipe.texture.clone().unwrap_or_default().tone(tilt, [still[0], still[1]]);
         let mut look = match tone {
-            None => Self::with(gpu, &p, &Table::of(33, camera), recipe.strength),
+            None => Self::with(gpu, &p, &Table::of(steps, camera), recipe.strength),
             // Age and paper stay when the camera's own look is turned down.
             Some(tone) => {
                 let s = recipe.strength;
@@ -68,7 +104,7 @@ impl Look {
                     let to = camera(c);
                     tone([0, 1, 2].map(|i| c[i] + (to[i] - c[i]) * s))
                 };
-                Self::with(gpu, &p, &Table::of(33, mixed), 1.0)
+                Self::with(gpu, &p, &Table::of(steps, mixed), 1.0)
             }
         };
         let (numbers, needs) = extras(recipe);
@@ -93,16 +129,6 @@ impl Look {
         // A driver that refuses a pass says so again when it is used.
         let _ = gpu.warm(&passes);
         look
-    }
-
-    /// Reads the files that an edit names, inside of `home`: places that were found, and depth.
-    pub fn load(mut self, home: &std::path::Path) -> Self {
-        if let Some(e) = self.edit.take() {
-            let mut e = Arc::unwrap_or_clone(e);
-            e.load(home);
-            self.edit = Some(Arc::new(e));
-        }
-        self
     }
 
     /// By how much the picture has to be stretched along its long side, for a real front lens that pressed it together.

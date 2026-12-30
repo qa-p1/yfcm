@@ -407,7 +407,7 @@ fn found_places_and_depth_come_from_files() {
     let s = scene(&e, |_, _| [0.10; 3]);
     let plain = make(&mut e, &s, "null");
     let mut with = |edit: &str| {
-        let look = Look::of(&e.gpu, &recipe(edit)).load(&home);
+        let look = Look::at_home(&e.gpu, &recipe(edit), &home);
         e.develop_deep(&s, &look, &shot(SIDE, 300)).unwrap()
     };
     let p = with(r#"{"local":[{"kind":"sky","file":"sky.png","light":{"ev":-1}}]}"#);

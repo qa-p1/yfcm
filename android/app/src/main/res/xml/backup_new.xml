@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. The backup of the system in the cloud holds 25 MB, and with one byte more it saves nothing at
+     all. So the shots go along only when a person moves to a new phone. The cache never goes along. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="." />
+        <exclude domain="file" path="shots/" />
+        <exclude domain="file" path="index.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="." />
+    </device-transfer>
+</data-extraction-rules>

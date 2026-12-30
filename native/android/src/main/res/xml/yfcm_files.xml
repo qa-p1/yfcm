@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What can be handed to other apps, and only when a person shares it: shots and what was made for sharing. -->
+<paths>
+    <files-path name="shots" path="." />
+    <cache-path name="made" path="." />
+</paths>

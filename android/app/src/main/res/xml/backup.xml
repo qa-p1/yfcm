@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. As in backup_new.xml: settings always, the shots only from phone to phone. -->
+<full-backup-content>
+    <include domain="file" path="settings.json" />
+    <include domain="file" path="." requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

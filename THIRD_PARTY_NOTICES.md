@@ -11,6 +11,8 @@ The parts of yfcm that others made, and their licences.
 
 - **flutter_rust_bridge, wgpu, naga, png, half, bytemuck, pollster, serde, serde_json:** MIT or Apache-2.0.
 - **zune-jpeg:** MIT, Apache-2.0 or Zlib. **jpeg-encoder:** MIT or Apache-2.0, and the licence of the Independent JPEG Group. This software is based in part on the work of the Independent JPEG Group.
+- **CameraX, AndroidX core, lifecycle and exifinterface** (only in the Android app): Apache-2.0.
+- **jni, ndk-sys** (only in the Android app): MIT or Apache-2.0.
 - **cargokit** (`native/cargokit`): MIT and Apache-2.0.
 - **flutter_riverpod:** MIT. **go_router:** BSD-3-Clause.
 

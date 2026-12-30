@@ -44,3 +44,7 @@ On a phone with Android 8 or newer. Best on two: a good one with several lenses 
 1. Share one photo and then three to a messenger. They arrive.
 2. On Android 8 or 9, the first finished photo asks for the storage. Refuse it: the shot stays in yfcm and a sentence says why it is not among the photos.
 3. Turn the phone slowly with the level on: it is level when the phone is, in all four ways to hold it.
+## Bodies (S1, S2)
+
+1. Open the shelf on a phone, set to "All", and pull through all 88 cards twice. The first time bodies fade in, the second time they are there at once. No frame may take longer than 16 ms (Flutter's performance overlay in a profile build).
+2. Look at the camera button at arm's length: one can tell which camera is in use.

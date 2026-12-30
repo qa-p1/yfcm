@@ -7,8 +7,7 @@ import 'package:yf_kit/yf_kit.dart';
 import '../core/cameras.dart';
 import 'painter.dart';
 
-/// Bodies as finished pictures. Each is drawn once for a size, one after the other, and kept until newer ones need the
-/// room. So a shelf with 88 of them only copies pixels while it scrolls.
+/// Bodies as finished pictures. Each is drawn once for a size, a few at a time, and kept until newer ones need the room. So a shelf with 88 of them only copies pixels while it scrolls.
 class BodyCache {
   BodyCache({this.room = 48 << 20});
 
@@ -19,7 +18,11 @@ class BodyCache {
 
   final _done = <_Key, ui.Image>{};
   final _asked = <_Key, List<_Ask>>{};
-  bool _busy = false;
+
+  /// How many are on their way through the graphics card. It takes its time between two frames, so waiting for each
+  /// before the next one starts would let a whole shelf come in slowly.
+  static const _lanes = 6;
+  int _busy = 0;
   int _bytes = 0;
 
   /// How often a body was really drawn.
@@ -44,37 +47,46 @@ class BodyCache {
     if (there != null) return there;
     final key = (s, width, layer), wait = Completer<ui.Image?>();
     (_asked[key] ??= []).add((wait, wants ?? () => true));
-    if (!_busy) unawaited(_work());
+    if (_busy < _lanes) unawaited(_work());
     return wait.future;
   }
 
+  final _drawing = <_Key>{};
+
   Future<void> _work() async {
-    _busy = true;
-    while (_asked.isNotEmpty) {
-      // What was asked for last is what is on the screen now.
-      final key = _asked.keys.last;
-      // Let the frame go first, a drawing can take a few milliseconds.
-      await Future<void>.delayed(Duration.zero);
+    _busy++;
+    // Let the frame go first, a drawing can take a few milliseconds.
+    await Future<void>.delayed(Duration.zero);
+    for (;;) {
+      final key = _asked.keys.where((k) => !_drawing.contains(k)).firstOrNull;
+      if (key == null) break;
       // Whoever has scrolled away in the meantime costs nothing.
       if (!_asked[key]!.any((a) => a.$2())) {
         _answer(key, null);
         continue;
       }
+      _drawing.add(key);
       ui.Image? image;
       try {
         image = await _draw(key);
       } finally {
+        _drawing.remove(key);
+        if (image != null) _keep(key, image);
         _answer(key, image);
-      }
-      _bytes += _size(image);
-      _done[key] = image;
-      while (_bytes > room && _done.length > 1) {
-        final old = _done.remove(_done.keys.first)!;
-        _bytes -= _size(old);
-        old.dispose();
+        if (image == null) _busy--;
       }
     }
-    _busy = false;
+    _busy--;
+  }
+
+  void _keep(_Key key, ui.Image image) {
+    _bytes += _size(image);
+    _done[key] = image;
+    while (_bytes > room && _done.length > 1) {
+      final old = _done.remove(_done.keys.first)!;
+      _bytes -= _size(old);
+      old.dispose();
+    }
   }
 
   void _answer(_Key key, ui.Image? image) {

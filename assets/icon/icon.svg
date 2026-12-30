@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="glow" cx="620" cy="404" r="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF7A5C" stop-opacity=".95"/>
+      <stop offset=".3" stop-color="#CF3417" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#CF3417" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="glass"><circle cx="512" cy="512" r="196"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="#F3ECEA"/>
+  <circle cx="512" cy="512" r="372" fill="#21110E"/>
+  <circle cx="512" cy="512" r="316" fill="#F3ECEA"/>
+  <circle cx="512" cy="512" r="276" fill="#21110E"/>
+  <circle cx="512" cy="512" r="212" fill="#665049"/>
+  <circle cx="512" cy="512" r="196" fill="#120C0A"/>
+  <g clip-path="url(#glass)">
+    <circle cx="620" cy="404" r="250" fill="url(#glow)"/>
+  </g>
+  <circle cx="600" cy="424" r="58" fill="#FF5A38"/>
+</svg>

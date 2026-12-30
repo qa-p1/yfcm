@@ -88,9 +88,6 @@ void swing(Kit k) {
     wordSize: 1.5,
   );
   k.c.restore();
-  // Which way, and how far.
-  final way = Path()..addArc(const Rect.fromLTWH(44, 14, 32, 14), pi * 1.12, pi * 0.76);
-  k.line(way.shift(const Offset(0, 8)), 0.5, k.b);
   k.word('140', const Offset(21, 47), 6, up(k.a, 0.5), weight: 700, width: 80);
   k.word('degrees', const Offset(21, 53), 2.6, up(k.a, 0.3));
   k.display(const Rect.fromLTWH(92, 38, 14, 6.4), words: '1/60', size: 4.6);
@@ -101,7 +98,7 @@ void reel8(Kit k) {
   // Seen from the side, because the long finder and the grip make it.
   k.plate(soft([60, 52, 78, 52, 82, 84, 65, 84], 3), of: Stuff.rubber, color: k.b, high: 1.4, bevel: 1.4);
   k.ribs(const Rect.fromLTWH(62.6, 58, 3.4, 20), 8, _black, upright: false);
-  k.cord(flow([76, 82, 88, 86, 95, 76, 86, 62]), 1.8, k.b);
+  k.cord(flow([77, 82, 89, 85, 97, 72, 93, 52]), 1.8, k.b);
   k.plate(box(57.4, 53, 6, 8, 2), of: Stuff.gloss, color: BodyColours.lampRed, high: 0.8);
   // The finder: a thin tube over the whole length.
   k.barrel(const Rect.fromLTWH(24, 9, 74, 8.4), up(k.b, 0.06), cuts: 1);
@@ -479,13 +476,12 @@ void slides(Kit k) {
 }
 
 void watch(Kit k) {
-  k.ground(64, 86, 30, dark: 0.3);
   // A bracket on the wall, the cable in a loop, and the camera with its small roof.
   k.plate(box(98, 14, 13, 50, 2.4), of: Stuff.metal, color: k.a, high: 1.6);
   for (final y in [20.0, 58.0]) {
     k.screw(Offset(104.5, y), 2, angle: y);
   }
-  k.cord(flow([96, 33, 90, 24, 98, 8, 108, 6, 110, 15]), 2, k.b);
+  k.cord(flow([87, 38, 86, 22, 95, 8, 106, 5.4, 108, 16]), 2, k.b);
   k.cord(flow([100, 40, 88, 40, 78, 44]), 7, down(k.a, 0.05));
   k.lens(const Offset(86, 40), 7, [(1, Ring.metal, k.a), (0.7, Ring.metal, down(k.a, 0.2))], glass: 0.01, high: 1.4);
   k.screw(const Offset(86, 40), 2.6);

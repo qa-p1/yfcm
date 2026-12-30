@@ -58,8 +58,8 @@ void brassLens(
     two: two,
     words: words,
     wordsAt: 0.7,
-    wordSize: r * 0.12,
-    wordColor: down(m, 0.85),
+    wordSize: r * 0.125,
+    wordColor: BodyColours.deep,
   );
 }
 
@@ -362,7 +362,7 @@ void ortho(Kit k) {
 
 void snap(Kit k) {
   k.ground(60, 82, 88);
-  k.knob(29, 13, 13, 3, k.b, knurled: false);
+  k.knob(46, 9.8, 13, 2.8, k.b, knurled: false);
   final body = box(11, 12, 98, 70, 33);
   k.block(body, deep: 2.6, bevel: 3.4);
   // The large flash is a round face of its own.
@@ -406,7 +406,7 @@ void _slot(Kit k, Rect r, Color body, {bool picture = true}) {
 
 void mini(Kit k) {
   k.ground(60, 84, 70);
-  k.knob(38, 9.4, 12, 3, k.b, knurled: false);
+  k.knob(50, 7, 12, 2.8, k.b, knurled: false);
   // A soft bubble, higher than wide.
   final body = Path()
     ..moveTo(60, 9)
@@ -565,7 +565,6 @@ void six(Kit k) {
     },
   );
   _slot(k, const Rect.fromLTWH(24, 70, 72, 4), k.a);
-  k.sweep(box(64, 78, 4.2, 4), [k.b, down(k.b, 0.3)]);
   // A candle for the birthday.
   k.plate(box(91, 0.6, 2.4, 6, 0.5), of: Stuff.gloss, color: k.b, high: 0.3, bevel: 0.4);
 }
@@ -660,7 +659,7 @@ void burnt(Kit k) {
   crack([98, 12, 91, 16, 93, 20, 86.6, 24, 88, 29]);
   crack([88, 34, 84, 40, 87, 44, 82.6, 52, 86, 60]);
   crack([87, 44, 92, 47]);
-  crack([14, 66, 20, 68, 21, 73, 28, 76, 30, 81]);
+  crack([14, 66, 20, 68, 21, 73, 25, 76, 25.6, 81]);
   crack([21, 73, 17, 77]);
 }
 

@@ -132,7 +132,7 @@ void flip(Kit k) {
         ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'][y * 3 + x],
         Offset(71.2 + x * 10.8, 64.4 + y * 4.4),
         2.4,
-        k.inkOn(k.b),
+        k.inkOn(k.a),
         weight: 700,
       );
     }
@@ -245,7 +245,7 @@ void keys(Kit k) {
   k.lens(at, 3.8, [(1, Ring.metal, _chrome), (0.84, Ring.cup, _black)], glass: 0.01, high: 0.5);
   k.rivet(at, 2.7, up(k.b, 0.6));
   k.glow(at, 5, BodyColours.light, strength: 0.4);
-  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  const rows = ['QWERTYUIOP', 'ASDFGHJKL-', 'ZXCVBNM.,?'];
   for (var y = 0; y < 4; y++) {
     for (var x = 0; x < 10; x++) {
       if (y == 3 && x > 2 && x < 7 && x != 3) continue;
@@ -327,7 +327,7 @@ void webcam(Kit k) {
     two: BodyColours.violet,
     high: 1.4,
   );
-  k.around('focus   near   far', at, 13.9, 2, up(k.b, 0.7));
+  k.around('focus   near   far', at, 13.95, 1.5, up(k.b, 0.7));
   k.lamp(const Offset(60, 11), 1.3, BodyColours.lampGreen);
   k.grille(const Rect.fromLTWH(56, 55.4, 8, 1.6), 6, 2);
 }

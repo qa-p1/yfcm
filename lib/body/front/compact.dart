@@ -307,7 +307,7 @@ void brick(Kit k) {
   k.ground(60, 77, 98);
   k.knob(84, 17.8, 19, 5.6, k.b);
   k.knob(84, 12.4, 15, 1.2, k.b, knurled: false);
-  k.knob(22, 13.6, 11, 2.6, BodyColours.chrome, knurled: false);
+  k.knob(22, 16.2, 11, 3.4, BodyColours.chrome, knurled: false);
   k.block(box(12, 20, 98, 57, 6), deep: 2.8, bevel: 1.8);
   // A grip for the whole hand, with the two batteries in it.
   k.plate(box(8, 15.6, 27, 62.4, 9), high: 2.4, bevel: 2, dark: 0.6);
@@ -359,7 +359,13 @@ void mint(Kit k) {
 
 void tide(Kit k) {
   k.ground(60, 78, 100);
-  k.cord(flow([108, 26, 116, 22, 117, 36, 112, 50, 116, 64, 113, 80]), 2.6, k.b, flatStrap: true, stitched: true);
+  k.cord(
+    flow([109, 30, 116.6, 36, 114.4, 52, 117, 66, 112, 73, 109.4, 64, 112.4, 50, 109, 37]),
+    2.6,
+    k.b,
+    flatStrap: true,
+    stitched: true,
+  );
   k.plate(box(78, 13.4, 19, 6, 2.4), of: Stuff.rubber, color: k.b, high: 0.6);
   k.block(box(8, 20, 103, 57, 13), deep: 2.8, bevel: 2.4);
   k.plate(box(17, 25.6, 85, 46, 9), of: Stuff.satin, color: down(k.a, 0.28), high: 0.7, bevel: 1);
@@ -619,8 +625,8 @@ void wiggle(Kit k) {
       two: BodyColours.amber,
       high: 1.4,
       words: '30 mm',
-      wordsAt: 0.765,
-      wordSize: 1.6,
+      wordsAt: 0.775,
+      wordSize: 1.4,
     );
     k.word('${i + 1}', Offset(at.dx, 62.2), 2, k.b);
   }

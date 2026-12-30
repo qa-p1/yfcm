@@ -280,7 +280,7 @@ class Pen {
         case Stuff.gloss:
           sweep(
             p,
-            [up(color, 0.24), up(color, 0.06), down(color, 0.14), down(color, 0.44), down(color, 0.26)],
+            [up(color, 0.24), up(color, 0.06), down(color, 0.1), down(color, 0.36), down(color, 0.22)],
             stops: [0, 0.3, 0.62, 0.93, 1],
             from: Alignment.topLeft,
             to: const Alignment(0.25, 1),
@@ -329,7 +329,7 @@ class Pen {
               up(color, 0.62),
               up(color, 0.2),
               color,
-              down(color, 0.26),
+              down(color, 0.17),
               up(color, 0.3),
               up(color, 0.05),
               down(color, 0.3),
@@ -408,6 +408,14 @@ class Pen {
             to: const Alignment(0.4, 1),
           );
           _pebbles(r, color, grain);
+          // The light runs over the grain and not under it, so that it is as strong in the shade.
+          sweep(
+            p,
+            [_w.at(0.1), _w.at(0), _k.at(0.24), _k.at(0.36)],
+            stops: [0, 0.36, 0.86, 1],
+            from: const Alignment(-0.4, -1),
+            to: const Alignment(0.4, 1),
+          );
           _side(p, r, 0.3);
           _band(p, 0.1, at: 0.2, wide: 0.2);
         case Stuff.wood:
@@ -572,7 +580,7 @@ class Pen {
   void _pebbles(Rect r, Color color, double strength) {
     const pitch = 1.12;
     if (!sees(pitch, 1.9) || strength <= 0) return;
-    c.drawRect(r, _p(_k.at((0.24 - 0.12 * color.lightness) * strength)));
+    c.drawRect(r, _p(down(color, 0.52 - 0.2 * color.lightness)));
     final cols = (r.width / pitch).ceil() + 1, rows = (r.height / (pitch * 0.85)).ceil() + 1;
     final at = [
       for (var i = 0; i < cols * rows; i++)
@@ -581,8 +589,8 @@ class Pen {
           r.top + (i ~/ cols) * pitch * 0.85 + wild(-0.18, 0.18),
         ),
     ];
-    final hill = up(color, 0.05 + 0.05 * (1 - color.lightness));
-    _points(at.length, 1.06, hill.at(0.9), (i) => at[i]);
+    final hill = up(color, 0.03 + 0.05 * (1 - color.lightness));
+    _points(at.length, 1.06, hill.at(0.92), (i) => at[i]);
     _points(at.length, 0.75, up(color, 0.13).at(0.6), (i) => at[i] - const Offset(0.1, 0.12));
     if (sees(0.3, 0.9))
       _points(at.length, 0.3, _w.at(0.12 + 0.12 * color.lightness), (i) => at[i] - const Offset(0.2, 0.24));

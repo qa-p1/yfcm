@@ -46,9 +46,11 @@ void _mirror(
   bool lever = true,
   bool out = false,
   Stuff? hide,
+  void Function()? straps,
 }) {
   final m = top ?? Stuff.satin;
   k.ground(60, 78, 104);
+  straps?.call();
   // From left to right as we see it: the lever and the shutter, the dial of times, the prism, the crank for the film.
   if (lever) k.winder(24, 21.4, 17, metal, out: out);
   k.knob(19.6, 21, 13, 4, metal);
@@ -121,14 +123,22 @@ void marigold(Kit k) {
 }
 
 void linen(Kit k) {
-  _mirror(k, metal: k.b, prism: const [42, 26, 45, 11, 75, 11, 78, 26], soft_: 7);
-  // Woven linen for the strap, sewn at the ends.
-  k.cord(flow([6.6, 30, 1.8, 44, 3.6, 62, 2, 80]), 4.4, down(k.a, 0.08), flatStrap: true, stitched: true);
-  k.cord(flow([113.4, 30, 118.2, 44, 116.4, 62, 118, 80]), 4.4, down(k.a, 0.08), flatStrap: true, stitched: true);
+  _mirror(
+    k,
+    metal: k.b,
+    prism: const [42, 26, 45, 11, 75, 11, 78, 26],
+    soft_: 7,
+    // Woven linen for the strap, sewn at the ends. It runs behind the camera.
+    straps: () {
+      final linen = down(k.a, 0.06);
+      k.cord(flow([6.6, 29, 1.8, 42, 3.4, 60, 16, 74]), 4.4, linen, flatStrap: true, stitched: true);
+      k.cord(flow([113.4, 29, 118.2, 42, 116.6, 60, 104, 74]), 4.4, linen, flatStrap: true, stitched: true);
+    },
+  );
   for (final x in [16.0, 104.0]) {
     k.stitches(flow([x, 35, x, 52, x, 69]), up(k.a, 0.6));
   }
-  k.hole(disc(const Offset(98, 27.6), 1.6), color: _black, deep: 0.4);
+  k.window(const Rect.fromLTWH(94, 25.4, 7, 4.4), rim: 0.7, tint: BodyColours.amber);
   filmLens(
     k,
     const Offset(60, 51),
@@ -225,7 +235,7 @@ void noir(Kit k) {
   final whole = Path.combine(PathOperation.union, box(7, 22, 106, 54, 9), soft([34, 40, 43, 6.6, 77, 6.6, 86, 40], 6));
   k.block(whole, color: up(k.a, 0.05), top: k.b, deep: 1.6, bevel: 2);
   k.plate(box(12, 31, 17, 40, 7), of: Stuff.rubber, color: up(k.a, 0.06), high: 1);
-  k.flash(const Rect.fromLTWH(48, 11.6, 24, 6.4), frame: k.b);
+  k.flash(const Rect.fromLTWH(48, 11.6, 24, 6.4), frame: k.b, tint: BodyColours.iron);
   k.lens(
     const Offset(60, 50),
     26,
@@ -350,9 +360,19 @@ void twice(Kit k) {
 // ---- cameras with a window beside the lens
 
 /// A long body with round ends, a stepped top and windows. The windows are drawn by the camera itself.
-void _finder(Kit k, {required Color metal, Stuff? top, double round = 19, Color? skin, double step = 60, Stuff? hide}) {
+void _finder(
+  Kit k, {
+  required Color metal,
+  Stuff? top,
+  double round = 19,
+  Color? skin,
+  double step = 60,
+  Stuff? hide,
+  void Function()? straps,
+}) {
   final m = top ?? Stuff.satin;
   k.ground(60, 77, 104);
+  straps?.call();
   k.knob(22, 24.4, 14, 5.4, metal);
   k.knob(38.6, 24.4, 9.6, 3.4, metal);
   k.knob(38.6, 21, 4, 1.4, up(metal, 0.2), knurled: false);
@@ -402,13 +422,20 @@ void postcard(Kit k) {
 }
 
 void harbour(Kit k) {
-  _finder(k, metal: k.b, round: 9, step: 56);
+  _finder(
+    k,
+    metal: k.b,
+    round: 9,
+    step: 56,
+    // A rope and a ring of brass, as on a ship.
+    straps: () {
+      k.rope(flow([7.4, 32, 1.8, 44, 3.6, 62, 18, 75]), 2.6, BodyColours.bone);
+      k.rope(flow([112.6, 32, 118.2, 44, 116.4, 62, 102, 75]), 2.6, BodyColours.bone);
+    },
+  );
   k.window(const Rect.fromLTWH(91, 22.6, 15, 9), rim: 1.2);
   k.window(const Rect.fromLTWH(74.6, 23.6, 11, 7), rim: 0.8, tint: BodyColours.flashShade, bright: true);
   k.window(const Rect.fromLTWH(61, 24.6, 5.6, 5), rim: 0.8, tint: BodyColours.cyan);
-  // A rope and a ring of brass, as on a ship.
-  k.rope(flow([7.4, 33, 1.4, 45, 5.4, 60, 2, 80]), 2.6, BodyColours.bone);
-  k.rope(flow([112.6, 33, 118.6, 45, 114.6, 60, 118, 80]), 2.6, BodyColours.bone);
   k.lug(const Offset(7.4, 32), r: 2.3, color: _brass);
   k.lug(const Offset(112.6, 32), r: 2.3, color: _brass);
   filmLens(
@@ -510,8 +537,8 @@ void press(Kit k) {
   // The card of a newspaper, stuck on.
   k.turned(const Offset(96, 53.6), 0.05, () {
     k.plate(box(-11, -7.6, 22, 15.2, 0.8), of: Stuff.card, color: BodyColours.paper, high: 0.6, bevel: 0.3);
-    k.word('PRESS', const Offset(0, -2.4), 5.6, BodyColours.lampRed, weight: 800, width: 76);
-    k.word('push to 400', const Offset(0, 3), 2.5, _black);
+    k.word('PRESS', const Offset(0, -1.4), 5.4, BodyColours.lampRed, weight: 800, width: 76);
+    k.word('push to 400', const Offset(0, 3.6), 2.5, _black);
   });
   k.tape(const Offset(96, 46), 12, 3.4, 0.03);
 }
@@ -776,7 +803,9 @@ void neon(Kit k) {
   k.plate(box(24.6, 24, 18, 50, 3), of: Stuff.leather, color: k.a, high: 0.3);
   k.plate(box(85, 26, 21, 23, 3), color: up(k.a, 0.07), high: 1.2);
   k.knob(95.6, 25.6, 12, 3.4, up(k.a, 0.2));
-  k.display(const Rect.fromLTWH(88, 30, 15, 6), words: '24.0', size: 4.6, glass: down(k.b, 0.7), frame: _black);
+  k.hole(box(87.4, 29.4, 16.2, 7.2, 1.2), color: _black);
+  k.word('24.0', const Offset(95.5, 33), 5, k.b, weight: 700, width: 84);
+  k.glow(const Offset(95.5, 33), 8, k.b, strength: 0.25);
   k.word('800 T', const Offset(95.6, 42.4), 3.4, k.b, weight: 720);
   k.lens(
     const Offset(60, 50),

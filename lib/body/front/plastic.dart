@@ -75,7 +75,7 @@ void sunday(Kit k) {
     k.flat(Path()..addRect(const Rect.fromLTWH(0, 66.6, 120, 6)), k.b);
   });
   k.word('sunday', const Offset(27, 35), 7.4, k.b, weight: 800, width: 76, space: -0.2);
-  k.word('27 + 12 pictures', const Offset(26.6, 41), 2.5, k.inkOn(k.b), weight: 640);
+  k.word('27 + 12 pictures', const Offset(26.6, 41), 2.5, k.inkOn(k.a), weight: 640);
   k.word('ISO 400  daylight and flash', const Offset(33, 69), 2.1, k.inkOn(k.b));
   k.edge(wrap, 0.4, light: 0.35, dark: 0.3);
   k.plate(box(37.4, 26.6, 34, 38.4, 5), of: Stuff.plastic, color: _black, high: 0.3);

@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-${{ inputs.only }}
+  group: build-${{ inputs.only }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 env:

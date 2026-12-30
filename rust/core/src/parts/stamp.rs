@@ -53,7 +53,7 @@ impl TryFrom<String> for When {
         let (date, time) = s.split_once(['T', ' ']).unwrap_or((&s, "0:0"));
         let mut d = date.split('-').map(|v| v.parse::<u16>());
         let mut t = time.split(':').map(|v| v.parse::<u16>());
-        let mut next = |of: &mut dyn Iterator<Item = Result<u16, std::num::ParseIntError>>, most: u16| match of.next() {
+        let next = |of: &mut dyn Iterator<Item = Result<u16, std::num::ParseIntError>>, most: u16| match of.next() {
             Some(Ok(v)) if v <= most => Ok(v),
             _ => Err(wrong()),
         };
@@ -73,8 +73,7 @@ impl From<When> for String {
 
 impl Written {
     pub fn say(self, w: When) -> String {
-        const MONTHS: [&str; 12] =
-            ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        const MONTHS: [&str; 12] = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
         let short = w.year % 100;
         // Single digits stand behind a gap, as on the glass of an old display.
         let (m, d) = (format!("{:>2}", w.month), format!("{:>2}", w.day));
@@ -108,6 +107,9 @@ pub struct DateStamp {
     pub at: Option<[f32; 2]>,
     pub size: f32,
     pub glow: f32,
+    /// What the counter of a recorder says. Before a film it stands at nothing.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub counter: String,
     /// A line of words at the edge.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<Line>,
@@ -123,6 +125,7 @@ impl Default for DateStamp {
             at: None,
             size: 1.0,
             glow: 0.5,
+            counter: String::new(),
             line: None,
         }
     }

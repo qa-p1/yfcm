@@ -18,7 +18,7 @@ class BodyCache {
   final int room;
 
   final _done = <_Key, ui.Image>{};
-  final _asked = <_Key, List<Completer<ui.Image?>>>{};
+  final _asked = <_Key, List<_Ask>>{};
   bool _busy = false;
   int _bytes = 0;
 
@@ -43,10 +43,9 @@ class BodyCache {
     final there = ready(s, width, layer: layer);
     if (there != null) return there;
     final key = (s, width, layer), wait = Completer<ui.Image?>();
-    (_asked[key] ??= []).add(wait);
+    (_asked[key] ??= []).add((wait, wants ?? () => true));
     if (!_busy) unawaited(_work());
-    final i = await wait.future;
-    return wants?.call() ?? true ? i : (i?..dispose(), null).$2;
+    return wait.future;
   }
 
   Future<void> _work() async {
@@ -56,13 +55,16 @@ class BodyCache {
       final key = _asked.keys.last;
       // Let the frame go first, a drawing can take a few milliseconds.
       await Future<void>.delayed(Duration.zero);
+      // Whoever has scrolled away in the meantime costs nothing.
+      if (!_asked[key]!.any((a) => a.$2())) {
+        _answer(key, null);
+        continue;
+      }
       ui.Image? image;
       try {
         image = await _draw(key);
       } finally {
-        for (final w in _asked.remove(key)!) {
-          w.complete(image?.clone());
-        }
+        _answer(key, image);
       }
       _bytes += _size(image);
       _done[key] = image;
@@ -73,6 +75,12 @@ class BodyCache {
       }
     }
     _busy = false;
+  }
+
+  void _answer(_Key key, ui.Image? image) {
+    for (final (answer, wants) in _asked.remove(key)!) {
+      answer.complete(wants() ? image?.clone() : null);
+    }
   }
 
   Future<ui.Image> _draw(_Key key) async {
@@ -103,8 +111,10 @@ class BodyCache {
 }
 
 typedef _Key = (BodySketch, int, BodyLayer);
+typedef _Ask = (Completer<ui.Image?>, bool Function());
 
-/// A camera from the front, [size] wide and three quarters of it high. Above [direct] it is drawn onto the page itself.
+/// A camera from the front, [size] wide and three quarters of it high. A body larger than [direct] is painted onto the
+/// page at once, because an empty place that large would be seen, and becomes a picture as soon as there is one.
 class BodyPicture extends StatefulWidget {
   const BodyPicture(this.camera, {super.key, required this.size, this.side = BodySide.front, this.cache});
 
@@ -142,7 +152,7 @@ class _BodyPictureState extends State<BodyPicture> {
   void _look() {
     final sketch = BodySketch.of(widget.camera, widget.side);
     final width = (widget.size * MediaQuery.devicePixelRatioOf(context)).ceil();
-    if (widget.size > BodyPicture.direct || width <= 0 || (sketch == _sketch && width == _width)) return;
+    if (width <= 0 || (sketch == _sketch && width == _width)) return;
     _sketch = sketch;
     _width = width;
     final there = _cache.ready(sketch, width);
@@ -170,7 +180,7 @@ class _BodyPictureState extends State<BodyPicture> {
   Widget build(BuildContext context) {
     final s = widget.side.size, w = widget.size;
     final box = Size(w, w * s.height / s.width);
-    if (w > BodyPicture.direct) {
+    if (_image == null && w > BodyPicture.direct) {
       return RepaintBoundary(
         child: CustomPaint(
           size: box,
@@ -181,7 +191,15 @@ class _BodyPictureState extends State<BodyPicture> {
         ),
       );
     }
-    final picture = RawImage(image: _image, width: box.width, height: box.height, fit: BoxFit.contain);
+    final picture = RawImage(
+      image: _image,
+      width: box.width,
+      height: box.height,
+      fit: BoxFit.contain,
+      // While it grows into another size the picture of the old one is stretched.
+      filterQuality: FilterQuality.medium,
+    );
+    if (w > BodyPicture.direct) return picture;
     if (_image == null || !_late) return SizedBox.fromSize(size: box, child: _image == null ? null : picture);
     return TweenAnimationBuilder(
       tween: Tween<double>(begin: 0, end: 1),

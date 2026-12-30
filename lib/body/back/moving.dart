@@ -263,7 +263,8 @@ void studio(Kit k) {
     8.4,
     color: BodyColours.steel,
     face: down(k.a, 0.7),
-    marks: const ['9', '35', '50', '85', '12'],
+    marks: const ['9', '25', '50', '85', '99'],
+    swing: 0.78,
     point: k.b,
   );
   k.key(BodyUse.roll, const Offset(13.6, 166), w: 11, h: 7.4, round: 1.4, color: k.b);
@@ -327,7 +328,7 @@ extension on Kit {
     works(use, BodyKind.toggle, Rect.fromCircle(center: at, radius: 7), places: 3, round: true, (v) {
       bowl(at, 6.4, tint: BodyColours.lampYellow);
       if (v > 0) glow(at, 13, BodyColours.lampYellow, strength: v);
-      icon(useIcons[use]!, at, 5, BodyColours.deep.at(0.8));
+      icon(useIcons[use]!, at, 7.4, BodyColours.deep.at(0.88));
     });
   }
 }

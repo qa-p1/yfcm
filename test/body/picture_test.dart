@@ -72,12 +72,24 @@ void main() {
     cache.ready(BodySketch.of(all[4]), 144)!.dispose();
   });
 
-  testWidgets('a large body is drawn onto the page', (t) async {
+  testWidgets('a large body is painted at once and is a picture soon after', (t) async {
     final cache = BodyCache();
+    addTearDown(cache.clear);
+    final painted = find.descendant(of: find.byType(BodyPicture), matching: find.byType(CustomPaint));
     await show(t, Center(child: BodyPicture(all[0], size: 400, cache: cache)));
-    await t.pumpAndSettle();
-    expect(cache.drawn, 0);
-    expect(find.descendant(of: find.byType(BodyPicture), matching: find.byType(CustomPaint)), findsOneWidget);
+    expect(painted, findsOneWidget);
+    await finish(t, cache, 1);
+    expect(painted, findsNothing);
+    expect(tester(t), [true]);
+  });
+
+  testWidgets('what has scrolled away is not drawn', (t) async {
+    final cache = BodyCache();
+    addTearDown(cache.clear);
+    await show(t, grid(cache, all.take(20)));
+    await show(t, grid(cache, all.skip(30).take(1)));
+    await finish(t, cache, 1);
+    expect(cache.drawn, lessThan(4));
   });
 
   testWidgets('the back holds the live picture exactly in its window', (t) async {

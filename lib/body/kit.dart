@@ -74,7 +74,7 @@ class Kit extends Pen {
   static const _k = BodyColours.deep;
 
   /// Ink that can be read on a colour.
-  Color inkOn(Color c) => c.lightness > 0.32 ? down(c, 0.82) : up(c, 0.72);
+  Color inkOn(Color c) => c.lightness > 0.27 ? down(c, 0.82) : up(c, 0.72);
 
   // ---- shells
 

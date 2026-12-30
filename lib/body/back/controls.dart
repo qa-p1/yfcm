@@ -400,7 +400,7 @@ extension Working on Kit {
       );
     });
     line(p, 0.4, _k.at(0.6));
-    flat(Path()..addRect(r.inflate(0.2)), _k);
+    flat(Path()..addRect(r.inflate(0.2)), down(c, 0.46));
     line(box(r.left - 0.3, r.top - 0.3, r.width + 0.6, r.height + 0.6, round), 0.7, _k);
     place(r, round: round, lit: lit);
   }

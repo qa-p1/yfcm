@@ -1,5 +1,3 @@
-import 'package:yf_kit/yf_kit.dart' show PhFill;
-
 import '../kit.dart';
 import 'controls.dart';
 
@@ -203,13 +201,14 @@ void pinhole(Kit k) {
   k.line(box(s.left - 0.4, s.top - 0.4, s.width + 0.8, s.height + 0.8, 0.8), 0.7, BodyColours.deep);
   k.place(s, round: 0.6, lit: true);
   // The shutter is a small board on a pin.
-  k.bar(const Rect.fromLTWH(38, 137, 24, 29), cap: down(k.a, 0.3), of: Stuff.wood, round: 1.6, sign: PhFill.circle);
+  k.bar(const Rect.fromLTWH(38, 137, 24, 29), cap: down(k.a, 0.3), of: Stuff.wood, round: 1.6);
   k.dial(
     BodyUse.light,
     const Offset(18, 146),
     9.4,
     color: BodyColours.brass,
     marks: const ['1s', '4s', '15', '1m', '4m'],
+    swing: 0.8,
   );
   k.lever(BodyUse.lens, const Offset(76, 143), 13, 0.05, color: BodyColours.brass, w: 4.4);
   k.key(BodyUse.roll, const Offset(16, 165), w: 11, h: 8, round: 1.6, color: BodyColours.brass, of: Stuff.brushed);

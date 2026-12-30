@@ -553,7 +553,7 @@ void drain(Kit k) {
   for (final (x, y) in [(7.4, 10.4), (92.6, 10.4), (7.4, 170.0), (92.6, 170.0)]) {
     k.screw(Offset(x, y), 1.8, angle: x + y);
   }
-  k.word('ISO 100 K   5600   180', const Offset(50, 10.6), 3.2, k.inkOn(k.a), weight: 620, cutIn: 0.4);
+  k.word('ISO 100 K   5600   180', const Offset(50, 10.6), 3.2, BodyColours.deep, weight: 620, cutIn: 0.4);
   final s = k.fitted(18, w: 76.5, h: 102);
   k.screen(s, rim: 3.4, round: 0.8, color: k.b);
   k.plate(box(6.4, 127, 87.2, 45, 3), of: Stuff.matte, color: up(k.b, 0.06), high: 0.4, bevel: 0.7);

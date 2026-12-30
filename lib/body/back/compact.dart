@@ -39,8 +39,8 @@ void ruby(Kit k) {
   k.key(BodyUse.roll, const Offset(16, 163), color: _chrome, w: 12);
   k.shutter(const Offset(50, 152), 15);
   k.dial(BodyUse.light, const Offset(84, 145), 9, color: _chrome);
-  k.key(BodyUse.turn, const Offset(77, 165), color: _chrome, w: 10);
-  k.key(BodyUse.controls, const Offset(91, 165), color: _chrome, w: 10);
+  k.key(BodyUse.turn, const Offset(75.4, 165), color: _chrome, w: 10);
+  k.key(BodyUse.controls, const Offset(89.6, 165), color: _chrome, w: 10);
   k.lamp(const Offset(33.4, 137), 1.2, BodyColours.lampOrange, on: false);
 }
 

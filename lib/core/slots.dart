@@ -30,3 +30,9 @@ final bodyPictureProvider = Provider<BodyPicture>(
         ),
       ),
 );
+
+/// A page that stands in a sheet and scrolls together with it.
+typedef SheetPage = Widget Function(ScrollController? scroll);
+
+/// All frames, for the second page of the shelf. Null while there is none.
+final framesPageProvider = Provider<SheetPage?>((ref) => null);

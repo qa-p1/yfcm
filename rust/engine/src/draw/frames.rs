@@ -952,7 +952,8 @@ fn border(f: &Frame, l: &Layout, b: &mut Board, small: Option<&Picture>, salt: u
             b.flood(at);
             c = colours_of(p)[1];
         }
-        (Fill::Blur, None) => b.flood(|_, _| [0.35, 0.33, 0.32, 1.0]),
+        // In a preview the app shows the picture itself, large and soft, behind the paper.
+        (Fill::Blur, None) => {}
         (Fill::Own, Some(p)) => {
             let [dark, light] = colours_of(p);
             let paper = f.paper.is_some();

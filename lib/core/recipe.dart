@@ -22,7 +22,7 @@ class Recipe {
     );
   }
 
-  static const version = 1;
+  static const version = 2;
 
   final String camera;
   final Map<String, dynamic> p;

@@ -16,7 +16,10 @@ import 'grid.dart';
 
 /// The live picture with everything that lies on it, and what fingers do on it.
 class LiveArea extends ConsumerStatefulWidget {
-  const LiveArea({super.key, required this.onUp, this.onSide});
+  const LiveArea({super.key, required this.onUp, this.onSide, this.small = false});
+
+  /// It stands small above an editor for a moment. Then it keeps the pixels that it has.
+  final bool small;
 
   /// A pull upwards.
   final VoidCallback onUp;
@@ -87,7 +90,7 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
         _size = box.biggest;
         final sharp = _size.width * MediaQuery.devicePixelRatioOf(context);
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _shooter.sharpFor(sharp);
+          if (mounted && !widget.small) _shooter.sharpFor(sharp);
         });
         return Listener(
           onPointerSignal: (e) {

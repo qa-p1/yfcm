@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/look/extras.dart';
+import '../core/look/pieces.dart';
+import '../core/looks.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import 'grid.dart';
@@ -54,6 +57,66 @@ class Tool {
   }
 }
 
+/// A part of the recipe that has an editor of its own: glass, texture, a flash, the date, a frame.
+class PartTool extends Tool {
+  const PartTool({
+    required super.id,
+    required super.name,
+    required super.icon,
+    required this.extra,
+    required this.first,
+  }) : super(setting: extrasSetting, choices: const {'camera': 'Camera', 'none': 'Off', 'own': 'On'});
+  final Extra extra;
+
+  /// What one tap turns on when nothing was chosen before.
+  final Part first;
+
+  /// What was on before it was turned off.
+  static const _before = Setting<Part>('extrasBefore', {});
+
+  @override
+  Object at(Map<String, Object?> settings) => switch (Extras.of(settings).own[extra.name]) {
+    null => 'camera',
+    Part() => 'own',
+    _ => 'none',
+  };
+
+  @override
+  void put(WidgetRef ref, Object value) {
+    final e = Extras.of(ref.read(settingsProvider));
+    ref.remember(extrasSetting, e.put(extra, value == 'camera' ? null : value).own);
+  }
+
+  /// On and off with one tap. What was on comes back as it was.
+  @override
+  void next(WidgetRef ref) {
+    final settings = ref.read(settingsProvider);
+    final c = ref.read(chosenProvider);
+    if (c == null) return;
+    final own = Extras.of(settings);
+    final before = settings.pick(_before);
+    if (own.on(c, extra) case final now?) {
+      if (own.says(extra)) ref.remember(_before, {...before, extra.name: now});
+      put(ref, Usual.of(c, extra) == null ? 'camera' : Extra.without);
+    } else {
+      put(ref, before[extra.name] ?? (Usual.of(c, extra) == null ? first : 'camera'));
+    }
+  }
+}
+
+/// The tool whose choices are open in the controls.
+class OpenTool extends Notifier<String> {
+  @override
+  String build() => 'flash';
+  void open(String id) {
+    if (id == state) return;
+    ref.read(targetProvider.notifier).aim(null);
+    state = id;
+  }
+}
+
+final openToolProvider = NotifierProvider<OpenTool, String>(OpenTool.new);
+
 final tools = <Tool>[
   Tool(
     id: 'flash',
@@ -88,6 +151,37 @@ final tools = <Tool>[
     setting: shapeSetting,
     icon: (_) => Ph.frameCorners,
     choices: {'camera': 'Camera', for (final k in shapes.keys) k: k},
+  ),
+  PartTool(
+    id: 'frame',
+    name: 'Frame',
+    extra: Extra.frame,
+    icon: (_) => Ph.imageSquare,
+    first: const {'kind': 'square'},
+  ),
+  PartTool(
+    id: 'stamp',
+    name: 'Date',
+    extra: Extra.stamp,
+    icon: (_) => Ph.calendarBlank,
+    first: const {'style': 'orange'},
+  ),
+  PartTool(id: 'glass', name: 'Glass', extra: Extra.glass, icon: (_) => Ph.aperture, first: const {'sparkle': 0.6}),
+  PartTool(
+    id: 'texture',
+    name: 'Texture',
+    extra: Extra.texture,
+    icon: (_) => Ph.grains,
+    first: const {
+      'grain': {'much': 0.4, 'size': 0.3, 'colour': 0.25},
+    },
+  ),
+  PartTool(
+    id: 'light',
+    name: 'Flash look',
+    extra: Extra.flash,
+    icon: (_) => Ph.sun,
+    first: const {'kind': 'hard', 'much': 1.0},
   ),
   Tool(
     id: 'grid',

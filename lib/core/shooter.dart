@@ -14,6 +14,7 @@ import 'darkroom.dart';
 import 'errors.dart';
 import 'live.dart';
 import 'log.dart';
+import 'look/extras.dart';
 import 'looks.dart';
 import 'recipe.dart';
 import 'settings.dart';
@@ -45,9 +46,14 @@ const shapes = <String, double>{
 /// The shape of the next picture with a camera, upright or lying.
 double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
   final name = settings.pick(shapeSetting);
-  final wide = name == 'camera' ? (c.shape ?? 4 / 3) : (shapes[name] ?? 4 / 3);
+  final extras = Extras.of(settings);
+  // What was chosen counts first, then the paper, then the camera.
+  final wide = name == 'camera' ? (extras.shape(c) ?? c.shape ?? 4 / 3) : (shapes[name] ?? 4 / 3);
+  // A front lens that pressed the picture together makes it longer again.
+  final k = extras.stretch(c);
   // A half frame stands upright in every camera.
-  return wide < 1 || lying ? wide : 1 / wide;
+  if (wide < 1) return wide / k;
+  return lying ? wide * k : 1 / (wide * k);
 }
 
 final captureProvider = Provider<Capture>((ref) {
@@ -162,6 +168,8 @@ class Shooter extends Notifier<Shooting> {
   final _dice = Random();
   late var _seed = _dice.nextInt(1 << 31);
   Timer? _count;
+  Timer? _clock;
+  int _minute = DateTime.now().minute;
   bool _open = false;
   int _pixels = 1080;
   Future<void> _turn = Future.value();
@@ -172,11 +180,19 @@ class Shooter extends Notifier<Shooting> {
       unawaited(_states?.cancel());
       unawaited(_moved?.cancel());
       _count?.cancel();
+      _clock?.cancel();
     });
     ref.listen(chosenProvider, (_, _) => _relook());
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
-      if (a.pick(tweaks) != b.pick(tweaks) || a.pick(shapeSetting) != b.pick(shapeSetting)) _relook();
+      if (const [
+        tweaks,
+        shapeSetting,
+        extrasSetting,
+        flashSetting,
+      ].any((s) => a.pick<Object>(s) != b.pick<Object>(s))) {
+        _relook();
+      }
       if (a.pick(flashSetting) != b.pick(flashSetting) || a.pick(naturalSetting) != b.pick(naturalSetting)) _set();
       if (a.pick(mirrorSetting) != b.pick(mirrorSetting)) _reshape();
     });
@@ -223,6 +239,8 @@ class Shooter extends Notifier<Shooting> {
       final live = await LivePicture.open(_shape(), _recipe(c));
       state = state.copyWith(live: () => live);
     }
+    _clock?.cancel();
+    _clock = Timer.periodic(const Duration(seconds: 5), _tick);
     await _start();
   });
 
@@ -236,6 +254,7 @@ class Shooter extends Notifier<Shooting> {
   /// Gives the camera back to the system. The last picture stays on the screen.
   Future<void> close() {
     cancelTimer();
+    _clock?.cancel();
     return _inTurn(() async {
       _open = false;
       await _capture.close();
@@ -278,7 +297,13 @@ class Shooter extends Notifier<Shooting> {
 
   // ---- the look
 
-  Recipe _recipe(Camera c) => recipeFor(c, _settings, seed: _seed);
+  Recipe _recipe(Camera c, {DateTime? at}) => recipeFor(
+    c,
+    _settings,
+    seed: _seed,
+    now: at,
+    flashes: state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash),
+  );
 
   bool get _mirrored => state.side == Side.front;
 
@@ -322,10 +347,39 @@ class Shooter extends Notifier<Shooting> {
     final ratio = shapeOf(c, _settings, lying: state.lying);
     final other = ratio != state.ratio;
     if (other) state = state.copyWith(ratio: ratio);
-    final live = state.live;
-    if (live == null) return;
-    unawaited(live.look(_recipe(c)).onError((e, _) => Log.say('look', e)));
+    if (state.live != null) unawaited(_show(c));
     if (other) _reshape();
+  }
+
+  bool _showing = false;
+  Camera? _next;
+
+  /// Puts the look on the live picture. While one is made ready only the newest of the others waits, so that a slider
+  /// never runs behind its finger.
+  Future<void> _show(Camera c) async {
+    _next = c;
+    if (_showing) return;
+    _showing = true;
+    try {
+      while (_next != null && ref.mounted) {
+        final now = _next!;
+        _next = null;
+        await state.live?.look(_recipe(now));
+      }
+    } on Object catch (e) {
+      Log.say('look', e);
+    } finally {
+      _showing = false;
+    }
+  }
+
+  /// The date on the live picture goes on with the clock.
+  void _tick(Timer _) {
+    final now = DateTime.now().minute;
+    if (now == _minute) return;
+    _minute = now;
+    final c = ref.read(chosenProvider);
+    if (c != null && Extras.of(_settings).on(c, Extra.stamp) != null) _relook();
   }
 
   // ---- what a finger does
@@ -406,7 +460,7 @@ class Shooter extends Notifier<Shooting> {
     final cut = max(1.0, state.capture.cut);
     final at = DateTime.now();
     // This picture gets the dust and leaks that were on the screen, the next one gets others.
-    var recipe = _recipe(c);
+    var recipe = _recipe(c, at: at);
     recipe = recipe.copyWith(
       rest: {...recipe.rest, 'shape': ratio, if (mirror) 'mirror': true, if (cut > 1) 'cut': cut},
     );

@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
+import 'core/rust.dart';
 import 'core/settings.dart';
+import 'core/slots.dart';
+import 'shelf/frames_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,10 +25,15 @@ Future<void> main() async {
   // The camera page turns its icons by itself, as the system's camera does.
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final places = await Places.find();
+  Rust.home = places.data.path;
   final settings = await Settings.read(places);
   runApp(
     ProviderScope(
-      overrides: [placesProvider.overrideWithValue(places), settingsProvider.overrideWith(() => Settings(settings))],
+      overrides: [
+        placesProvider.overrideWithValue(places),
+        settingsProvider.overrideWith(() => Settings(settings)),
+        framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
+      ],
       child: const YfcmApp(),
     ),
   );

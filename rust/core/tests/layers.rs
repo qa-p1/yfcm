@@ -1,4 +1,5 @@
 //! The part `layers` of a recipe.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 use yfcm_core::{
     RECIPE_VERSION, Recipe,
     parts::{Join, Layers, Place, Way},

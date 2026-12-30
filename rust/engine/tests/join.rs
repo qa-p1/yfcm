@@ -1,4 +1,5 @@
 //! Several originals that become one, measured against the scene they were cut out of.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 use yfcm_engine::{
     f16,
     join::{Grey, Photo, Similar, clone, fit, hold_still, shift, still, stitch},

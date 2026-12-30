@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `brightness_of`, `make`, `open`, `upright`
+// These functions are ignored because they are not marked as `pub`: `brightness_of`
 
 /// Makes the finished photo and writes it as a JPEG.
 Future<Made> develop({required Develop d, required String to, required int quality}) =>

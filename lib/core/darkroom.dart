@@ -10,6 +10,7 @@ import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
 import 'log.dart';
+import 'moving.dart';
 import 'recipe.dart';
 import 'rust.dart';
 import 'settings.dart';
@@ -22,16 +23,16 @@ const saveFinished = Setting('saveFinished', true);
 const quality = Setting('quality', 95);
 
 /// How the darkroom makes a picture of a shot. A film or a bridge to another tool can stand in for it in a test.
-rust.Develop developOf(Shot s, Recipe r, {int longest = 0}) => rust.Develop(
+rust.Develop developOf(Shot s, Recipe r, {int longest = 0, bool? mirror}) => rust.Develop(
   from: s.originalPath,
   recipe: r.write(),
   shape: ((r.rest['shape'] as num?) ?? 0).toDouble(),
-  mirror: (r.rest['mirror'] as bool?) ?? false,
+  mirror: mirror ?? (r.rest['mirror'] as bool?) ?? false,
   zoom: ((r.rest['cut'] as num?) ?? 1).toDouble(),
   longest: longest,
 );
 
-String nameOf(Shot s) => 'yfcm-${s.id}.jpg';
+String nameOf(Shot s) => 'yfcm-${s.id}${s.moves ? '.gif' : '.jpg'}';
 
 /// Hands a finished file over. On a phone it goes into the photos, on a computer into a folder.
 typedef HandOver = Future<void> Function(File finished, String name);
@@ -149,11 +150,15 @@ class Darkroom extends Notifier<DarkroomState> {
     await out.parent.create(recursive: true);
     await Rust.ready();
     final part = '${out.path}.part';
-    await rust.develop(
-      d: developOf(shot, await shot.recipe()),
-      to: part,
-      quality: ref.read(settingsProvider).pick(quality).toInt(),
-    );
+    if (shot.moves) {
+      await makeMoving(shot, part, longest: movingFull);
+    } else {
+      await rust.develop(
+        d: developOf(shot, await shot.recipe()),
+        to: part,
+        quality: ref.read(settingsProvider).pick(quality).toInt(),
+      );
+    }
     return File(part).rename(out.path);
   }
 
@@ -162,6 +167,8 @@ class Darkroom extends Notifier<DarkroomState> {
     await Rust.ready();
     final r = await shot.recipe();
     final made = await rust.develop(d: developOf(shot, r, longest: 1600), to: part, quality: 88);
+    // The one that moves is there before the still one is shown, so nobody waits for it.
+    if (shot.moves) await makeMoving(shot, shot.movingPath, longest: movingSmall);
     await File(part).rename(shot.viewPath);
     if (!ref.mounted) return;
     await ref
@@ -178,11 +185,13 @@ class Darkroom extends Notifier<DarkroomState> {
     try {
       final r = await shot.recipe();
       final cooked = shot.rest['cooked'];
-      final made = await rust.develop(
-        d: developOf(shot, r),
-        to: out.path,
-        quality: ref.read(settingsProvider).pick(quality).toInt(),
-      );
+      final made = shot.moves
+          ? await makeMoving(shot, out.path, longest: movingFull)
+          : await rust.develop(
+              d: developOf(shot, r),
+              to: out.path,
+              quality: ref.read(settingsProvider).pick(quality).toInt(),
+            );
       await ref.read(handOverProvider)(out, name);
       // It was changed while this was made: the next one in the line makes it again.
       if (ref.mounted) {

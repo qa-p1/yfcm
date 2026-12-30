@@ -15,6 +15,7 @@ mod look;
 mod picture;
 mod plan;
 mod room;
+pub mod show;
 mod source;
 
 pub use draw::{
@@ -22,7 +23,7 @@ pub use draw::{
     shown, sticker_picture, wanted,
 };
 pub use fake::{Fake, FakeSettings};
-pub use files::{Opened, Paper, Printed, gif, jpeg, jpeg_exif, open_photo, pdf, save};
+pub use files::{Opened, Paper, Printed, gif, jpeg, jpeg_exif, jpeg_size, open_photo, pdf, save};
 pub use gpu::{EngineError, Gpu};
 pub use half::f16;
 pub use hdr::{Light, read_hdr};

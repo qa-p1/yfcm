@@ -18,6 +18,7 @@ import 'live.dart';
 import 'log.dart';
 import 'look/extras.dart';
 import 'looks.dart';
+import 'modes.dart';
 import 'recipe.dart';
 import 'settings.dart';
 import 'shots.dart';
@@ -422,19 +423,28 @@ class Shooter extends Notifier<Shooting> {
   void press() {
     if (state.countdown > 0) return cancelTimer();
     if (!state.capture.runs) return;
+    // What is on its way in a mode ends at once.
+    if (ref.read(runProvider).busy) return _go(1);
     final wait = _settings.pick(timerSetting).toInt();
     final row = _settings.pick(rowSetting).toInt().clamp(1, 10);
-    if (wait == 0) {
-      unawaited(shoot());
-      return;
-    }
+    if (wait == 0) return _go(1);
     state = state.copyWith(countdown: wait);
     _count = Timer.periodic(const Duration(seconds: 1), (t) {
       state = state.copyWith(countdown: state.countdown - 1);
       if (state.countdown > 0) return;
       t.cancel();
-      unawaited(_row(row));
+      _go(row);
     });
+  }
+
+  /// What the shutter does in the mode that is on.
+  void _go(int row) {
+    final own = ref.read(modeProvider).press;
+    if (own != null) {
+      unawaited(own(ref).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+    } else {
+      unawaited(row > 1 ? _row(row) : shoot());
+    }
   }
 
   void cancelTimer() {
@@ -449,20 +459,48 @@ class Shooter extends Notifier<Shooting> {
     }
   }
 
-  /// Takes one photo now, also while others are on their way.
-  Future<Shot?> shoot() async {
+  /// How a picture of this moment is developed, with the dust and leaks that are on the screen.
+  Recipe? recipeNow({DateTime? at}) {
+    final c = ref.read(chosenProvider);
+    if (c == null) return null;
+    final recipe = _recipe(c, at: at);
+    final mirror = _mirrored && _settings.pick(mirrorSetting);
+    final cut = max(1.0, state.capture.cut);
+    return recipe.copyWith(
+      rest: {...recipe.rest, 'shape': state.ratio, if (mirror) 'mirror': true, if (cut > 1) 'cut': cut},
+    );
+  }
+
+  /// The page blinks, and the next picture gets other dust. For pictures that a mode takes by itself.
+  void blink() {
+    state = state.copyWith(presses: state.presses + 1, trouble: () => null);
+    _nextSeed();
+  }
+
+  /// One more original for a shot that has some already, as a file in `folder`.
+  Future<Taken> takeMore(String folder) async {
+    state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
+    try {
+      await Directory(folder).create(recursive: true);
+      return await _capture.take(folder);
+    } finally {
+      if (ref.mounted) state = state.copyWith(taking: state.taking - 1);
+    }
+  }
+
+  void say(Object? e, Trouble or) => _trouble(e, or);
+
+  /// Takes one photo now, also while others are on their way. `more` goes into its recipe. One that `grows` gets more
+  /// originals, so it is not handed to the photos of the system yet.
+  Future<Shot?> shoot({Map<String, dynamic> more = const {}, bool grows = false}) async {
     final c = ref.read(chosenProvider);
     if (c == null || !state.capture.runs) return null;
     final shots = ref.read(shotsProvider.notifier);
     final ratio = state.ratio;
-    final mirror = _mirrored && _settings.pick(mirrorSetting);
-    final cut = max(1.0, state.capture.cut);
     final at = DateTime.now();
     // This picture gets the dust and leaks that were on the screen, the next one gets others.
-    var recipe = _recipe(c, at: at);
-    recipe = recipe.copyWith(
-      rest: {...recipe.rest, 'shape': ratio, if (mirror) 'mirror': true, if (cut > 1) 'cut': cut},
-    );
+    var recipe = recipeNow(at: at)!;
+    recipe = recipe.copyWith(rest: {...recipe.rest, ...more});
     state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
     Directory? made;
     try {
@@ -484,6 +522,7 @@ class Shooter extends Notifier<Shooting> {
         film: taken.film == null ? null : p.basename(taken.film!),
         camera: c.id,
         ratio: turned ? 1 / ratio : ratio,
+        saved: grows,
       );
       await shots.add(shot);
       if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);

@@ -45,7 +45,7 @@ impl Photo {
 
     /// Turned clockwise by quarters, then mirrored from left to right.
     pub fn turned(self, quarters: u8, mirror: bool) -> Self {
-        if quarters % 4 == 0 && !mirror {
+        if quarters.is_multiple_of(4) && !mirror {
             return self;
         }
         let (w, h) = (self.wide as usize, self.high as usize);

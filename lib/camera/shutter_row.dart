@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../core/cameras.dart';
 import '../core/looks.dart';
+import '../core/modes.dart';
 import '../core/shooter.dart';
 import '../core/shots.dart';
 import '../core/slots.dart';
@@ -68,11 +70,15 @@ class _ShutterState extends ConsumerState<Shutter> {
   Widget build(BuildContext context) {
     final can = ref.watch(shooterProvider.select((s) => s.capture.runs));
     final counting = ref.watch(shooterProvider.select((s) => s.countdown > 0));
+    final run = ref.watch(runProvider);
+    final mode = ref.watch(modeProvider);
+    // A square says that the next press ends what is on its way.
+    final stops = counting || run.busy;
     return Semantics(
       container: true,
       button: true,
       enabled: can,
-      label: counting ? 'Stop the timer' : 'Take a photo',
+      label: counting ? 'Stop the timer' : mode.says?.call(run) ?? 'Take a photo',
       onTap: can ? _press : null,
       child: Listener(
         // The photo is taken when the finger lands, not when it leaves.
@@ -84,22 +90,26 @@ class _ShutterState extends ConsumerState<Shutter> {
             : null,
         onPointerUp: (_) => setState(() => _down = false),
         onPointerCancel: (_) => setState(() => _down = false),
-        child: SizedBox.square(
-          dimension: widget.size,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: can ? CameraColours.ink : CameraColours.line, width: 4),
-            ),
-            child: Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 110),
-                curve: Curves.easeOut,
-                width: counting ? 28 : widget.size - (_down ? 20 : 14),
-                height: counting ? 28 : widget.size - (_down ? 20 : 14),
-                decoration: BoxDecoration(
-                  color: can ? CameraColours.ink : CameraColours.line,
-                  borderRadius: BorderRadius.circular(counting ? 6 : widget.size / 2),
+        child: CustomPaint(
+          foregroundPainter: _RingPainter(run),
+          child: SizedBox.square(
+            dimension: widget.size,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: can ? CameraColours.ink : CameraColours.line, width: 4),
+              ),
+
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 110),
+                  curve: Curves.easeOut,
+                  width: stops ? 28 : widget.size - (_down ? 20 : 14),
+                  height: stops ? 28 : widget.size - (_down ? 20 : 14),
+                  decoration: BoxDecoration(
+                    color: can ? CameraColours.ink : CameraColours.line,
+                    borderRadius: BorderRadius.circular(stops ? 6 : widget.size / 2),
+                  ),
                 ),
               ),
             ),
@@ -108,6 +118,34 @@ class _ShutterState extends ConsumerState<Shutter> {
       ),
     );
   }
+}
+
+/// How far a mode is, on the rim of the shutter: a part of it for each picture, or time that runs around.
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.run);
+  final ModeRun run;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!run.on) return;
+    final paint = Paint()
+      ..color = CameraColours.lamp
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    final rim = (Offset.zero & size).deflate(2);
+    const top = -pi / 2;
+    if (run.want < 2) {
+      canvas.drawArc(rim, top, 2 * pi * run.done, false, paint);
+      return;
+    }
+    const gap = 0.12;
+    for (var i = 0; i < run.have && i < run.want; i++) {
+      canvas.drawArc(rim, top + 2 * pi * i / run.want + gap / 2, 2 * pi / run.want - gap, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.run != run;
 }
 
 /// The newest photo. The roll grows out of it.

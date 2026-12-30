@@ -68,6 +68,16 @@ pub fn jpeg_exif(data: &[u8]) -> Option<Exif> {
     d.exif().and_then(|b| read_exif(b))
 }
 
+/// Its size, without looking at the picture.
+pub fn jpeg_size(data: &[u8]) -> Option<(u32, u32)> {
+    if !data.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+    let mut d = JpegDecoder::new(ZCursor::new(data));
+    d.decode_headers().ok()?;
+    d.dimensions().map(|(w, h)| (w as u32, h as u32))
+}
+
 /// A JPEG of a finished picture. `quality` goes to 100.
 pub fn jpeg(p: &Picture, quality: u8, exif: &Exif) -> Result<Vec<u8>, EngineError> {
     let Pixels::Eight(rgba) = &p.pixels else { return Err(EngineError::Size("a JPEG has 8 bits".into())) };

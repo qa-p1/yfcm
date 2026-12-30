@@ -1,15 +1,11 @@
-use std::{path::Path, sync::Mutex, time::Instant};
+use std::{path::Path, time::Instant};
 
-use yfcm_core::Recipe;
-use yfcm_engine::{Engine, Look, Pixels, Sheet, Shot, Source, View, jpeg, open_photo, save};
+use yfcm_engine::{Pixels, jpeg, save};
 
 use crate::{
+    develop::make,
     native::{Seen, open_by_system},
-    rooms::{self, hold},
 };
-
-/// One engine for photos. They are made one after the other, so that memory stays small and the live picture smooth.
-static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
 
 pub struct Made {
     pub wide: u32,
@@ -35,85 +31,6 @@ pub struct Develop {
     pub zoom: f32,
     /// Longest side in pixels. 0 keeps the size.
     pub longest: u32,
-}
-
-fn upright(orientation: u16) -> (u8, bool) {
-    // Quarters clockwise, then mirrored from left to right.
-    match orientation {
-        2 => (0, true),
-        3 => (2, false),
-        4 => (2, true),
-        5 => (1, true),
-        6 => (1, false),
-        7 => (3, true),
-        8 => (3, false),
-        _ => (0, false),
-    }
-}
-
-/// Opens a photo onto the graphics card, by ourselves or with the system. When `longest` pixels are enough, the system may
-/// give fewer than there are.
-fn open(path: &str, longest: u32, zoom: f32) -> Result<(Source, yfcm_core::Exif), String> {
-    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
-    let data = std::fs::read(path).map_err(|e| format!("the original cannot be read: {e}"))?;
-    let finished = |o: yfcm_engine::Opened| {
-        Source::screen(&gpu, o.wide, o.high, &o.rgba).map(|s| (s, o.exif)).map_err(|e| e.to_string())
-    };
-    if let Some(o) = open_photo(&data).map_err(|e| e.to_string())? {
-        return finished(o);
-    }
-    drop(data);
-    let enough = (longest as f32 * zoom.max(1.0) * 1.5) as u32;
-    match open_by_system(path, enough) {
-        Some(Seen::Finished(o)) => finished(o),
-        Some(Seen::Light((w, h, light), exif)) => {
-            Source::linear(&gpu, w, h, &light).map(|s| (s, exif)).map_err(|e| e.to_string())
-        }
-        None => Err("this kind of file is not known here".into()),
-    }
-}
-
-fn make<T>(
-    d: &Develop,
-    then: impl FnOnce(yfcm_engine::Picture, yfcm_core::Exif, &Recipe) -> Result<T, String>,
-) -> Result<T, String> {
-    let mut recipe = Recipe::read(&d.recipe).map_err(|e| e.to_string())?;
-    let (source, original) = open(&d.from, d.longest, d.zoom)?;
-    recipe.told(&original);
-    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
-    let look = Look::of(&gpu, &recipe);
-    let (quarters, mirrored) = upright(original.orientation.unwrap_or(1));
-    let (w, h) = (source.size.0 as f32, source.size.1 as f32);
-    // What a front lens pressed together along the long side gets its shape back.
-    let k = look.stretch();
-    let (w, h) = if w >= h { (w * k, h) } else { (w, h * k) };
-    let (w, h) = if quarters % 2 == 1 { (h, w) } else { (w, h) };
-    let shape = if d.shape > 0.0 { d.shape } else { w / h };
-    let zoom = d.zoom.max(1.0);
-    let off = 0.5 - 0.5 / zoom;
-    let view = View::turned(quarters, mirrored != d.mirror).of(View::middle((w, h), shape)).of(View::part(
-        off,
-        off,
-        1.0 / zoom,
-        1.0 / zoom,
-    ));
-    // As many pixels as the part of the original has.
-    let wide = if w / h > shape { h * shape } else { w } / zoom;
-    let high = wide / shape;
-    let k = if d.longest > 0 { (d.longest as f32 / wide.max(high)).min(1.0) } else { 1.0 };
-    let size = (((wide * k).round() as u32).max(1), ((high * k).round() as u32).max(1));
-    let shot = Shot { size, view, ..Shot::new(1, 1, recipe.seed) };
-    let picture = {
-        let mut engine = hold(&ENGINE);
-        let engine = engine.get_or_insert_with(|| Engine::with(gpu.clone()));
-        match Sheet::of(&recipe) {
-            Some(sheet) => engine.develop_framed(&source, &look, &shot, &sheet.load(&rooms::home()), d.longest),
-            None => engine.develop(&source, &look, &shot),
-        }
-        .map_err(|e| e.to_string())?
-    };
-    let exif = yfcm_core::Exif { orientation: Some(1), ..original };
-    then(picture, exif, &recipe)
 }
 
 /// Makes the finished photo and writes it as a JPEG.

@@ -10,7 +10,10 @@ use std::{
 use yfcm_core::Exif;
 use yfcm_engine::{Fake, FakeSettings, jpeg, read_hdr, save};
 
-use crate::rooms::{self, hold};
+use crate::{
+    rooms::{self, hold},
+    watch::Watch,
+};
 
 /// How the camera for tests is set. See `FakeSettings` in the engine.
 #[derive(Clone, Copy)]
@@ -20,10 +23,20 @@ pub struct FakeShape {
     pub focus: f32,
     pub ev: f32,
     pub flash: bool,
+    /// Somebody stands in the scene, this far from its left side.
+    pub person: Option<f32>,
 }
 impl From<FakeShape> for FakeSettings {
     fn from(s: FakeShape) -> Self {
-        Self { scene: s.scene as usize, lens: s.lens, focus: s.focus, ev: s.ev, flash: s.flash }
+        Self {
+            scene: s.scene as usize,
+            lens: s.lens,
+            focus: s.focus,
+            ev: s.ev,
+            flash: s.flash,
+            pan: [0.0; 2],
+            person: s.person,
+        }
     }
 }
 
@@ -50,7 +63,8 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
             let Some(room) = rooms::room(live) else { break };
             let frame = {
                 let mut r = hold(&running);
-                let (settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
+                let (mut settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
+                pulled(&room, &mut settings);
                 r.fake.frame(&settings, at)
             };
             if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
@@ -60,6 +74,24 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
         }
     });
     Ok(())
+}
+
+/// While frames are taken out of the feed, a hand pulls this camera to the side, and somebody walks by.
+fn pulled(room: &rooms::Room, s: &mut FakeSettings) {
+    let watch = hold(&room.watch);
+    let Some(w) = watch.as_ref() else { return };
+    let time = w.time(room.since());
+    match w.what() {
+        // Two seconds for the width of a picture, from the left end of the scene to the right one.
+        Watch::Wide { upright: false } => s.pan = [-0.25 + 0.115 * time, 0.012 * (time * 0.9).sin()],
+        Watch::Wide { upright: true } => s.pan = [0.0, 0.25 - 0.115 * time],
+        Watch::Views { .. } => {
+            s.pan = [0.0125 * time, 0.001 * (time * 3.0).sin()];
+            s.person = s.person.or(Some(0.5));
+        }
+        Watch::Slit { seconds, .. } => s.person = Some(0.28 + 0.44 * time / seconds.max(0.5)),
+        Watch::Row { .. } => {}
+    }
 }
 
 #[flutter_rust_bridge::frb(sync)]

@@ -120,32 +120,33 @@ impl Slit {
         self.done >= self.end()
     }
 
-    /// What is in front of the slit now goes onto the picture, up to `to` (0 to 1) of all time. `frame` is as high as the
-    /// picture, or as wide when it goes down, four bytes for each pixel.
-    pub fn pass(&mut self, frame: &[u8], (w, h): (u32, u32), to: f32) {
-        let until = ((to.clamp(0.0, 1.0) * self.end() as f32).round() as u32).min(self.end());
-        if w == 0 || h == 0 || frame.len() < (w * h * 4) as usize {
-            return;
-        }
-        for i in self.done..until {
-            let (n, along) = if self.down { (self.wide, h) } else { (self.high, w) };
-            // The slit is where it runs, or in the middle. There, a wide step takes a wide strip, so nothing is doubled.
-            let from = if self.runs {
-                i * along / self.end()
-            } else {
-                (along / 2 + i - self.done).saturating_sub((until - self.done) / 2).min(along - 1)
-            };
-            for k in 0..n {
-                let (s, o) = if self.down {
-                    ((from * w + k * w / self.wide) * 4, (i * self.wide + k) * 4)
-                } else {
-                    ((k * h / self.high * w + from) * 4, (k * self.wide + i) * 4)
-                };
-                let (s, o) = (s as usize, o as usize);
-                self.rgba[o..o + 4].copy_from_slice(&frame[s..s + 4]);
+    /// How many columns (or rows) are due when `to` (0 to 1) of the time is over, and which part of what the camera sees they
+    /// show: left, top, wide, high. Nothing is due when no whole one is.
+    pub fn due(&self, to: f32) -> Option<(u32, [f32; 4])> {
+        let end = self.end();
+        let until = ((to.clamp(0.0, 1.0) * end as f32).round() as u32).min(end);
+        let n = until.checked_sub(self.done).filter(|n| *n > 0)?;
+        // The slit is where it runs, or in the middle. There, a wide step takes a wide strip, so nothing is doubled.
+        let (wide, from) = (n as f32 / end as f32, self.done as f32 / end as f32);
+        let from = if self.runs { from } else { 0.5 - wide / 2.0 };
+        Some((n, if self.down { [0.0, from, 1.0, wide] } else { [from, 0.0, wide, 1.0] }))
+    }
+
+    /// Puts the strip onto the picture that was due: `n` columns or rows, four bytes for each pixel.
+    pub fn put(&mut self, strip: &[u8], n: u32) {
+        let n = n.min(self.end() - self.done);
+        if self.down {
+            let (from, len) = ((self.done * self.wide * 4) as usize, (n * self.wide * 4) as usize);
+            if strip.len() >= len {
+                self.rgba[from..from + len].copy_from_slice(&strip[..len]);
+            }
+        } else if strip.len() >= (n * self.high * 4) as usize {
+            for (row, s) in self.rgba.chunks_exact_mut(self.wide as usize * 4).zip(strip.chunks_exact(n as usize * 4)) {
+                let from = self.done as usize * 4;
+                row[from..from + n as usize * 4].copy_from_slice(s);
             }
         }
-        self.done = self.done.max(until);
+        self.done += n;
     }
 
     /// All of it. The rest is still black.
@@ -209,14 +210,18 @@ mod tests {
 
     #[test]
     fn time_runs_across_the_picture() {
-        // Each frame has one colour, so each column says when it was seen.
-        let frame = |v: u8| [v, v, v, 255].repeat(20 * 10);
+        // Each strip has one colour, so each column says when it was seen.
         for (runs, down) in [(false, false), (true, false), (false, true), (true, true)] {
             let mut s = Slit::new(20, 10, runs, down);
             for t in 1..=10u8 {
-                s.pass(&frame(t * 20), (20, 10), f32::from(t) / 10.0);
+                let Some((n, part)) = s.due(f32::from(t) / 10.0) else { continue };
+                let along = if down { part[1] } else { part[0] };
+                let want = if runs { f32::from(t - 1) / 10.0 } else { 0.45 };
+                assert!((along - want).abs() < 1e-4, "{along} {want}");
+                let v = t * 20;
+                s.put(&[v, v, v, 255].repeat((n * if down { 20 } else { 10 }) as usize), n);
             }
-            assert!(s.is_full());
+            assert!(s.is_full() && s.due(1.0).is_none());
             let p = s.picture();
             let at = |x: usize, y: usize| p[(y * 20 + x) * 4];
             if down {
@@ -230,7 +235,8 @@ mod tests {
     #[test]
     fn what_ended_early_is_cut() {
         let mut s = Slit::new(20, 10, false, false);
-        s.pass(&[9; 20 * 10 * 4], (20, 10), 0.4);
+        let (n, _) = s.due(0.4).unwrap();
+        s.put(&[9; 8 * 10 * 4], n);
         let (w, h, px) = s.cut();
         assert_eq!((w, h, px.len()), (8, 10, 320));
         assert!(px.iter().all(|v| *v == 9));

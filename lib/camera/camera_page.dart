@@ -17,12 +17,14 @@ import '../core/look/paper_view.dart';
 import '../core/look/pieces.dart';
 import '../core/look/place.dart';
 import '../core/looks.dart';
+import '../core/modes.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'controls.dart';
 import 'lens_bar.dart';
+import 'mode_strip.dart';
 import 'picture.dart';
 import 'shutter_row.dart';
 import 'tools.dart';
@@ -49,6 +51,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     _life = AppLifecycleListener(
       onResume: () => unawaited(_shooter.open()),
       onPause: () {
+        ref.read(modeProvider.notifier).rest();
         unawaited(_shooter.close());
         unawaited(ref.read(settingsProvider.notifier).save());
       },
@@ -81,6 +84,8 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     const SingleActivator(LogicalKeyboardKey.keyT): () => toolOf('timer')!.next(ref),
     const SingleActivator(LogicalKeyboardKey.keyG): () => toolOf('grid')!.next(ref),
     const SingleActivator(LogicalKeyboardKey.keyR): () => unawaited(_shooter.turnAround()),
+    const SingleActivator(LogicalKeyboardKey.keyM): () => ref.read(modeProvider.notifier).step(1),
+    const SingleActivator(LogicalKeyboardKey.keyM, shift: true): () => ref.read(modeProvider.notifier).step(-1),
     const SingleActivator(LogicalKeyboardKey.keyC): () => unawaited(context.push('/shelf')),
     const SingleActivator(LogicalKeyboardKey.tab, control: true): () => _show(controls: !_controls),
     const SingleActivator(LogicalKeyboardKey.escape): () {
@@ -131,7 +136,23 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     ),
   );
 
-  Widget _picture() => LiveArea(onUp: () => _show(controls: true), small: _part != null);
+  Widget _picture() => LiveArea(
+    onUp: () => _show(controls: true),
+    onSide: _part != null || ref.watch(runProvider).busy ? null : (by) => ref.read(modeProvider.notifier).step(by),
+    small: _part != null,
+  );
+
+  /// The few controls of the mode that is on, over the lens buttons.
+  Widget _mode() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: AnimatedSwitcher(
+      duration: pace(context, 220),
+      child: KeyedSubtree(
+        key: ValueKey(ref.watch(modeProvider).id),
+        child: ref.watch(modeProvider).panel?.call(context) ?? const SizedBox(),
+      ),
+    ),
+  );
 
   /// The part whose editor is open. Then the whole picture stands small above it, so that all of the work is seen.
   PartTool? get _part {
@@ -229,8 +250,10 @@ class _CameraPageState extends ConsumerState<CameraPage> {
           left: 0,
           right: 0,
           bottom: max(foot, page.height - rect.bottom),
-          child: part == null ? const Center(child: LensBar()) : const SizedBox(),
+          child: part == null ? _low() : const SizedBox(),
         ),
+        if (part == null)
+          Positioned(left: 12, right: 12, bottom: low - strip + 4, height: ModeStrip.height, child: const ModeStrip()),
         Positioned(
           left: 16,
           right: 16,
@@ -250,9 +273,9 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   /// In landscape and on a computer the shutter stands on the right.
   Widget _lying(BuildContext context, Size page, EdgeInsets side) {
     final ratio = ref.watch(shooterProvider.select((s) => s.ratio));
-    const column = 92.0, bar = 48.0;
+    const column = 92.0, bar = 48.0, strip = 52.0;
     final right = side.right + 8;
-    final roomW = page.width - side.left - right - column, roomH = page.height - side.top - side.bottom - bar - 8;
+    final roomW = page.width - side.left - right - column, roomH = page.height - side.top - side.bottom - bar - strip;
     final part = _part;
     final all = Rect.fromLTWH(side.left, side.top + bar, roomW, roomH);
     final panel = part == null ? 420.0 : min(420.0, roomW * 0.55);
@@ -272,8 +295,16 @@ class _CameraPageState extends ConsumerState<CameraPage> {
           left: rect.left,
           width: rect.width,
           bottom: page.height - rect.bottom,
-          child: part == null ? const Center(child: LensBar()) : const SizedBox(),
+          child: part == null ? _low() : const SizedBox(),
         ),
+        if (part == null)
+          Positioned(
+            left: side.left,
+            width: roomW,
+            bottom: side.bottom + 4,
+            height: ModeStrip.height,
+            child: const ModeStrip(),
+          ),
         Positioned(
           right: right,
           width: column,
@@ -302,6 +333,23 @@ class _CameraPageState extends ConsumerState<CameraPage> {
       ],
     );
   }
+
+  /// The lens buttons and above them what the mode offers. While something is on its way the lenses stay as they are.
+  Widget _low() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Center(child: _mode()),
+      const SizedBox(height: 8),
+      IgnorePointer(
+        ignoring: ref.watch(runProvider).on,
+        child: AnimatedOpacity(
+          opacity: ref.watch(runProvider).busy ? 0 : 1,
+          duration: pace(context, 200),
+          child: const Center(child: LensBar()),
+        ),
+      ),
+    ],
+  );
 
   /// What comes and goes over the picture: a reason why there is none, a word about a trouble, the controls.
   List<Widget> _over(BuildContext context, Rect picture, Rect panel, double most) {

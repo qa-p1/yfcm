@@ -8,8 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'body/picture.dart';
+import 'camera/modes.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
+import 'core/modes.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
 import 'core/slots.dart' show bodyPictureProvider, framesPageProvider;
@@ -39,6 +41,7 @@ Future<void> main() async {
         placesProvider.overrideWithValue(places),
         settingsProvider.overrideWith(() => Settings(settings)),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
+        modesProvider.overrideWithValue(cameraModes),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
       ],
       child: const YfcmApp(),

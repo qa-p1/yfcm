@@ -8,6 +8,7 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../core/capture/capture.dart';
 import '../core/live.dart';
+import '../core/modes.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
@@ -130,6 +131,9 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                   ),
                   if (grid != 'off') IgnorePointer(child: CustomPaint(painter: GridPainter(grid))),
                   if (level && runs) const IgnorePointer(child: _Level()),
+                  if (runs && !widget.small)
+                    if (ref.watch(modeProvider).over case final over?)
+                      IgnorePointer(key: ValueKey(ref.watch(modeProvider).id), child: over(context)),
                   if (runs) const _FocusBox(),
                   const IgnorePointer(child: _Blink()),
                   const IgnorePointer(child: _Countdown()),

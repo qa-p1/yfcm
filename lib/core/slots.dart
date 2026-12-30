@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'cameras.dart';
+import 'shots.dart';
 
 // Folders of features do not know each other. Where one shows a part of another, the part stands here with a simple
 // stand-in, and `main.dart` puts the real one in.
@@ -36,3 +37,18 @@ typedef SheetPage = Widget Function(ScrollController? scroll);
 
 /// All frames, for the second page of the shelf. Null while there is none.
 final framesPageProvider = Provider<SheetPage?>((ref) => null);
+
+/// Something that can be made of one shot or of several: a collage, a strip, a picture that moves, paper.
+class ShotTool {
+  const ShotTool({required this.name, required this.says, required this.icon, required this.can, required this.run});
+  final String name;
+
+  /// One short sentence.
+  final String says;
+  final IconData icon;
+  final bool Function(List<Shot> shots) can;
+  final Future<void> Function(BuildContext context, WidgetRef ref, List<Shot> shots) run;
+}
+
+/// What the roll offers behind its button "Make".
+final shotToolsProvider = Provider<List<ShotTool>>((ref) => const []);

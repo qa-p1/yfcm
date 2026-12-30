@@ -1,4 +1,5 @@
 //! Pages with several photos, pictures that move, and paper for a printer.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 use yfcm_core::{Exif, Recipe, page::Page};
 use yfcm_engine::{
     Engine, Look, Paper, Part, Picture, Pixels, Printed, Shot, Shown, gif, jpeg, page_layer, page_picture, pdf, shown,

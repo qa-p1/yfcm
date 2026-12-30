@@ -1,4 +1,5 @@
 import 'back/compact.dart';
+import 'back/film.dart';
 import 'back/phone.dart';
 import 'back/plastic.dart';
 import 'kit.dart';
@@ -38,11 +39,33 @@ const backs = <String, void Function(Kit)>{
   'leaky': leaky,
   'holes': holes,
   'ember': ember,
+  'cross': cross,
+  'marigold': marigold,
+  'linen': linen,
+  'poppy': poppy,
+  'meadow': meadow,
+  'neon': neon,
+  'matinee': matinee,
+  'postcard': postcard,
+  'velour': velour,
+  'harbour': harbour,
+  'atelier': atelier,
+  'oak': oak,
+  'titan': titan,
+  'drain': drain,
+  'mono35': mono35,
+  'press': press,
+  'slate': slate,
+  'noir': noir,
   'ink': ink,
+  'half': half,
   'wiggle': wiggle,
   'bubble': bubble,
   'sampler': sampler,
   'pinhole': pinhole,
+  'prism': prism,
+  'rosewood': rosewood,
+  'twice': twice,
   'sparkle': sparkle,
   'clip': clip,
 };

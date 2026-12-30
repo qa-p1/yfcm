@@ -112,7 +112,8 @@ class BodyState {
   bool operator ==(Object other) =>
       other is BodyState &&
       other.count == count &&
-      other.at.length == at.length && at.entries.every((e) => other.at[e.key] == e.value);
+      other.at.length == at.length &&
+      at.entries.every((e) => other.at[e.key] == e.value);
   @override
   int get hashCode => Object.hash(count, Object.hashAllUnordered(at.entries.map((e) => Object.hash(e.key, e.value))));
 }

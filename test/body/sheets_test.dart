@@ -23,7 +23,15 @@ Future<void> _fonts() async {
 }
 
 /// Draws cells next to each other onto the ground of the shelf.
-Future<void> _sheet(String name, List<Camera> all, BodySide side, double cell, int cols, {double ratio = 1, bool light = false}) async {
+Future<void> _sheet(
+  String name,
+  List<Camera> all,
+  BodySide side,
+  double cell,
+  int cols, {
+  double ratio = 1,
+  bool light = false,
+}) async {
   final h = cell * side.size.height / side.size.width, gap = cell * 0.08;
   final rows = (all.length / cols).ceil();
   final w = (cols * (cell + gap) + gap) * ratio, whole = (rows * (h + gap) + gap) * ratio;
@@ -33,7 +41,7 @@ Future<void> _sheet(String name, List<Camera> all, BodySide side, double cell, i
   for (final (i, cam) in all.indexed) {
     c.save();
     c.translate(gap + (i % cols) * (cell + gap), gap + (i ~/ cols) * (h + gap));
-    BodyPainter.of(cam, side: side, ratio: ratio).paint(c, ui.Size(cell, h));
+    BodyPainter(BodySketch.of(cam, side), ratio: ratio).paint(c, ui.Size(cell, h));
     c.restore();
   }
   final image = await rec.endRecording().toImage(w.round(), whole.round());
@@ -48,17 +56,19 @@ void main() {
     await _fonts();
     final all = readCameras(File('assets/cameras.jsonl').readAsStringSync());
     final some = _only.isEmpty ? all : [for (final id in _only) all.firstWhere((c) => c.id == id)];
-    final light = Platform.environment['YFCM_LIGHT'] != null;
     final big = double.parse(Platform.environment['YFCM_BIG'] ?? '0');
+    final cols = int.parse(Platform.environment['YFCM_COLS'] ?? '2');
     for (final side in BodySide.values) {
-      final want = Platform.environment['YFCM_SIDE'];
-      if (want != null && want != side.name) continue;
+      final want = Platform.environment['YFCM_SIDE'], name = side.name;
+      if (want != null && want != name) continue;
       if (big > 0) {
-        final cols = int.parse(Platform.environment['YFCM_COLS'] ?? '2');
-        await _sheet('${side.name}-big', some, side, big, cols, light: light);
-      } else {
-        await _sheet('${side.name}s', some, side, side == BodySide.front ? 96 : 72, 11, ratio: 2, light: light);
+        await _sheet('$name-big', some, side, big, cols, light: Platform.environment['YFCM_LIGHT'] != null);
+        continue;
       }
+      final cell = side == BodySide.front ? 96.0 : 72.0;
+      await _sheet('${name}s', some, side, cell, 11, ratio: 2);
+      await _sheet('${name}s-light', some, side, cell, 11, ratio: 2, light: true);
+      if (side == BodySide.front) await _sheet('button', some, side, 32, 11, ratio: 3);
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

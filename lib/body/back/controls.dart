@@ -19,7 +19,14 @@ const useIcons = <BodyUse, IconData>{
 /// Everything a thumb can press, turn, push or pull. What moves is drawn again for each state, the hollow around it
 /// belongs to the still part.
 extension Working on Kit {
-  void shutter(Offset at, double r, {Color ring = BodyColours.chrome, Color cap = BodyColours.chrome, bool cupped = true, String? word}) {
+  void shutter(
+    Offset at,
+    double r, {
+    Color ring = BodyColours.chrome,
+    Color cap = BodyColours.chrome,
+    bool cupped = true,
+    String? word,
+  }) {
     flat(disc(at + const Offset(0.3, 0.45), r + 0.5), _w.at(0.28));
     hole(disc(at, r + 0.3), color: down(ring, 0.8), deep: 0.8, light: 0);
     hoop(at, r, Ring.metal, ring);
@@ -45,13 +52,33 @@ extension Working on Kit {
     hole(box(r.left - 0.7, r.top - 0.7, r.width + 1.4, r.height + 1.4, round + 0.7), color: down(cap, 0.8), deep: 0.8);
     works(BodyUse.shutter, BodyKind.button, r, (v) {
       final q = r.shift(Offset(0, 0.4 * v)).deflate(0.25 * v);
-      plate(box(q.left, q.top, q.width, q.height, round), of: of, color: mix(cap, _k, 0.16 * v), high: 1.4 * (1 - v) + 0.1, bevel: 1.2);
+      plate(
+        box(q.left, q.top, q.width, q.height, round),
+        of: of,
+        color: mix(cap, _k, 0.16 * v),
+        high: 1.4 * (1 - v) + 0.1,
+        bevel: 1.2,
+      );
       if (sign != null) icon(sign, q.center, r.height * 0.5, inkOn(cap));
     });
   }
 
   /// A key with the sign of what it does.
-  void key(BodyUse use, Offset at, {double w = 10, double h = 7, double round = 3, Color? color, Stuff of = Stuff.gloss, Color? ink, double size = 4.8, Path? shape, IconData? sign, double high = 1.1}) {
+  void key(
+    BodyUse wish,
+    Offset at, {
+    double w = 10,
+    double h = 7,
+    double round = 3,
+    Color? color,
+    Stuff of = Stuff.gloss,
+    Color? ink,
+    double size = 4.8,
+    Path? shape,
+    IconData? sign,
+    double high = 1.1,
+  }) {
+    final use = fitting(wish);
     final c = color ?? b;
     final p = shape ?? box(at.dx - w / 2, at.dy - h / 2, w, h, round);
     line(p, 0.7, _k.at(0.5));
@@ -60,15 +87,29 @@ extension Working on Kit {
       final q = p.shift(Offset(0, 0.35 * v));
       cast(q, high: high * (1 - v) + 0.1, dark: 0.55);
       fill(q, of, mix(c, _k, 0.15 * v), bevel: 0.7, shine: false);
-      icon(sign ?? useIcons[use]!, at + Offset(0, 0.35 * v), size, ink ?? inkOn(c));
+      icon((use == wish ? sign : null) ?? useIcons[use]!, at + Offset(0, 0.35 * v), size, ink ?? inkOn(c));
     });
   }
 
   /// A dial that faces us. It is lit from the same side however far it is turned.
-  void dial(BodyUse use, Offset at, double r, {Color? color, Color? face, List<String> marks = const ['-2', '-1', '0', '1', '2'], Ring edge = Ring.knurl, IconData? sign, double swing = 0.62, Color? point}) {
+  void dial(
+    BodyUse use,
+    Offset at,
+    double r, {
+    Color? color,
+    Color? face,
+    List<String> marks = const ['-2', '-1', '0', '1', '2'],
+    Ring edge = Ring.knurl,
+    IconData? sign,
+    double swing = 0.62,
+    Color? point,
+  }) {
     final c = color ?? b, f = face ?? down(c, 0.75);
     cast(disc(at, r), high: 1.7, dark: 0.6);
-    flat(poly([at.dx - 1.1, at.dy - r - 2.4, at.dx + 1.1, at.dy - r - 2.4, at.dx, at.dy - r - 0.7]), point ?? inkOn(a).at(0.9));
+    flat(
+      poly([at.dx - 1.1, at.dy - r - 2.4, at.dx + 1.1, at.dy - r - 2.4, at.dx, at.dy - r - 0.7]),
+      point ?? inkOn(a).at(0.9),
+    );
     works(use, BodyKind.dial, Rect.fromCircle(center: at, radius: r), round: true, (v) {
       final angle = v * swing * (marks.length - 1) / 2;
       spin = angle;
@@ -78,7 +119,14 @@ extension Working on Kit {
       hoop(at, r * 0.79, Ring.words, f);
       for (final (i, m) in marks.indexed) {
         final x = angle - pi / 2 + (i - (marks.length - 1) / 2) * -swing;
-        word(m, turn(at, r * 0.59, x), r * 0.27, i == marks.length ~/ 2 ? BodyColours.lampOrange : inkOn(f), weight: 680, angle: x + pi / 2);
+        word(
+          m,
+          turn(at, r * 0.59, x),
+          r * 0.27,
+          i == marks.length ~/ 2 ? BodyColours.lampOrange : inkOn(f),
+          weight: 680,
+          angle: x + pi / 2,
+        );
       }
       hoop(at, r * 0.38, Ring.metal, c);
       hoop(at, r * 0.32, Ring.cup, c);
@@ -95,7 +143,13 @@ extension Working on Kit {
     }
     works(use, BodyKind.dial, r, (v) {
       final p = box(r.left, r.top, r.width, r.height, 1);
-      sweep(p, [down(color, 0.7), up(color, 0.2), up(color, 0.5), color, down(color, 0.75)], stops: [0, 0.2, 0.36, 0.6, 1], from: upright ? Alignment.topCenter : Alignment.centerLeft, to: upright ? Alignment.bottomCenter : Alignment.centerRight);
+      sweep(
+        p,
+        [down(color, 0.7), up(color, 0.2), up(color, 0.5), color, down(color, 0.75)],
+        stops: [0, 0.2, 0.36, 0.6, 1],
+        from: upright ? Alignment.topCenter : Alignment.centerLeft,
+        to: upright ? Alignment.bottomCenter : Alignment.centerRight,
+      );
       inside(p, () {
         final long = upright ? r.height : r.width, mid = upright ? r.center.dy : r.center.dx;
         const n = 11;
@@ -104,7 +158,9 @@ extension Working on Kit {
           if (t.abs() > 1) continue;
           final o = mid + sin(t * pi / 2) * long / 2;
           for (final (d, w, colour) in [(0.0, 0.55, _k.at(0.6)), (0.5, 0.3, _w.at(0.4))]) {
-            upright ? stroke(Offset(r.left, o + d), Offset(r.right, o + d), w, colour) : stroke(Offset(o + d, r.top), Offset(o + d, r.bottom), w, colour);
+            upright
+                ? stroke(Offset(r.left, o + d), Offset(r.right, o + d), w, colour)
+                : stroke(Offset(o + d, r.top), Offset(o + d, r.bottom), w, colour);
           }
         }
       });
@@ -126,10 +182,23 @@ extension Working on Kit {
   }
 
   /// A switch in a slit. The sign stands beside it, a dot shows when it is on.
-  void toggle(BodyUse use, Rect r, {Color? color, int places = 3, bool upright = false, Color on = BodyColours.lampOrange, bool sign = true, Color? ink}) {
+  void toggle(
+    BodyUse use,
+    Rect r, {
+    Color? color,
+    int places = 3,
+    bool upright = false,
+    Color on = BodyColours.lampOrange,
+    bool sign = true,
+    Color? ink,
+  }) {
+    if (fitting(use) != use) {
+      return key(use, r.center, w: max(11, r.width * 0.8), h: r.height + 1.4, color: color, of: Stuff.satin);
+    }
     final c = color ?? b, i = ink ?? inkOn(a).at(0.85);
     hole(box(r.left, r.top, r.width, r.height, 9), color: BodyColours.black, deep: 0.9);
-    if (sign) icon(useIcons[use]!, upright ? Offset(r.center.dx, r.top - 3.8) : Offset(r.center.dx, r.top - 3.8), 4.4, i);
+    if (sign)
+      icon(useIcons[use]!, upright ? Offset(r.center.dx, r.top - 3.8) : Offset(r.center.dx, r.top - 3.8), 4.4, i);
     works(use, BodyKind.toggle, sign ? Rect.fromLTRB(r.left, r.top - 6, r.right, r.bottom) : r, places: places, (v) {
       final s = min(r.width, r.height) + 1;
       final at = upright
@@ -142,7 +211,16 @@ extension Working on Kit {
   }
 
   /// A lever around a pivot. It is pulled and springs back.
-  void lever(BodyUse use, Offset at, double long, double angle, {Color? color, double w = 4.6, Color? tip, double pull = 0.7}) {
+  void lever(
+    BodyUse use,
+    Offset at,
+    double long,
+    double angle, {
+    Color? color,
+    double w = 4.6,
+    Color? tip,
+    double pull = 0.7,
+  }) {
     final c = color ?? b;
     cast(disc(at, w * 0.95), high: 1.2);
     final end = turn(at, long, angle);
@@ -157,7 +235,14 @@ extension Working on Kit {
           ..lineTo(0, w * 0.42)
           ..close();
         plate(p, of: Stuff.steel, color: c, high: 1.3, bevel: 0.6);
-        if (tip != null) plate(box(long * 0.72, -w * 0.5, long * 0.36, w, w * 0.45), of: Stuff.satin, color: tip, high: 0.4, bevel: 0.6);
+        if (tip != null)
+          plate(
+            box(long * 0.72, -w * 0.5, long * 0.36, w, w * 0.45),
+            of: Stuff.satin,
+            color: tip,
+            high: 0.4,
+            bevel: 0.6,
+          );
       });
       hoop(at, w * 0.95, Ring.knurl, c);
       hoop(at, w * 0.72, Ring.metal, c);
@@ -172,8 +257,15 @@ extension Working on Kit {
     works(use, BodyKind.rocker, r, (v) {
       final p = box(r.left, r.top, r.width, r.height, 9);
       plate(p, of: of, color: c, high: 0.6, bevel: 0.9, shine: false);
-      final from = upright ? Alignment.topCenter : Alignment.centerLeft, to = upright ? Alignment.bottomCenter : Alignment.centerRight;
-      if (v != 0) sweep(p, v > 0 ? [_k.at(0.4 * v), _k.at(0), _w.at(0.25 * v)] : [_w.at(-0.25 * v), _k.at(0), _k.at(-0.4 * v)], from: from, to: to);
+      final from = upright ? Alignment.topCenter : Alignment.centerLeft,
+          to = upright ? Alignment.bottomCenter : Alignment.centerRight;
+      if (v != 0)
+        sweep(
+          p,
+          v > 0 ? [_k.at(0.4 * v), _k.at(0), _w.at(0.25 * v)] : [_w.at(-0.25 * v), _k.at(0), _k.at(-0.4 * v)],
+          from: from,
+          to: to,
+        );
       final d = upright ? Offset(0, r.height * 0.3) : Offset(-r.width * 0.3, 0);
       icon(PhBold.plus, r.center - d, 3.8, inkOn(c));
       icon(PhBold.minus, r.center + d, 3.8, inkOn(c));
@@ -193,7 +285,7 @@ extension Working on Kit {
     flat(disc(at + const Offset(0.3, 0.5), r + 0.4), _w.at(0.25));
     flat(disc(at, r + 0.5), _k.at(0.75));
     final inner = r * 0.47;
-    for (final (i, use) in uses.indexed) {
+    for (final (i, use) in uses.map(fitting).indexed) {
       final m = -pi / 2 + i * pi / 2, g = 0.035;
       final p = Path()
         ..arcTo(Rect.fromCircle(center: at, radius: r), m - pi / 4 + g, pi / 2 - g * 2, true)
@@ -219,10 +311,23 @@ extension Working on Kit {
   // ---- what is around the picture
 
   /// A screen under one sheet of dark glass.
-  void screen(Rect r, {double rim = 3, double round = 1.2, Color color = BodyColours.black, double low = 0, Color? band}) {
+  void screen(
+    Rect r, {
+    double rim = 3,
+    double round = 1.2,
+    Color color = BodyColours.black,
+    double low = 0,
+    Color? band,
+  }) {
     final p = box(r.left - rim, r.top - rim, r.width + rim * 2, r.height + rim * 2 + low, round + rim);
     if (band != null) {
-      final q = box(r.left - rim - 1.1, r.top - rim - 1.1, r.width + rim * 2 + 2.2, r.height + rim * 2 + low + 2.2, round + rim + 1);
+      final q = box(
+        r.left - rim - 1.1,
+        r.top - rim - 1.1,
+        r.width + rim * 2 + 2.2,
+        r.height + rim * 2 + low + 2.2,
+        round + rim + 1,
+      );
       plate(q, of: Stuff.steel, color: band, high: 0.5, bevel: 0.5);
     }
     plate(p, of: Stuff.gloss, color: color, high: band == null ? 0.5 : 0.1, bevel: 0.6, shine: false);
@@ -231,9 +336,28 @@ extension Working on Kit {
   }
 
   /// The end of a finder, with a soft frame for the eye.
-  void eyepiece(Rect r, {double rim = 4, double round = 2.4, Color rubber = BodyColours.rubber, Color? metal, bool lit = true}) {
+  void eyepiece(
+    Rect r, {
+    double rim = 4,
+    double round = 2.4,
+    Color rubber = BodyColours.rubber,
+    Color? metal,
+    bool lit = true,
+  }) {
     if (metal != null) {
-      plate(box(r.left - rim - 1.6, r.top - rim - 1.6, r.width + rim * 2 + 3.2, r.height + rim * 2 + 3.2, round + rim + 1.4), of: Stuff.satin, color: metal, high: 0.9, bevel: 0.8);
+      plate(
+        box(
+          r.left - rim - 1.6,
+          r.top - rim - 1.6,
+          r.width + rim * 2 + 3.2,
+          r.height + rim * 2 + 3.2,
+          round + rim + 1.4,
+        ),
+        of: Stuff.satin,
+        color: metal,
+        high: 0.9,
+        bevel: 0.8,
+      );
     }
     final outer = box(r.left - rim, r.top - rim, r.width + rim * 2, r.height + rim * 2, round + rim);
     plate(outer, of: Stuff.rubber, color: rubber, high: metal == null ? 1.6 : 0.6, bevel: 1.8);
@@ -250,12 +374,33 @@ extension Working on Kit {
     final o = r.inflate(rim), p = box(o.left, o.top, o.width, o.height, round + rim * 0.6);
     line(p.shift(const Offset(0.2, 0.3)), 0.6, _w.at(0.35));
     inside(p, () {
-      sweep(poly([o.left, o.top, o.right, o.top, r.right, r.top, r.left, r.top]), [down(c, 0.8), down(c, 0.55)], from: Alignment.topCenter, to: Alignment.bottomCenter);
-      sweep(poly([o.left, o.top, r.left, r.top, r.left, r.bottom, o.left, o.bottom]), [down(c, 0.72), down(c, 0.45)], from: Alignment.centerLeft, to: Alignment.centerRight);
-      sweep(poly([o.right, o.top, r.right, r.top, r.right, r.bottom, o.right, o.bottom]), [up(c, 0.08), down(c, 0.2)], from: Alignment.centerRight, to: Alignment.centerLeft);
-      sweep(poly([o.left, o.bottom, o.right, o.bottom, r.right, r.bottom, r.left, r.bottom]), [up(c, 0.3), c], from: Alignment.bottomCenter, to: Alignment.topCenter);
+      sweep(
+        poly([o.left, o.top, o.right, o.top, r.right, r.top, r.left, r.top]),
+        [down(c, 0.8), down(c, 0.55)],
+        from: Alignment.topCenter,
+        to: Alignment.bottomCenter,
+      );
+      sweep(
+        poly([o.left, o.top, r.left, r.top, r.left, r.bottom, o.left, o.bottom]),
+        [down(c, 0.72), down(c, 0.45)],
+        from: Alignment.centerLeft,
+        to: Alignment.centerRight,
+      );
+      sweep(
+        poly([o.right, o.top, r.right, r.top, r.right, r.bottom, o.right, o.bottom]),
+        [up(c, 0.08), down(c, 0.2)],
+        from: Alignment.centerRight,
+        to: Alignment.centerLeft,
+      );
+      sweep(
+        poly([o.left, o.bottom, o.right, o.bottom, r.right, r.bottom, r.left, r.bottom]),
+        [up(c, 0.3), c],
+        from: Alignment.bottomCenter,
+        to: Alignment.topCenter,
+      );
     });
     line(p, 0.4, _k.at(0.6));
+    flat(Path()..addRect(r.inflate(0.2)), _k);
     line(box(r.left - 0.3, r.top - 0.3, r.width + 0.6, r.height + 0.6, round), 0.7, _k);
     place(r, round: round, lit: lit);
   }
@@ -263,7 +408,12 @@ extension Working on Kit {
   /// Four little angles that show the frame in a finder, drawn outside of the picture on its rim.
   void ticks(Rect r, Color color, {double long = 4, double off = 1.6}) {
     final o = r.inflate(off);
-    for (final (x, y, dx, dy) in [(o.left, o.top, 1.0, 1.0), (o.right, o.top, -1.0, 1.0), (o.left, o.bottom, 1.0, -1.0), (o.right, o.bottom, -1.0, -1.0)]) {
+    for (final (x, y, dx, dy) in [
+      (o.left, o.top, 1.0, 1.0),
+      (o.right, o.top, -1.0, 1.0),
+      (o.left, o.bottom, 1.0, -1.0),
+      (o.right, o.bottom, -1.0, -1.0),
+    ]) {
       line(
         Path()
           ..moveTo(x + dx * long, y)
@@ -279,7 +429,14 @@ extension Working on Kit {
 extension Small on Kit {
   /// The little window of an optical finder over a screen. Only a window, the picture is on the screen.
   void eyeHole(Rect r, Color frame, {bool soft = false}) {
-    if (soft) plate(box(r.left - 3, r.top - 2.4, r.width + 6, r.height + 4.8, 5), of: Stuff.rubber, color: up(BodyColours.rubber, 0.03), high: 1.2, bevel: 1.4);
+    if (soft)
+      plate(
+        box(r.left - 3, r.top - 2.4, r.width + 6, r.height + 4.8, 5),
+        of: Stuff.rubber,
+        color: up(BodyColours.rubber, 0.03),
+        high: 1.2,
+        bevel: 1.4,
+      );
     window(r, frame: frame, rim: 1.4, round: 2);
   }
 }

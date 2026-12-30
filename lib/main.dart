@@ -4,9 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'body/picture.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
 import 'core/settings.dart';
+import 'core/slots.dart' show bodyPictureProvider;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +27,11 @@ Future<void> main() async {
   final settings = await Settings.read(places);
   runApp(
     ProviderScope(
-      overrides: [placesProvider.overrideWithValue(places), settingsProvider.overrideWith(() => Settings(settings))],
+      overrides: [
+        placesProvider.overrideWithValue(places),
+        settingsProvider.overrideWith(() => Settings(settings)),
+        bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
+      ],
       child: const YfcmApp(),
     ),
   );

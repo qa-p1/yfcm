@@ -22,7 +22,18 @@ void ruby(Kit k) {
   k.fill(face, k.stuff, k.a, bevel: 1.6);
   final s = k.fitted(13.6);
   // Ribs run over the whole lower half, so that it does not slip at a party.
-  k.inside(face, () => k.ribs(Rect.fromLTWH(3, s.bottom + 5, 94, 172 - s.bottom - 5), 13, k.a, upright: false, of: Stuff.gloss, gap: 0.22, round: 1.4));
+  k.inside(
+    face,
+    () => k.ribs(
+      Rect.fromLTWH(3, s.bottom + 5, 94, 172 - s.bottom - 5),
+      13,
+      k.a,
+      upright: false,
+      of: Stuff.gloss,
+      gap: 0.22,
+      round: 1.4,
+    ),
+  );
   k.screen(s, band: _chrome);
   k.toggle(_first(k), const Rect.fromLTWH(8.4, 143, 15, 6.4), color: _chrome);
   k.key(BodyUse.roll, const Offset(16, 163), color: _chrome, w: 12);
@@ -52,7 +63,14 @@ void peach(Kit k) {
   // A dark dish, as around the lens in front.
   const at = Offset(50, 147);
   k.lens(at, 22.6, [(1, Ring.cup, k.a), (0.95, Ring.metal, BodyColours.copper)], glass: 0.01, high: 0.6);
-  k.pad(at, 20.6, [_first(k), BodyUse.turn, BodyUse.controls, BodyUse.roll], color: k.b, cap: up(BodyColours.copper, 0.3), ring: BodyColours.copper);
+  k.pad(
+    at,
+    20.6,
+    [_first(k), BodyUse.turn, BodyUse.controls, BodyUse.roll],
+    color: k.b,
+    cap: up(BodyColours.copper, 0.3),
+    ring: BodyColours.copper,
+  );
   k.dial(BodyUse.light, const Offset(16.4, 141), 8.4, color: _chrome);
   k.rocker(BodyUse.lens, const Rect.fromLTWH(78, 130, 10, 24), color: _chrome);
 }
@@ -92,7 +110,12 @@ void orchid(Kit k) {
   k.plate(box(2.6, 4, 94.8, 125, 12), high: 3, bevel: 1.8, dark: 0.7);
   k.screen(k.fitted(11.4, w: 82, h: 110), round: 1.6, rim: 2.4);
   final keys = up(k.b, 0.45);
-  for (final (use, x, y) in [(_first(k), 19.0, 140.0), (BodyUse.roll, 19.0, 160.0), (BodyUse.turn, 81.0, 140.0), (BodyUse.controls, 81.0, 160.0)]) {
+  for (final (use, x, y) in [
+    (_first(k), 19.0, 140.0),
+    (BodyUse.roll, 19.0, 160.0),
+    (BodyUse.turn, 81.0, 140.0),
+    (BodyUse.controls, 81.0, 160.0),
+  ]) {
     k.key(use, Offset(x, y), w: 17, h: 11, round: 5.4, color: keys, of: Stuff.pearl, size: 5.6);
   }
   k.shutter(const Offset(50, 148.6), 14, ring: up(k.b, 0.3), cap: up(k.b, 0.55), cupped: false);
@@ -106,7 +129,17 @@ void lilac(Kit k) {
   // The heart is the menu.
   k.shutter(const Offset(50, 147), 14, ring: k.b, cap: up(k.a, 0.35), cupped: false);
   const h = Offset(80, 142);
-  k.key(BodyUse.controls, h, w: 17, h: 15, shape: k.heart(h, 9), of: Stuff.pearl, color: BodyColours.rose, size: 5, high: 1.6);
+  k.key(
+    BodyUse.controls,
+    h,
+    w: 17,
+    h: 15,
+    shape: k.heart(h, 9),
+    of: Stuff.pearl,
+    color: BodyColours.rose,
+    size: 5,
+    high: 1.6,
+  );
   k.key(BodyUse.roll, const Offset(19.4, 137), w: 13, h: 8, round: 4, of: Stuff.pearl);
   k.key(BodyUse.turn, const Offset(24, 155), w: 13, h: 8, round: 4, of: Stuff.pearl);
   k.key(_first(k), const Offset(72, 162), w: 12, h: 8, round: 4, of: Stuff.pearl);
@@ -121,7 +154,12 @@ void skyline(Kit k) {
   k.seamLine(2.6, 129, 97.4, 129);
   k.place(k.fitted(11.2), round: 0.6);
   k.bar(const Rect.fromLTWH(36, 142.4, 28, 19), cap: _chrome, of: Stuff.brushed, round: 2.6);
-  for (final (use, x, y) in [(_first(k), 12.0, 141.0), (BodyUse.roll, 26.4, 141.0), (BodyUse.turn, 73.6, 141.0), (BodyUse.controls, 88.0, 141.0)]) {
+  for (final (use, x, y) in [
+    (_first(k), 12.0, 141.0),
+    (BodyUse.roll, 26.4, 141.0),
+    (BodyUse.turn, 73.6, 141.0),
+    (BodyUse.controls, 88.0, 141.0),
+  ]) {
     k.key(use, Offset(x, y), w: 10, h: 7, round: 1.4);
   }
   k.thumbWheel(BodyUse.light, const Rect.fromLTWH(13, 160, 17, 4), k.b);
@@ -168,9 +206,17 @@ void mint(Kit k) {
   k.block(box(2.6, 34, 94.8, 141, 9), deep: 0.1, bevel: 1.8);
   k.turned(const Offset(50, 17), -0.02, () => k.block(box(-45, -13, 90, 25, 11), deep: 2, bevel: 2.4));
   k.barrel(const Rect.fromLTWH(8, 28.6, 84, 6), k.b, kind: Ring.ribs, cuts: 3);
-  k.lens(const Offset(25, 17), 9, [(1, Ring.metal, _chrome), (0.86, Ring.cup, _black)], glass: 0.6, one: BodyColours.green, two: BodyColours.rose, high: 0.8);
+  k.lens(
+    const Offset(25, 17),
+    9,
+    [(1, Ring.metal, _chrome), (0.86, Ring.cup, _black)],
+    glass: 0.6,
+    one: BodyColours.green,
+    two: BodyColours.rose,
+    high: 0.8,
+  );
   k.toggle(_first(k), const Rect.fromLTWH(71, 15.4, 15, 6.4));
-  k.word('turns 210', const Offset(52, 17), 3.4, down(k.a, 0.65), cutIn: 0.6);
+  k.word('turns 210', const Offset(52, 17), 3.4, k.inkOn(k.a), cutIn: 0.6);
   k.screen(k.fitted(41, w: 72, h: 92, x: 44), color: k.b, rim: 2.6);
   k.rocker(BodyUse.lens, const Rect.fromLTWH(85.4, 46, 8, 28));
   k.dial(BodyUse.light, const Offset(89, 92), 7);
@@ -187,7 +233,12 @@ void tide(Kit k) {
   k.screen(k.fitted(17.6, w: 76, h: 102), round: 3, band: k.b);
   // Large keys for wet fingers.
   k.shutter(const Offset(50, 148.4), 14, ring: k.b, cap: k.b, cupped: false);
-  for (final (use, x, y) in [(_first(k), 22.0, 139.0), (BodyUse.roll, 22.0, 159.6), (BodyUse.turn, 78.0, 139.0), (BodyUse.controls, 78.0, 159.6)]) {
+  for (final (use, x, y) in [
+    (_first(k), 22.0, 139.0),
+    (BodyUse.roll, 22.0, 159.6),
+    (BodyUse.turn, 78.0, 139.0),
+    (BodyUse.controls, 78.0, 159.6),
+  ]) {
     k.key(use, Offset(x, y), w: 17, h: 13, round: 5, of: Stuff.rubber, size: 6.4);
   }
   k.thumbWheel(BodyUse.light, const Rect.fromLTWH(41, 168.4, 18, 3.6), k.b, sign: false);
@@ -229,7 +280,14 @@ void honey(Kit k) {
   k.inside(p, () => k.cast(shell, high: 1.6, dark: 0.35));
   k.fill(shell, k.stuff, k.a, bevel: 2.4);
   k.screen(k.fitted(18, w: 77, h: 102), round: 6, band: k.b);
-  k.pad(const Offset(50, 150), 20, [_first(k), BodyUse.turn, BodyUse.controls, BodyUse.roll], color: mix(k.b, k.a, 0.2), cap: k.a, ring: k.b);
+  k.pad(
+    const Offset(50, 150),
+    20,
+    [_first(k), BodyUse.turn, BodyUse.controls, BodyUse.roll],
+    color: mix(k.b, k.a, 0.2),
+    cap: k.a,
+    ring: k.b,
+  );
   k.dial(BodyUse.light, const Offset(19.4, 155), 7.6, color: up(k.a, 0.1));
   k.rocker(BodyUse.lens, const Rect.fromLTWH(75, 144, 9, 22), color: up(k.a, 0.1), of: Stuff.gloss);
 }
@@ -265,8 +323,22 @@ void sherbet(Kit k) {
   k.screen(k.fitted(13.6, w: 80, h: 106), round: 3, rim: 2.4, band: up(k.a, 0.5));
   // Keys like sweets, one in each colour of the box.
   k.shutter(const Offset(50, 150.4), 11.6, ring: up(k.b, 0.4), cap: k.a, cupped: false);
-  for (final (i, (use, x, y)) in [(_first(k), 15.0, 139.0), (BodyUse.roll, 22.0, 160.0), (BodyUse.turn, 78.0, 160.0), (BodyUse.controls, 85.0, 141.0)].indexed) {
-    k.key(use, Offset(x, y), w: 11.6, h: 11.6, round: 5.8, of: Stuff.gloss, color: [BodyColours.lampYellow, k.a, BodyColours.rose, BodyColours.cyan][i].soften(), size: 5.6);
+  for (final (i, (use, x, y)) in [
+    (_first(k), 15.0, 139.0),
+    (BodyUse.roll, 22.0, 160.0),
+    (BodyUse.turn, 78.0, 160.0),
+    (BodyUse.controls, 85.0, 141.0),
+  ].indexed) {
+    k.key(
+      use,
+      Offset(x, y),
+      w: 11.6,
+      h: 11.6,
+      round: 5.8,
+      of: Stuff.gloss,
+      color: [BodyColours.lampYellow, k.a, BodyColours.rose, BodyColours.cyan][i].soften(),
+      size: 5.6,
+    );
   }
   k.thumbWheel(BodyUse.light, const Rect.fromLTWH(41, 168, 18, 3.4), k.a, sign: false);
 }
@@ -277,7 +349,10 @@ void sparkle(Kit k) {
     for (var i = 0; i < 420; i++) {
       final at = Offset(k.wild(3, 97), k.wild(6, 175)), r = k.wild(0.25, 0.8);
       if (!k.sees(r, 1)) continue;
-      k.flat(k.star(at, r, n: 3, waist: 0.6, angle: k.wild(0, 3)), mix(BodyColours.pearls[i % 5], i.isEven ? BodyColours.light : k.b, k.wild(0, 0.7)).at(k.wild(0.4, 0.95)));
+      k.flat(
+        k.star(at, r, n: 3, waist: 0.6, angle: k.wild(0, 3)),
+        mix(BodyColours.pearls[i % 5], i.isEven ? BodyColours.light : k.b, k.wild(0, 0.7)).at(k.wild(0.4, 0.95)),
+      );
     }
   });
   k.screen(k.fitted(15.6, w: 79, h: 105), round: 3.4, band: k.b);
@@ -287,7 +362,12 @@ void sparkle(Kit k) {
   }
   // The shutter is a star with five points.
   k.shutter(const Offset(50, 148.6), 14.2, ring: k.b, cap: up(k.b, 0.4), cupped: false);
-  for (final (use, x, y) in [(_first(k), 17.0, 144.0), (BodyUse.roll, 24.0, 162.0), (BodyUse.turn, 76.0, 162.0), (BodyUse.controls, 83.0, 144.0)]) {
+  for (final (use, x, y) in [
+    (_first(k), 17.0, 144.0),
+    (BodyUse.roll, 24.0, 162.0),
+    (BodyUse.turn, 76.0, 162.0),
+    (BodyUse.controls, 83.0, 144.0),
+  ]) {
     final at = Offset(x, y);
     k.key(use, at, w: 13, h: 13, shape: k.star(at, 8.6, n: 5, waist: 0.62), of: Stuff.pearl, size: 5);
   }

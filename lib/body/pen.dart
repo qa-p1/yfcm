@@ -9,7 +9,19 @@ import 'colours.dart';
 
 /// What a part is made of.
 enum Stuff {
-  gloss, brushed, steel, satin, pearl, plastic, rubber, metal, matte, card, clear, leather, wood; //
+  gloss,
+  brushed,
+  steel,
+  satin,
+  pearl,
+  plastic,
+  rubber,
+  metal,
+  matte,
+  card,
+  clear,
+  leather,
+  wood; //
 
   static Stuff of(String name) => values.asNameMap()[name] ?? plastic;
 }
@@ -22,9 +34,14 @@ Path box(double l, double t, double w, double h, [double r = 0]) => r <= 0
 Path box2(double l, double t, double w, double h, double top, double bottom) => Path()
   ..addRSuperellipse(
     RSuperellipse.fromLTRBAndCorners(
-      l, t, l + w, t + h, //
-      topLeft: Radius.circular(top), topRight: Radius.circular(top),
-      bottomLeft: Radius.circular(bottom), bottomRight: Radius.circular(bottom),
+      l,
+      t,
+      l + w,
+      t + h, //
+      topLeft: Radius.circular(top),
+      topRight: Radius.circular(top),
+      bottomLeft: Radius.circular(bottom),
+      bottomRight: Radius.circular(bottom),
     ),
   );
 
@@ -38,7 +55,8 @@ Path soft(List<double> xy, double r) {
   final p = [for (var i = 0; i < xy.length; i += 2) Offset(xy[i], xy[i + 1])], path = Path();
   for (var i = 0; i < p.length; i++) {
     final at = p[i], from = p[(i - 1 + p.length) % p.length] - at, to = p[(i + 1) % p.length] - at;
-    final a = at + from / from.distance * min(r, from.distance / 2), b = at + to / to.distance * min(r, to.distance / 2);
+    final a = at + from / from.distance * min(r, from.distance / 2),
+        b = at + to / to.distance * min(r, to.distance / 2);
     i == 0 ? path.moveTo(a.dx, a.dy) : path.lineTo(a.dx, a.dy);
     path.quadraticBezierTo(at.dx, at.dy, b.dx, b.dy);
   }
@@ -77,8 +95,18 @@ class Pen {
     ..color = color
     ..isAntiAlias = true;
 
-  static ui.Gradient _line(Rect r, List<Color> colours, [List<double>? stops, Alignment a = Alignment.topLeft, Alignment b = Alignment.bottomRight]) =>
-      ui.Gradient.linear(a.withinRect(r), b.withinRect(r), colours, stops ?? [for (var i = 0; i < colours.length; i++) i / (colours.length - 1)]);
+  static ui.Gradient _line(
+    Rect r,
+    List<Color> colours, [
+    List<double>? stops,
+    Alignment a = Alignment.topLeft,
+    Alignment b = Alignment.bottomRight,
+  ]) => ui.Gradient.linear(
+    a.withinRect(r),
+    b.withinRect(r),
+    colours,
+    stops ?? [for (var i = 0; i < colours.length; i++) i / (colours.length - 1)],
+  );
 
   static const _w = BodyColours.light;
   static const _k = BodyColours.deep;
@@ -107,20 +135,32 @@ class Pen {
   );
 
   /// Colours from one side to the other.
-  void sweep(Path p, List<Color> colours, {List<double>? stops, Alignment from = Alignment.topLeft, Alignment to = Alignment.bottomRight, Rect? over, double blur = 0}) =>
-      c.drawPath(
-        p,
-        Paint()
-          ..shader = _line(over ?? p.getBounds(), colours, stops, from, to)
-          ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null,
-      );
+  void sweep(
+    Path p,
+    List<Color> colours, {
+    List<double>? stops,
+    Alignment from = Alignment.topLeft,
+    Alignment to = Alignment.bottomRight,
+    Rect? over,
+    double blur = 0,
+  }) => c.drawPath(
+    p,
+    Paint()
+      ..shader = _line(over ?? p.getBounds(), colours, stops, from, to)
+      ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null,
+  );
 
   void glow(Offset at, double r, Color color, {double strength = 1}) => c.drawCircle(
     at,
     r,
     Paint()
       ..blendMode = BlendMode.plus
-      ..shader = ui.Gradient.radial(at, r, [color.at(0.75 * strength), color.at(0.22 * strength), color.at(0)], [0, 0.35, 1]),
+      ..shader = ui.Gradient.radial(
+        at,
+        r,
+        [color.at(0.75 * strength), color.at(0.22 * strength), color.at(0)],
+        [0, 0.35, 1],
+      ),
   );
 
   void inside(Path p, void Function() draw) {
@@ -169,7 +209,11 @@ class Pen {
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * 2
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.45)
-          ..shader = _line(r, [a, a.at(a.a * 0.35), a.at(0), b.at(0), b.at(b.a * 0.5), b], [0, 0.3, 0.5, 0.52, 0.78, 1]),
+          ..shader = _line(
+            r,
+            [a, a.at(a.a * 0.35), a.at(0), b.at(0), b.at(b.a * 0.5), b],
+            [0, 0.3, 0.5, 0.52, 0.78, 1],
+          ),
       );
       if (!sees(0.25, 0.7)) return;
       final n = sunk ? 0.5 : 1.0;
@@ -178,7 +222,11 @@ class Pen {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.55
-          ..shader = _line(r, [_w.at(light * 1.25 * n), _w.at(light * 0.4 * n), _w.at(0.02), _w.at(light * 0.28)], [0, 0.35, 0.62, 1]),
+          ..shader = _line(
+            r,
+            [_w.at(light * 1.25 * n), _w.at(light * 0.4 * n), _w.at(0.02), _w.at(light * 0.28)],
+            [0, 0.35, 0.62, 1],
+          ),
       );
     });
   }
@@ -197,7 +245,15 @@ class Pen {
     line(p, w, _k.at(dark), cap: StrokeCap.butt);
   }
 
-  void seamLine(double x0, double y0, double x1, double y1, {double w = 0.32, double dark = 0.6, double light = 0.28}) => seam(
+  void seamLine(
+    double x0,
+    double y0,
+    double x1,
+    double y1, {
+    double w = 0.32,
+    double dark = 0.6,
+    double light = 0.28,
+  }) => seam(
     Path()
       ..moveTo(x0, y0)
       ..lineTo(x1, y1),
@@ -209,65 +265,134 @@ class Pen {
   // ---- matter
 
   /// A part of [stuff] in [color], with its light, its grain and its edges.
-  void fill(Path p, Stuff stuff, Color color, {double bevel = 1.2, double grain = 1, bool shine = true, bool upright = false}) {
+  void fill(
+    Path p,
+    Stuff stuff,
+    Color color, {
+    double bevel = 1.2,
+    double grain = 1,
+    bool shine = true,
+    bool upright = false,
+  }) {
     final r = p.getBounds();
     inside(p, () {
       switch (stuff) {
         case Stuff.gloss:
-          sweep(p, [up(color, 0.24), up(color, 0.06), down(color, 0.14), down(color, 0.44), down(color, 0.26)],
-              stops: [0, 0.3, 0.62, 0.93, 1], from: Alignment.topLeft, to: const Alignment(0.25, 1));
+          sweep(
+            p,
+            [up(color, 0.24), up(color, 0.06), down(color, 0.14), down(color, 0.44), down(color, 0.26)],
+            stops: [0, 0.3, 0.62, 0.93, 1],
+            from: Alignment.topLeft,
+            to: const Alignment(0.25, 1),
+          );
           _side(p, r, 0.24);
           if (shine) _coat(r);
         case Stuff.pearl:
-          sweep(p, [up(color, 0.55), up(color, 0.18), color, down(color, 0.14), up(color, 0.1)],
-              stops: [0, 0.3, 0.55, 0.86, 1], from: Alignment.topLeft, to: const Alignment(0.3, 1));
+          sweep(
+            p,
+            [up(color, 0.55), up(color, 0.18), color, down(color, 0.14), up(color, 0.1)],
+            stops: [0, 0.3, 0.55, 0.86, 1],
+            from: Alignment.topLeft,
+            to: const Alignment(0.3, 1),
+          );
           c.drawPath(
             p,
             Paint()
               ..blendMode = BlendMode.softLight
-              ..shader = _line(r, [for (final x in [...BodyColours.pearls, ...BodyColours.pearls]) mix(x, color, 0.1).at(0.8)], null, const Alignment(-1, -0.4), const Alignment(1, 0.7)),
+              ..shader = _line(
+                r,
+                [
+                  for (final x in [...BodyColours.pearls, ...BodyColours.pearls]) mix(x, color, 0.1).at(0.8),
+                ],
+                null,
+                const Alignment(-1, -0.4),
+                const Alignment(1, 0.7),
+              ),
           );
           _band(p, 0.36, at: 0.2, wide: 0.16);
           _side(p, r, 0.13);
           _glitter(r, 0.5 * grain);
         case Stuff.satin:
-          sweep(p, [up(color, 0.3), up(color, 0.42), up(color, 0.06), color, down(color, 0.2), down(color, 0.3)],
-              stops: [0, 0.12, 0.42, 0.6, 0.9, 1], from: Alignment.topLeft, to: const Alignment(0.15, 1));
+          sweep(
+            p,
+            [up(color, 0.3), up(color, 0.42), up(color, 0.06), color, down(color, 0.2), down(color, 0.3)],
+            stops: [0, 0.12, 0.42, 0.6, 0.9, 1],
+            from: Alignment.topLeft,
+            to: const Alignment(0.15, 1),
+          );
           _side(p, r, 0.2);
           _dust(r, 0.05 * grain, 0.35);
         case Stuff.steel:
-          sweep(p, [up(color, 0.62), up(color, 0.2), color, down(color, 0.26), up(color, 0.3), up(color, 0.05), down(color, 0.3)],
-              stops: [0, 0.18, 0.44, 0.5, 0.53, 0.74, 1], from: const Alignment(-0.1, -1), to: const Alignment(0.1, 1));
+          sweep(
+            p,
+            [
+              up(color, 0.62),
+              up(color, 0.2),
+              color,
+              down(color, 0.26),
+              up(color, 0.3),
+              up(color, 0.05),
+              down(color, 0.3),
+            ],
+            stops: [0, 0.18, 0.44, 0.5, 0.53, 0.74, 1],
+            from: const Alignment(-0.1, -1),
+            to: const Alignment(0.1, 1),
+          );
           _side(p, r, 0.24);
           _hair(r, 0.05 * grain, 0.5, upright);
           _band(p, 0.5, at: 0.22, wide: 0.12);
         case Stuff.brushed:
-          sweep(p, [up(color, 0.34), up(color, 0.08), color, down(color, 0.16), down(color, 0.26)],
-              stops: [0, 0.28, 0.52, 0.84, 1], from: const Alignment(-0.4, -1), to: const Alignment(0.4, 1));
+          sweep(
+            p,
+            [up(color, 0.34), up(color, 0.08), color, down(color, 0.16), down(color, 0.26)],
+            stops: [0, 0.28, 0.52, 0.84, 1],
+            from: const Alignment(-0.4, -1),
+            to: const Alignment(0.4, 1),
+          );
           _side(p, r, 0.16);
           _hair(r, 0.17 * grain, 0.26, upright);
           _band(p, 0.42, at: 0.3, wide: 0.24);
           _band(p, 0.16, at: 0.74, wide: 0.12);
         case Stuff.metal:
-          sweep(p, [up(color, 0.34), up(color, 0.14), color, down(color, 0.28), down(color, 0.42)],
-              stops: [0, 0.16, 0.46, 0.88, 1], from: const Alignment(-0.3, -1), to: const Alignment(0.3, 1));
+          sweep(
+            p,
+            [up(color, 0.34), up(color, 0.14), color, down(color, 0.28), down(color, 0.42)],
+            stops: [0, 0.16, 0.46, 0.88, 1],
+            from: const Alignment(-0.3, -1),
+            to: const Alignment(0.3, 1),
+          );
           _side(p, r, 0.24);
           _band(p, 0.2, at: 0.2, wide: 0.2);
           _dust(r, 0.09 * grain, 0.42);
         case Stuff.plastic:
-          sweep(p, [up(color, 0.24), up(color, 0.08), color, down(color, 0.2), down(color, 0.32)],
-              stops: [0, 0.14, 0.45, 0.88, 1], from: const Alignment(-0.3, -1), to: const Alignment(0.3, 1));
+          sweep(
+            p,
+            [up(color, 0.24), up(color, 0.08), color, down(color, 0.2), down(color, 0.32)],
+            stops: [0, 0.14, 0.45, 0.88, 1],
+            from: const Alignment(-0.3, -1),
+            to: const Alignment(0.3, 1),
+          );
           _side(p, r, 0.17);
           _dust(r, 0.1 * grain, 0.5);
           _band(p, 0.14, at: 0.16, wide: 0.1);
         case Stuff.matte:
-          sweep(p, [up(color, 0.15), up(color, 0.07), color, down(color, 0.25)],
-              stops: [0, 0.3, 0.6, 1], from: const Alignment(-0.5, -1), to: const Alignment(0.5, 1));
+          sweep(
+            p,
+            [up(color, 0.15), up(color, 0.07), color, down(color, 0.25)],
+            stops: [0, 0.3, 0.6, 1],
+            from: const Alignment(-0.5, -1),
+            to: const Alignment(0.5, 1),
+          );
           _side(p, r, 0.1);
           _dust(r, 0.13 * grain, 0.36);
         case Stuff.rubber:
-          sweep(p, [up(color, 0.16), up(color, 0.04), color, down(color, 0.22), down(color, 0.3)],
-              stops: [0, 0.2, 0.5, 0.9, 1], from: const Alignment(-0.4, -1), to: const Alignment(0.4, 1));
+          sweep(
+            p,
+            [up(color, 0.16), up(color, 0.04), color, down(color, 0.22), down(color, 0.3)],
+            stops: [0, 0.2, 0.5, 0.9, 1],
+            from: const Alignment(-0.4, -1),
+            to: const Alignment(0.4, 1),
+          );
           _side(p, r, 0.2);
           _studs(r, color, 0.7 * grain);
         case Stuff.card:
@@ -275,19 +400,33 @@ class Pen {
           _side(p, r, 0.1);
           _fibres(r, grain);
         case Stuff.leather:
-          sweep(p, [up(color, 0.1), color, down(color, 0.3), down(color, 0.42)],
-              stops: [0, 0.4, 0.86, 1], from: const Alignment(-0.4, -1), to: const Alignment(0.4, 1));
+          sweep(
+            p,
+            [up(color, 0.1), color, down(color, 0.3), down(color, 0.42)],
+            stops: [0, 0.4, 0.86, 1],
+            from: const Alignment(-0.4, -1),
+            to: const Alignment(0.4, 1),
+          );
           _pebbles(r, color, grain);
           _side(p, r, 0.3);
           _band(p, 0.1, at: 0.2, wide: 0.2);
         case Stuff.wood:
-          sweep(p, [up(color, 0.18), color, down(color, 0.16), down(color, 0.36)],
-              stops: [0, 0.35, 0.7, 1], from: const Alignment(-0.4, -1), to: const Alignment(0.4, 1));
+          sweep(
+            p,
+            [up(color, 0.18), color, down(color, 0.16), down(color, 0.36)],
+            stops: [0, 0.35, 0.7, 1],
+            from: const Alignment(-0.4, -1),
+            to: const Alignment(0.4, 1),
+          );
           _rings(r, color, grain, upright);
           _side(p, r, 0.2);
           if (shine) _band(p, 0.22, at: 0.22, wide: 0.13);
         case Stuff.clear:
-          sweep(p, [up(color, 0.7).at(0.42), color.at(0.2), color.at(0.3), down(color, 0.3).at(0.5)], stops: [0, 0.35, 0.7, 1]);
+          sweep(
+            p,
+            [up(color, 0.7).at(0.42), color.at(0.2), color.at(0.3), down(color, 0.3).at(0.5)],
+            stops: [0, 0.35, 0.7, 1],
+          );
           _coat(r, strength: 0.8);
           line(p, 3.2, color.at(0.35), blur: 1);
           line(p, 1.1, up(color, 0.6).at(0.55));
@@ -296,19 +435,20 @@ class Pen {
     final soft = stuff == Stuff.matte || stuff == Stuff.rubber || stuff == Stuff.card;
     // Dark things need the light on their edges more than bright ones, else they melt into a dark page.
     final night = 1 - color.lightness.clamp(0, 0.5) * 2;
-    edge(
-      p,
-      bevel,
-      light: (soft ? 0.24 : 0.5) + 0.1 * night,
-      dark: soft ? 0.35 : 0.5,
-    );
+    edge(p, bevel, light: (soft ? 0.24 : 0.5) + 0.1 * night, dark: soft ? 0.35 : 0.5);
   }
 
   /// Darker to the left and right, as if the part were a little round.
   void _side(Path p, Rect r, double dark) => c.drawPath(
     p,
     Paint()
-      ..shader = _line(r, [_k.at(dark * 0.45), _k.at(0), _k.at(0), _k.at(dark)], [0, 0.12, 0.68, 1], Alignment.centerLeft, Alignment.centerRight),
+      ..shader = _line(
+        r,
+        [_k.at(dark * 0.45), _k.at(0), _k.at(0), _k.at(dark)],
+        [0, 0.12, 0.68, 1],
+        Alignment.centerLeft,
+        Alignment.centerRight,
+      ),
   );
 
   /// A soft bar of light across.
@@ -317,7 +457,13 @@ class Pen {
     c.drawPath(
       p,
       Paint()
-        ..shader = _line(r, [_w.at(0), _w.at(light), _w.at(0)], [max(0, at - wide), at, min(1, at + wide)], const Alignment(-1, -0.6), const Alignment(1, 0.6)),
+        ..shader = _line(
+          r,
+          [_w.at(0), _w.at(light), _w.at(0)],
+          [max(0, at - wide), at, min(1, at + wide)],
+          const Alignment(-1, -0.6),
+          const Alignment(1, 0.6),
+        ),
     );
   }
 
@@ -330,9 +476,19 @@ class Pen {
       ..lineTo(r.right - i, r.top + r.height * 0.2)
       ..quadraticBezierTo(r.left + r.width * 0.5, r.top + r.height * 0.3, r.left + i, r.top + r.height * 0.5)
       ..close();
-    sweep(top, [_w.at(0.46 * strength), _w.at(0.07 * strength)], from: Alignment.topLeft, to: const Alignment(0.3, 1), blur: 0.25);
+    sweep(
+      top,
+      [_w.at(0.46 * strength), _w.at(0.07 * strength)],
+      from: Alignment.topLeft,
+      to: const Alignment(0.3, 1),
+      blur: 0.25,
+    );
     final low = Rect.fromLTRB(r.left, r.bottom - r.height * 0.16, r.right, r.bottom);
-    c.drawRect(low, Paint()..shader = _line(low, [_w.at(0), _w.at(0.16 * strength)], null, Alignment.topCenter, Alignment.bottomCenter));
+    c.drawRect(
+      low,
+      Paint()
+        ..shader = _line(low, [_w.at(0), _w.at(0.16 * strength)], null, Alignment.topCenter, Alignment.bottomCenter),
+    );
   }
 
   /// Fine lines of a brush.
@@ -345,7 +501,10 @@ class Pen {
       final xy = Float32List(n * 4);
       for (var i = 0; i < n; i++) {
         final s = i * step + wild(0, step), a = wild(-0.5, 0.8) * long, b = a + wild(0.3, 1) * long;
-        xy.setAll(i * 4, upright ? [r.left + s, r.top + a, r.left + s, r.top + b] : [r.left + a, r.top + s, r.left + b, r.top + s]);
+        xy.setAll(
+          i * 4,
+          upright ? [r.left + s, r.top + a, r.left + s, r.top + b] : [r.left + a, r.top + s, r.left + b, r.top + s],
+        );
       }
       c.drawRawPoints(ui.PointMode.lines, xy, _p(color.at(strength * a))..strokeWidth = step * 0.55);
     }
@@ -358,7 +517,13 @@ class Pen {
       xy[i * 2] = o.dx;
       xy[i * 2 + 1] = o.dy;
     }
-    c.drawRawPoints(ui.PointMode.points, xy, _p(color)..strokeWidth = size..strokeCap = StrokeCap.round);
+    c.drawRawPoints(
+      ui.PointMode.points,
+      xy,
+      _p(color)
+        ..strokeWidth = size
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   /// The fine skin of a mould or of powder paint.
@@ -383,7 +548,8 @@ class Pen {
     const pitch = 1.9;
     if (!sees(pitch, 3) || strength <= 0) return;
     final cols = (r.width / pitch).ceil() + 1, rows = (r.height / (pitch * 0.87)).ceil() + 1;
-    Offset at(int i) => Offset(r.left + (i % cols + (i ~/ cols).isOdd.half) * pitch, r.top + (i ~/ cols) * pitch * 0.87);
+    Offset at(int i) =>
+        Offset(r.left + (i % cols + (i ~/ cols).isOdd.half) * pitch, r.top + (i ~/ cols) * pitch * 0.87);
     _points(cols * rows, 1.15, _k.at(0.42 * strength), (i) => at(i) + const Offset(0.18, 0.24));
     _points(cols * rows, 0.95, up(color, 0.09), at);
     _points(cols * rows, 0.4, _w.at(0.22 * strength), (i) => at(i) - const Offset(0.18, 0.2));
@@ -410,12 +576,16 @@ class Pen {
     final cols = (r.width / pitch).ceil() + 1, rows = (r.height / (pitch * 0.85)).ceil() + 1;
     final at = [
       for (var i = 0; i < cols * rows; i++)
-        Offset(r.left + (i % cols + (i ~/ cols).isOdd.half) * pitch + wild(-0.2, 0.2), r.top + (i ~/ cols) * pitch * 0.85 + wild(-0.18, 0.18)),
+        Offset(
+          r.left + (i % cols + (i ~/ cols).isOdd.half) * pitch + wild(-0.2, 0.2),
+          r.top + (i ~/ cols) * pitch * 0.85 + wild(-0.18, 0.18),
+        ),
     ];
     final hill = up(color, 0.05 + 0.05 * (1 - color.lightness));
     _points(at.length, 1.06, hill.at(0.9), (i) => at[i]);
     _points(at.length, 0.75, up(color, 0.13).at(0.6), (i) => at[i] - const Offset(0.1, 0.12));
-    if (sees(0.3, 0.9)) _points(at.length, 0.3, _w.at(0.12 + 0.12 * color.lightness), (i) => at[i] - const Offset(0.2, 0.24));
+    if (sees(0.3, 0.9))
+      _points(at.length, 0.3, _w.at(0.12 + 0.12 * color.lightness), (i) => at[i] - const Offset(0.2, 0.24));
   }
 
   /// Year rings of a board, running around one or two knots.
@@ -468,7 +638,17 @@ class Pen {
   )..layout();
 
   /// A small neutral engraving. [at] is its middle.
-  void word(String s, Offset at, double size, Color color, {double weight = 620, double width = 90, double space = 0.1, double angle = 0, double cutIn = 0}) {
+  void word(
+    String s,
+    Offset at,
+    double size,
+    Color color, {
+    double weight = 620,
+    double width = 90,
+    double space = 0.1,
+    double angle = 0,
+    double cutIn = 0,
+  }) {
     if (!sees(size, 4.2)) return;
     final t = _say(s, size, color, weight, width, space);
     turned(at, angle, () {
@@ -484,7 +664,17 @@ class Pen {
   }
 
   /// Words around a ring, their middle at [angle] (up is -90 degrees).
-  void around(String s, Offset at, double r, double size, Color color, {double angle = -pi / 2, double space = 0.35, double weight = 560, bool inwards = false}) {
+  void around(
+    String s,
+    Offset at,
+    double r,
+    double size,
+    Color color, {
+    double angle = -pi / 2,
+    double space = 0.35,
+    double weight = 560,
+    bool inwards = false,
+  }) {
     if (!sees(size, 4)) return;
     final letters = [for (final l in s.split('')) _say(l, size, color, weight, 95, 0)];
     double wide(TextPainter t) => t.width + space * size * 0.4;

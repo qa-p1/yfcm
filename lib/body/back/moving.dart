@@ -13,7 +13,13 @@ void swing(Kit k) {
   // The window is bent like the film behind it: a drum with its shine left and right.
   final o = box(s.left - 4.6, s.top - 5, s.width + 9.2, s.height + 10, 4);
   k.cast(o, high: 1.6);
-  k.sweep(o, [down(k.a, 0.75), up(k.a, 0.5), down(k.a, 0.4), down(k.a, 0.4), up(k.a, 0.3), down(k.a, 0.8)], stops: const [0, 0.04, 0.09, 0.91, 0.95, 1], from: Alignment.centerLeft, to: Alignment.centerRight);
+  k.sweep(
+    o,
+    [down(k.a, 0.75), up(k.a, 0.5), down(k.a, 0.4), down(k.a, 0.4), up(k.a, 0.3), down(k.a, 0.8)],
+    stops: const [0, 0.04, 0.09, 0.91, 0.95, 1],
+    from: Alignment.centerLeft,
+    to: Alignment.centerRight,
+  );
   k.edge(o, 0.8);
   k.line(box(s.left - 0.5, s.top - 0.5, s.width + 1, s.height + 1, 1), 0.9, BodyColours.deep);
   k.place(s, round: 0.8, lit: true);
@@ -33,33 +39,44 @@ void swing(Kit k) {
 }
 
 /// The key that starts and stops: a red one with a ring that shows it.
-void _record(Kit k, Offset at, double r, {Color? ring}) => k.shutter(at, r, ring: ring ?? _chrome, cap: BodyColours.lampRed, cupped: false);
+void _record(Kit k, Offset at, double r, {Color? ring}) =>
+    k.shutter(at, r, ring: ring ?? _chrome, cap: BodyColours.lampRed, cupped: false);
 
 void reel8(Kit k) {
   // The long finder is the whole back: one looks through a tube with a thick rubber end. Below hangs the grip.
-  k.plate(soft([30, 120, 70, 120, 76, 176, 24, 176], 7), of: Stuff.rubber, color: k.b, high: 1.4, bevel: 2);
-  k.block(box(5, 5.6, 90, 124, 11), deep: 2.2, bevel: 2.2);
-  k.plate(box(9, 9.6, 82, 116, 8), of: Stuff.leather, color: k.b, high: 0.2, bevel: 0.6);
+  k.block(box2(4, 5.6, 92, 169, 11, 16), deep: 2.2, bevel: 2.2);
+  k.plate(soft([33, 122, 67, 122, 73, 173, 27, 173], 7), of: Stuff.rubber, color: k.b, high: 1.4, bevel: 2);
+  k.plate(box(8, 9.6, 84, 118, 8), of: Stuff.leather, color: k.b, high: 0.2, bevel: 0.6);
   k.eyepiece(k.fitted(15, w: 72, h: 96), rim: 4.4, round: 5, metal: k.a);
   k.count(const Rect.fromLTWH(40, 119.4, 20, 5.4), rest: '15 m');
   _record(k, const Offset(50, 144), 12.4, ring: k.a);
   k.ribs(const Rect.fromLTWH(42, 160, 16, 12), 5, _black, upright: false);
   k.dial(BodyUse.light, const Offset(15.6, 140), 9.4, color: k.a);
   k.rocker(BodyUse.lens, const Rect.fromLTWH(79.6, 132, 10, 26), color: k.a);
-  k.cord(flow([28, 174, 14, 176, 6, 168, 3, 152]), 1.8, k.b);
   k.key(BodyUse.roll, const Offset(15, 162), w: 11, h: 8, color: k.a, of: Stuff.satin);
   k.key(BodyUse.cameras, const Offset(33.4, 164.6), w: 9, h: 8, color: k.a, of: Stuff.satin);
   k.key(BodyUse.turn, const Offset(66.6, 164.6), w: 9, h: 8, color: k.a, of: Stuff.satin);
-  k.key(BodyUse.controls, const Offset(85, 168.6), w: 11, h: 8, color: k.a, of: Stuff.satin);
+  k.key(BodyUse.controls, const Offset(84, 167), w: 11, h: 7.4, color: k.a, of: Stuff.satin);
 }
 
 /// One half of a magazine, seen from behind.
 void _spool(Kit k, Offset at, double r, Color color, Color hub, {double angle = 0.2}) {
-  k.lens(at, r, [(1, Ring.metal, color), (0.92, Ring.cup, color), (0.86, Ring.paint, up(color, 0.06))], glass: 0.01, high: 1.2);
+  k.lens(
+    at,
+    r,
+    [(1, Ring.metal, color), (0.92, Ring.cup, color), (0.86, Ring.paint, up(color, 0.06))],
+    glass: 0.01,
+    high: 1.2,
+  );
   for (var i = 0; i < 5; i++) {
     final a = i * 2 * pi / 5 + angle;
     k.stroke(turn(at, r * 0.3, a), turn(at, r * 0.76, a), r * 0.12, down(color, 0.55));
-    k.stroke(turn(at, r * 0.3, a) - const Offset(0.3, 0.3), turn(at, r * 0.76, a) - const Offset(0.3, 0.3), 0.4, hub.at(0.6));
+    k.stroke(
+      turn(at, r * 0.3, a) - const Offset(0.3, 0.3),
+      turn(at, r * 0.76, a) - const Offset(0.3, 0.3),
+      0.4,
+      hub.at(0.6),
+    );
   }
   k.lens(at, r * 0.25, [(1, Ring.knurl, hub), (0.76, Ring.metal, hub)], glass: 0.01, high: 0.6);
 }
@@ -89,8 +106,16 @@ void tape89(Kit k) {
   k.plate(box(84.6, 18, 9, 60, 1.6), of: Stuff.gloss, color: _black, high: 0.3, bevel: 0.4, shine: false);
   for (var i = 0; i < 16; i++) {
     for (final (j, x) in [86.4, 90.0].indexed) {
-      final on = i > (j == 0 ? 6 : 8);
-      k.flat(box(x, 21 + i * 3.4, 2.4, 2.2, 0.4), (i < 3 ? BodyColours.lampRed : i < 6 ? BodyColours.lampYellow : BodyColours.lampGreen).at(on ? 1 : 0.22));
+      final on = i > (j == 0 ? 14 : 13);
+      k.flat(
+        box(x, 21 + i * 3.4, 2.4, 2.2, 0.4),
+        (i < 3
+                ? BodyColours.lampRed
+                : i < 6
+                ? BodyColours.lampYellow
+                : BodyColours.lampGreen)
+            .at(on ? 1 : 0.22),
+      );
     }
   }
   k.rocker(BodyUse.lens, const Rect.fromLTWH(84, 86, 9.6, 26), color: k.b);
@@ -101,7 +126,13 @@ void tape89(Kit k) {
     k.fill(box(20, 124, 60, 18, 1), Stuff.plastic, up(_black, 0.12), bevel: 0.6);
     k.fill(box(27, 125.4, 46, 10, 1), Stuff.card, k.b, bevel: 0.2);
     for (final x in [38.0, 62.0]) {
-      k.lens(Offset(x, 132), 3.4, [(1, Ring.metal, BodyColours.bone), (0.7, Ring.black, _black)], glass: 0.01, high: 0.3);
+      k.lens(
+        Offset(x, 132),
+        3.4,
+        [(1, Ring.metal, BodyColours.bone), (0.7, Ring.black, _black)],
+        glass: 0.01,
+        high: 0.3,
+      );
       k.gear(Offset(x, 132), 1.8, BodyColours.bone, 6);
     }
     k.sweep(poly([18, 122, 56, 122, 42, 140, 18, 140]), [BodyColours.light.at(0.24), BodyColours.light.at(0.02)]);
@@ -150,7 +181,15 @@ void dv05(Kit k) {
 
 void owl(Kit k) {
   // The ears stand up above the green screen.
-  k.block(Path.combine(PathOperation.union, box(3, 14, 94, 160.6, 18), soft([3, 46, 7, 3.6, 30, 15, 70, 15, 93, 3.6, 97, 46], 5)), deep: 2, bevel: 2.4);
+  k.block(
+    Path.combine(
+      PathOperation.union,
+      box(3, 14, 94, 160.6, 18),
+      soft([3, 46, 7, 3.6, 30, 15, 70, 15, 93, 3.6, 97, 46], 5),
+    ),
+    deep: 2,
+    bevel: 2.4,
+  );
   final s = k.fitted(22, w: 75, h: 100);
   k.line(box(s.left - 3, s.top - 3, s.width + 6, s.height + 6, 5), 3, k.b.at(0.25), blur: 1.6);
   k.screen(s, rim: 3, round: 3, color: down(k.a, 0.6));
@@ -163,7 +202,16 @@ void owl(Kit k) {
   k.dial(BodyUse.light, const Offset(82, 143.6), 9.4, color: up(k.a, 0.14), point: k.b);
   k.rocker(BodyUse.lens, const Rect.fromLTWH(11, 134, 10, 25), color: up(k.a, 0.14), of: Stuff.rubber);
   k.key(BodyUse.roll, const Offset(28, 166.4), w: 11, h: 7.4, color: up(k.a, 0.14), of: Stuff.rubber, ink: k.b);
-  k.key(BodyUse.cameras, const Offset(29.6, 136.6), w: 10, h: 8, color: up(k.a, 0.14), of: Stuff.rubber, ink: k.b, sign: PhBold.moon);
+  k.key(
+    BodyUse.cameras,
+    const Offset(29.6, 136.6),
+    w: 10,
+    h: 8,
+    color: up(k.a, 0.14),
+    of: Stuff.rubber,
+    ink: k.b,
+    sign: PhBold.moon,
+  );
   k.key(BodyUse.turn, const Offset(70.6, 166), w: 10, h: 7.4, color: up(k.a, 0.14), of: Stuff.rubber, ink: k.b);
   k.key(BodyUse.controls, const Offset(85, 164), w: 10, h: 7.4, color: up(k.a, 0.14), of: Stuff.rubber, ink: k.b);
 }
@@ -198,12 +246,26 @@ void studio(Kit k) {
   k.inside(k.shell!, () => k.sweep(box(3, 129, 94, 4), [up(k.b, 0.3), k.b, down(k.b, 0.3)]));
   // A deep hood keeps the light of the studio off the tube.
   final s = k.fitted(22, w: 72, h: 96);
-  k.plate(box(s.left - 8, s.top - 7.4, s.width + 16, s.height + 14.8, 5), of: Stuff.matte, color: up(_black, 0.04), high: 2, bevel: 1.4);
+  k.plate(
+    box(s.left - 8, s.top - 7.4, s.width + 16, s.height + 14.8, 5),
+    of: Stuff.matte,
+    color: up(_black, 0.04),
+    high: 2,
+    bevel: 1.4,
+  );
   k.well(s, rim: 6, round: 6, color: up(_black, 0.08));
   k.word('2', const Offset(9, 152), 14, k.b, weight: 800, width: 76);
   _record(k, const Offset(50, 153), 13.4);
   k.dial(BodyUse.light, const Offset(82, 147), 9, color: BodyColours.steel, face: down(k.a, 0.7), point: k.b);
-  k.dial(BodyUse.lens, const Offset(25.4, 145), 8.4, color: BodyColours.steel, face: down(k.a, 0.7), marks: const ['9', '35', '50', '85', '12'], point: k.b);
+  k.dial(
+    BodyUse.lens,
+    const Offset(25.4, 145),
+    8.4,
+    color: BodyColours.steel,
+    face: down(k.a, 0.7),
+    marks: const ['9', '35', '50', '85', '12'],
+    point: k.b,
+  );
   k.key(BodyUse.roll, const Offset(13.6, 166), w: 11, h: 7.4, round: 1.4, color: k.b);
   k.key(BodyUse.cameras, const Offset(29, 166), w: 11, h: 7.4, round: 1.4, color: BodyColours.bone);
   k.key(BodyUse.turn, const Offset(70.4, 166), w: 11, h: 7.4, round: 1.4, color: BodyColours.bone);
@@ -222,7 +284,13 @@ void slides(Kit k) {
   // One slide, large, in its frame of white card.
   k.block(box(3, 122, 94, 53, 9), deep: 1.4, bevel: 2);
   final s = k.fitted(17.4, w: 65, h: 97.5);
-  k.plate(box(s.left - 8, s.top - 7, s.width + 16, s.height + 14, 3), of: Stuff.card, color: BodyColours.paper, high: 2.2, bevel: 0.6);
+  k.plate(
+    box(s.left - 8, s.top - 7, s.width + 16, s.height + 14, 3),
+    of: Stuff.card,
+    color: BodyColours.paper,
+    high: 2.2,
+    bevel: 0.6,
+  );
   k.word('summer  14', Offset(50, s.bottom + 3.4), 3.4, BodyColours.lampBlue.at(0.8), weight: 560);
   k.line(box(s.left - 0.4, s.top - 0.4, s.width + 0.8, s.height + 0.8, 1), 0.7, BodyColours.deep.at(0.7));
   k.place(s, round: 1, lit: true);

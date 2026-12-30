@@ -5,9 +5,32 @@ import '../kit.dart';
 const _black = BodyColours.black, _chrome = BodyColours.chrome;
 
 /// A cheap lens: a moulded ring and one piece of plastic.
-void toyLens(Kit k, Offset at, double r, {Color ring = _black, Color? edge, String words = 'f/8  32 mm', double glass = 0.42, Color one = BodyColours.blue, Color two = BodyColours.rose, double high = 2}) => k.lens(at, r, [
-  (1, Ring.gloss, edge ?? ring), (0.9, Ring.black, ring), (0.62, Ring.grooves, ring), //
-], glass: glass, one: one, two: two, words: words, wordsAt: 0.755, wordSize: r * 0.13, wordColor: k.inkOn(ring), high: high);
+void toyLens(
+  Kit k,
+  Offset at,
+  double r, {
+  Color ring = _black,
+  Color? edge,
+  String words = 'f/8  32 mm',
+  double glass = 0.42,
+  Color one = BodyColours.blue,
+  Color two = BodyColours.rose,
+  double high = 2,
+}) => k.lens(
+  at,
+  r,
+  [
+    (1, Ring.gloss, edge ?? ring), (0.9, Ring.black, ring), (0.62, Ring.grooves, ring), //
+  ],
+  glass: glass,
+  one: one,
+  two: two,
+  words: words,
+  wordsAt: 0.755,
+  wordSize: r * 0.13,
+  wordColor: k.inkOn(ring),
+  high: high,
+);
 
 /// The wheel that a thumb turns, looking out of the upper edge.
 void _thumbWheel(Kit k, double x, double bottom, {Color color = _black}) {
@@ -52,7 +75,7 @@ void sunday(Kit k) {
     k.flat(Path()..addRect(const Rect.fromLTWH(0, 66.6, 120, 6)), k.b);
   });
   k.word('sunday', const Offset(27, 35), 7.4, k.b, weight: 800, width: 76, space: -0.2);
-  k.word('27 + 12 pictures', const Offset(26.6, 41), 2.5, down(k.b, 0.2), weight: 640);
+  k.word('27 + 12 pictures', const Offset(26.6, 41), 2.5, k.inkOn(k.b), weight: 640);
   k.word('ISO 400  daylight and flash', const Offset(33, 69), 2.1, k.inkOn(k.b));
   k.edge(wrap, 0.4, light: 0.35, dark: 0.3);
   k.plate(box(37.4, 26.6, 34, 38.4, 5), of: Stuff.plastic, color: _black, high: 0.3);
@@ -73,9 +96,17 @@ void party(Kit k) {
     final colours = [BodyColours.lampYellow, BodyColours.rose, BodyColours.lampBlue, BodyColours.lampOrange, k.b];
     for (var i = 0; i < 64; i++) {
       final at = Offset(k.wild(10, 110), k.wild(24, 73));
-      k.turned(at, k.wild(0, 3), () => k.flat(i % 3 == 0 ? disc(Offset.zero, 0.8) : box(-1.1, -0.45, 2.2, 0.9, 0.3), colours[i % 5]));
+      k.turned(
+        at,
+        k.wild(0, 3),
+        () => k.flat(i % 3 == 0 ? disc(Offset.zero, 0.8) : box(-1.1, -0.45, 2.2, 0.9, 0.3), colours[i % 5]),
+      );
     }
-    for (final (x, y, colour) in [(14.0, 30.0, BodyColours.lampYellow), (76.0, 64.0, BodyColours.rose), (102.0, 45.0, BodyColours.lampOrange)]) {
+    for (final (x, y, colour) in [
+      (14.0, 30.0, BodyColours.lampYellow),
+      (76.0, 64.0, BodyColours.rose),
+      (102.0, 45.0, BodyColours.lampOrange),
+    ]) {
       final p = Path();
       for (var i = 0; i <= 40; i++) {
         final q = Offset(x + i * 0.32 + cos(i * 0.7) * 1.5, y + sin(i * 0.7) * 1.8 + i * 0.1);
@@ -123,7 +154,10 @@ void expired(Kit k) {
   k.fill(wrap, k.stuff, k.a, bevel: 0.4);
   k.inside(wrap, () {
     for (var i = 0; i < 4; i++) {
-      k.flat(poly([0, 56 + i * 4.4, 120, 34 + i * 4.4, 120, 36.6 + i * 4.4, 0, 58.6 + i * 4.4]), mix([k.b, BodyColours.lampOrange, BodyColours.rose, BodyColours.cyan][i], k.a, 0.45));
+      k.flat(
+        poly([0, 56 + i * 4.4, 120, 34 + i * 4.4, 120, 36.6 + i * 4.4, 0, 58.6 + i * 4.4]),
+        mix([k.b, BodyColours.lampOrange, BodyColours.rose, BodyColours.cyan][i], k.a, 0.45),
+      );
     }
     k.sweep(Path()..addRect(const Rect.fromLTWH(9, 25, 102, 47)), [k.b.at(0.5), k.b.at(0.12), k.b.at(0), k.b.at(0.4)]);
     for (final (x, y, r) in [(24.0, 66.0, 7.0), (98.0, 62.0, 5.0)]) {
@@ -152,7 +186,13 @@ void expired(Kit k) {
 
 void splash(Kit k) {
   k.ground(60, 80, 100);
-  k.cord(flow([10, 30, 2.6, 36, 4, 52, 2.4, 64, 7, 72, 10, 62, 6.6, 50, 10, 36]), 3, k.b, flatStrap: true, stitched: true);
+  k.cord(
+    flow([10, 30, 2.6, 36, 4, 52, 2.4, 64, 7, 72, 10, 62, 6.6, 50, 10, 36]),
+    3,
+    k.b,
+    flatStrap: true,
+    stitched: true,
+  );
   // The small camera inside the case.
   k.flat(box(9, 16, 102, 62, 13), down(k.a, 0.55).at(0.8));
   k.block(box(21, 27, 78, 42, 5), of: Stuff.card, color: k.a, deep: 1.6);
@@ -172,12 +212,21 @@ void splash(Kit k) {
   k.fill(shell, k.stuff, k.a, bevel: 2);
   k.line(box(13, 20, 94, 54, 10), 1.1, BodyColours.light.at(0.35));
   k.line(box(13.7, 20.9, 94, 54, 10), 0.5, down(k.a, 0.7).at(0.6));
-  k.lens(const Offset(60, 48), 19, [(1, Ring.metal, up(k.a, 0.25)), (0.86, Ring.cup, down(k.a, 0.3))], glass: 0.01, high: 1.4);
+  k.lens(
+    const Offset(60, 48),
+    19,
+    [(1, Ring.metal, up(k.a, 0.25)), (0.86, Ring.cup, down(k.a, 0.3))],
+    glass: 0.01,
+    high: 1.4,
+  );
   k.inside(disc(const Offset(60, 48), 15), () {
     k.flat(disc(const Offset(60, 48), 15), down(k.a, 0.75));
     toyLens(k, const Offset(60, 48), 13.4, ring: k.b, one: BodyColours.cyan, two: BodyColours.blue, high: 0.6);
   });
-  k.sweep(cut(disc(const Offset(60, 48), 15), disc(const Offset(65, 54), 17)), [BodyColours.light.at(0.65), BodyColours.light.at(0.05)]);
+  k.sweep(cut(disc(const Offset(60, 48), 15), disc(const Offset(65, 54), 17)), [
+    BodyColours.light.at(0.65),
+    BodyColours.light.at(0.05),
+  ]);
   for (var i = 0; i < 6; i++) {
     k.screw(turn(const Offset(60, 48), 17.6, i * pi / 3 + 0.3), 0.9, angle: i * 1.1);
   }
@@ -185,7 +234,13 @@ void splash(Kit k) {
     k.plate(box(x - 3, 40, 6, 14, 2), of: Stuff.gloss, color: k.b, high: 1.2);
   }
   // The big lever, for hands in gloves.
-  k.plate(soft([72, 21, 72, 13, 80, 7, 112, 7, 116, 12, 112, 16, 86, 16, 83, 21], 3), of: Stuff.gloss, color: k.b, high: 2, bevel: 1.2);
+  k.plate(
+    soft([72, 21, 72, 13, 80, 7, 112, 7, 116, 12, 112, 16, 86, 16, 83, 21], 3),
+    of: Stuff.gloss,
+    color: k.b,
+    high: 2,
+    bevel: 1.2,
+  );
   k.ribs(const Rect.fromLTWH(97, 9, 13, 4.6), 6, k.b);
   k.screw(const Offset(78, 15.2), 2, angle: 0.4);
   k.window(const Rect.fromLTWH(27, 11.4, 13, 6), rim: 1, frame: k.b);
@@ -234,7 +289,12 @@ void plum(Kit k) {
   k.flash(const Rect.fromLTWH(42, 8.4, 20, 9.6));
   const wheel = Offset(73, 13.4);
   k.lens(wheel, 9, [(1, Ring.knurl, up(k.a, 0.08)), (0.86, Ring.black, k.a)], glass: 0.01, high: 1.2);
-  for (final (i, colour) in [BodyColours.lampRed, BodyColours.lampYellow, BodyColours.lampBlue, BodyColours.lampGreen].indexed) {
+  for (final (i, colour) in [
+    BodyColours.lampRed,
+    BodyColours.lampYellow,
+    BodyColours.lampBlue,
+    BodyColours.lampGreen,
+  ].indexed) {
     final p = Path()
       ..moveTo(wheel.dx, wheel.dy)
       ..arcTo(Rect.fromCircle(center: wheel, radius: 6.8), i * pi / 2 + 0.08, pi / 2 - 0.16, false)
@@ -246,9 +306,19 @@ void plum(Kit k) {
   k.plate(box(22, 26, 76, 47, 3), of: Stuff.leather, color: k.a, high: 0.2, bevel: 0.5);
   k.plate(box(42, 22, 36, 9, 2), high: 0.6);
   k.window(const Rect.fromLTWH(52, 24, 16, 5), rim: 0.7);
-  k.lens(const Offset(60, 52.6), 20.6, [
-    (1, Ring.ribs, up(k.a, 0.06)), (0.84, Ring.paint, k.b), (0.8, Ring.words, k.a), (0.56, Ring.grooves, k.a), //
-  ], glass: 0.4, one: BodyColours.rose, two: BodyColours.blue, words: 'plastic lens  60 mm  1:8', wordsAt: 0.685, wordSize: 2.5);
+  k.lens(
+    const Offset(60, 52.6),
+    20.6,
+    [
+      (1, Ring.ribs, up(k.a, 0.06)), (0.84, Ring.paint, k.b), (0.8, Ring.words, k.a), (0.56, Ring.grooves, k.a), //
+    ],
+    glass: 0.4,
+    one: BodyColours.rose,
+    two: BodyColours.blue,
+    words: 'plastic lens  60 mm  1:8',
+    wordsAt: 0.685,
+    wordSize: 2.5,
+  );
   // Sun or cloud: the only choice there is.
   k.plate(box(83.4, 44, 11, 17, 2), of: Stuff.plastic, color: up(k.a, 0.07), high: 0.6);
   k.icon(PhFill.sun, const Offset(89, 48.6), 5.4, k.b);
@@ -274,7 +344,10 @@ void biscuit(Kit k) {
     k.line(p, 9, down(k.a, 0.45).at(0.5), blur: 3);
     for (var i = 0; i < 180; i++) {
       final o = turn(at, 36 * sqrt(k.wild(0, 1)), k.wild(0, 7));
-      k.flat(oval(Rect.fromCenter(center: o, width: k.wild(0.4, 1.4), height: k.wild(0.3, 0.9))), (i.isEven ? down(k.a, 0.5) : up(k.a, 0.35)).at(0.28));
+      k.flat(
+        oval(Rect.fromCenter(center: o, width: k.wild(0.4, 1.4), height: k.wild(0.3, 0.9))),
+        (i.isEven ? down(k.a, 0.5) : up(k.a, 0.35)).at(0.28),
+      );
     }
   });
   for (var i = 0; i < 26; i++) {
@@ -282,7 +355,15 @@ void biscuit(Kit k) {
   }
   // Cream in the middle holds the lens.
   k.lens(at, 25.4, [(1, Ring.paint, k.b), (0.96, Ring.cup, k.b), (0.9, Ring.paint, k.b)], glass: 0.01, high: 1);
-  toyLens(k, const Offset(60, 48), 15, ring: down(k.a, 0.62), edge: k.a, one: BodyColours.amber, words: 'sweet  28 mm  f/9');
+  toyLens(
+    k,
+    const Offset(60, 48),
+    15,
+    ring: down(k.a, 0.62),
+    edge: k.a,
+    one: BodyColours.amber,
+    words: 'sweet  28 mm  f/9',
+  );
   k.flash(const Rect.fromLTWH(53, 25.6, 14, 5.4), round: 2.7, frame: k.a);
   k.window(const Rect.fromLTWH(41, 32.4, 6, 4.4), round: 2);
   k.lamp(const Offset(76.6, 34.6), 1.2, BodyColours.lampRed);
@@ -297,7 +378,16 @@ void leaky(Kit k) {
   k.block(box(12, 22, 96, 54, 6), deep: 2.2, bevel: 1.6);
   k.fill(box(12, 22, 96, 9, 3), Stuff.plastic, k.b, bevel: 0.6);
   k.flash(const Rect.fromLTWH(77, 36.6, 21, 8.6), frame: k.b);
-  toyLens(k, const Offset(55, 51.6), 19, ring: k.b, edge: _chrome, words: 'bad seal  38 mm  f/11', one: BodyColours.magenta, two: BodyColours.amber);
+  toyLens(
+    k,
+    const Offset(55, 51.6),
+    19,
+    ring: k.b,
+    edge: _chrome,
+    words: 'bad seal  38 mm  f/11',
+    one: BodyColours.magenta,
+    two: BodyColours.amber,
+  );
   k.word('B   1/100', const Offset(88, 56), 2.8, up(k.a, 0.8));
   k.hole(box(81, 59, 14, 3, 1.5), color: down(k.a, 0.5));
   k.plate(box(89, 57.6, 4, 5.8, 1), of: Stuff.plastic, color: k.b, high: 0.6);
@@ -333,9 +423,17 @@ void holes(Kit k) {
     }
   });
   k.edge(gate, 1.6, sunk: true, dark: 0.8, light: 0.2);
-  toyLens(k, const Offset(60, 49), 18.6, ring: k.b, edge: k.a, words: '30 mm  1:10  to the edge', one: BodyColours.cyan);
+  toyLens(
+    k,
+    const Offset(60, 49),
+    18.6,
+    ring: k.b,
+    edge: k.a,
+    words: '30 mm  1:10  to the edge',
+    one: BodyColours.cyan,
+  );
   k.window(const Rect.fromLTWH(53, 23.4, 14, 5.4), rim: 0.8);
-  k.word('16 : 9', const Offset(22, 71), 3, down(k.a, 0.65), cutIn: 0.6);
+  k.word('16 : 9', const Offset(22, 71), 3, k.inkOn(k.a), cutIn: 0.6);
   for (final (x, y) in [(14.4, 27.0), (105.6, 27.0), (14.4, 71.4), (105.6, 71.4)]) {
     k.screw(Offset(x, y), 1.5, angle: x * 2 + y);
   }
@@ -362,7 +460,16 @@ void ember(Kit k) {
       k.glow(Offset(x, 66), 3, k.b, strength: 0.5);
     }
   }
-  toyLens(k, const Offset(60, 52), 20.4, ring: down(k.a, 0.78), edge: k.b, words: 'warm glass  35 mm  f/9', one: BodyColours.amber, two: BodyColours.rose);
+  toyLens(
+    k,
+    const Offset(60, 52),
+    20.4,
+    ring: down(k.a, 0.78),
+    edge: k.b,
+    words: 'warm glass  35 mm  f/9',
+    one: BodyColours.amber,
+    two: BodyColours.rose,
+  );
   k.window(const Rect.fromLTWH(53.4, 24, 13.2, 5.2), rim: 0.9, frame: down(k.a, 0.7), tint: BodyColours.amber);
 }
 
@@ -373,7 +480,16 @@ void ink(Kit k) {
   k.sweep(box(13, 21, 94, 11, 2), [up(k.b, 0.24), k.b]);
   k.window(const Rect.fromLTWH(42, 23.4, 15, 5.8), rim: 0.6);
   k.flash(const Rect.fromLTWH(83, 23, 18, 7), frame: k.b);
-  toyLens(k, const Offset(49.6, 54), 18, ring: k.b, words: 'black and white  f/9', one: BodyColours.steel, two: BodyColours.steel);
+  toyLens(
+    k,
+    const Offset(49.6, 54),
+    18,
+    ring: k.b,
+    words: 'black and white  f/9',
+    one: BodyColours.steel,
+    two: BodyColours.steel,
+  );
+  if (k.own) return;
   // The number was stamped by hand: a little crooked, more ink on one side.
   k.turned(const Offset(88, 53), -0.1, () {
     k.line(box(-14, -8.6, 28, 17.2, 2), 1, k.b.at(0.85));
@@ -398,7 +514,16 @@ void bubble(Kit k) {
   k.window(const Rect.fromLTWH(92, 31, 8, 6), rim: 0.8);
   // A whole ball of glass, larger than the camera is high.
   const at = Offset(56, 46.6);
-  k.lens(at, 33.4, [(1, Ring.knurl, up(k.a, 0.06)), (0.93, Ring.paint, k.b), (0.89, Ring.words, k.a)], glass: 0.01, high: 3, words: 'round picture  12 mm  180 degrees', wordsAt: 0.835, wordSize: 2.4);
+  k.lens(
+    at,
+    33.4,
+    [(1, Ring.knurl, up(k.a, 0.06)), (0.93, Ring.paint, k.b), (0.89, Ring.words, k.a)],
+    glass: 0.01,
+    high: 3,
+    words: 'round picture  12 mm  180 degrees',
+    wordsAt: 0.835,
+    wordSize: 2.4,
+  );
   k.dome(at, 25.6, one: BodyColours.blue, two: BodyColours.magenta);
 }
 
@@ -431,7 +556,15 @@ void sampler(Kit k) {
   for (var i = 0; i < 4; i++) {
     final at = Offset(53.6 + i % 2 * 22.8, 33 + i ~/ 2 * 22);
     final colour = [k.b, BodyColours.lampYellow, BodyColours.lampGreen, BodyColours.lampBlue][i];
-    k.lens(at, 9.8, [(1, Ring.gloss, colour), (0.8, Ring.words, _black), (0.62, Ring.grooves, _black)], glass: 0.46, one: colour, two: BodyColours.violet, high: 1);
+    k.lens(
+      at,
+      9.8,
+      [(1, Ring.gloss, colour), (0.8, Ring.words, _black), (0.62, Ring.grooves, _black)],
+      glass: 0.46,
+      one: colour,
+      two: BodyColours.violet,
+      high: 1,
+    );
     k.word('${i + 1}', at + Offset(i.isEven ? -9.2 : 9.2, 9.2), 2.6, colour, weight: 760);
   }
   k.fill(shell, k.stuff, k.a, bevel: 1.8);

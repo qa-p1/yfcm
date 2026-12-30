@@ -9,7 +9,10 @@ void bellows(Kit k, Rect outer, Rect inner, Color color, {int folds = 7}) {
     final t = i / (folds * 2 - 1), r = Rect.lerp(outer, inner, t)!;
     final out = i.isEven;
     final p = box(r.left, r.top, r.width, r.height, 1.6);
-    k.sweep(p, out ? [up(color, 0.34), color, down(color, 0.35)] : [down(color, 0.62), down(color, 0.45), down(color, 0.72)]);
+    k.sweep(
+      p,
+      out ? [up(color, 0.34), color, down(color, 0.35)] : [down(color, 0.62), down(color, 0.45), down(color, 0.72)],
+    );
     if (out) k.line(p, 0.28, BodyColours.light.at(0.22));
   }
 }
@@ -29,11 +32,35 @@ void bellowsSide(Kit k, Rect a, Rect b, Color color, {int folds = 8}) {
 }
 
 /// A lens of brass, as they were turned by hand.
-void brassLens(Kit k, Offset at, double r, {String words = 'f/8  no 12', Color? metal, double glass = 0.56, Color one = BodyColours.amber, Color two = BodyColours.cyan}) {
+void brassLens(
+  Kit k,
+  Offset at,
+  double r, {
+  String words = 'f/8  no 12',
+  Color? metal,
+  double glass = 0.56,
+  Color one = BodyColours.amber,
+  Color two = BodyColours.cyan,
+}) {
   final m = metal ?? _brass;
-  k.lens(at, r, [
-    (1, Ring.metal, m), (0.94, Ring.metal, down(m, 0.16)), (0.88, Ring.knurl, m), (0.78, Ring.words, down(m, 0.05)), (0.62, Ring.cup, down(m, 0.3)), //
-  ], glass: glass, one: one, two: two, words: words, wordsAt: 0.7, wordSize: r * 0.12, wordColor: down(m, 0.85));
+  k.lens(
+    at,
+    r,
+    [
+      (1, Ring.metal, m),
+      (0.94, Ring.metal, down(m, 0.16)),
+      (0.88, Ring.knurl, m),
+      (0.78, Ring.words, down(m, 0.05)),
+      (0.62, Ring.cup, down(m, 0.3)), //
+    ],
+    glass: glass,
+    one: one,
+    two: two,
+    words: words,
+    wordsAt: 0.7,
+    wordSize: r * 0.12,
+    wordColor: down(m, 0.85),
+  );
 }
 
 void square(Kit k) {
@@ -47,10 +74,28 @@ void square(Kit k) {
   k.fill(box2(35, 80, 50, 5, 0, 3), Stuff.satin, k.b, bevel: 0.5);
   // The plate that carries both lenses.
   k.plate(box(40.4, 20.6, 39.2, 58, 15), of: Stuff.satin, color: k.b, high: 1.4, bevel: 1.2);
-  k.plate(box(42.6, 22.8, 34.8, 53.6, 13.6), of: Stuff.leather, high: 0.1, bevel: 0.4);
-  k.lens(const Offset(60, 35), 11.6, [(1, Ring.metal, k.b), (0.88, Ring.black, _black), (0.72, Ring.metal, down(k.b, 0.3))], glass: 0.66, one: BodyColours.cyan, two: BodyColours.rose, high: 1.6);
+  k.plate(box(42.6, 22.8, 34.8, 53.6, 13.6), high: 0.1, bevel: 0.4);
+  k.lens(
+    const Offset(60, 35),
+    11.6,
+    [(1, Ring.metal, k.b), (0.88, Ring.black, _black), (0.72, Ring.metal, down(k.b, 0.3))],
+    glass: 0.66,
+    one: BodyColours.cyan,
+    two: BodyColours.rose,
+    high: 1.6,
+  );
   k.word('view  75 mm  1:3.2', const Offset(60, 48.4), 1.9, k.b);
-  filmLens(k, const Offset(60, 61.6), 13.4, mount: k.b, grip: Ring.knurl, line: k.b, words: '75 mm  1:3.5', one: BodyColours.violet, two: BodyColours.amber);
+  filmLens(
+    k,
+    const Offset(60, 61.6),
+    13.4,
+    mount: k.b,
+    grip: Ring.knurl,
+    line: k.b,
+    words: '75 mm  1:3.5',
+    one: BodyColours.violet,
+    two: BodyColours.amber,
+  );
   k.lens(const Offset(46.6, 48.4), 3, [(1, Ring.knurl, k.b), (0.7, Ring.metal, k.b)], glass: 0.01, high: 0.8);
   k.lens(const Offset(73.4, 48.4), 3, [(1, Ring.knurl, k.b), (0.7, Ring.metal, k.b)], glass: 0.01, high: 0.8);
   // The wheel for sharpness and the crank for the film, one on each side.
@@ -64,7 +109,12 @@ void north(Kit k) {
   k.ground(60, 82, 82);
   // The hood of the waist finder, open like a small box without a lid.
   k.plate(soft([36, 21, 39, 6, 77, 6, 80, 21], 1), of: Stuff.metal, color: up(_black, 0.08), high: 0.4);
-  k.sweep(soft([41, 20, 43, 9, 73, 9, 75, 20], 1), [BodyColours.deep, up(_black, 0.14)], from: Alignment.topCenter, to: Alignment.bottomCenter);
+  k.sweep(
+    soft([41, 20, 43, 9, 73, 9, 75, 20], 1),
+    [BodyColours.deep, up(_black, 0.14)],
+    from: Alignment.topCenter,
+    to: Alignment.bottomCenter,
+  );
   k.sweep(poly([45, 19, 47, 13.6, 69, 13.6, 71, 19]), [BodyColours.screenSky, BodyColours.screenGlow]);
   // The film back, a box of its own, looks out behind the cube.
   k.block(box(79, 25, 21, 54, 3), of: Stuff.metal, color: down(k.b, 0.35), deep: 1.4);
@@ -74,7 +124,18 @@ void north(Kit k) {
   k.block(box(26, 21, 61, 61, 3.4), of: Stuff.satin, color: k.b, deep: 1.8, bevel: 1.2);
   k.plate(box(29.4, 24.4, 54.2, 54.2, 1.6), high: 0.2, bevel: 0.7);
   k.seam(box(31, 26, 51, 51, 1), w: 0.3);
-  filmLens(k, const Offset(56, 51.6), 25.4, mount: k.b, grip: Ring.ribs, line: BodyColours.lampBlue, one: BodyColours.blue, two: BodyColours.amber, words: 'north  80 mm  1:2.8', glass: 0.58);
+  filmLens(
+    k,
+    const Offset(56, 51.6),
+    25.4,
+    mount: k.b,
+    grip: Ring.ribs,
+    line: BodyColours.lampBlue,
+    one: BodyColours.blue,
+    two: BodyColours.amber,
+    words: 'north  80 mm  1:2.8',
+    glass: 0.58,
+  );
   // A needle that always looks north.
   const at = Offset(79, 28.8);
   k.lens(at, 4.6, [(1, Ring.metal, k.b), (0.84, Ring.words, BodyColours.bone)], glass: 0.01, high: 0.7);
@@ -97,7 +158,18 @@ void wide(Kit k) {
   k.fill(box(8, 34, 104, 35, 3), Stuff.leather, k.a, bevel: 0.6);
   k.seam(box(8, 34, 104, 35, 3), w: 0.4);
   k.plate(box(36, 31.4, 48, 40, 4), of: Stuff.brushed, color: k.b, high: 0.8);
-  filmLens(k, const Offset(60, 51), 18.8, mount: k.b, barrel: _black, line: k.b, one: BodyColours.blue, two: BodyColours.green, words: '45 mm  1:4', glass: 0.54);
+  filmLens(
+    k,
+    const Offset(60, 51),
+    18.8,
+    mount: k.b,
+    barrel: _black,
+    line: k.b,
+    one: BodyColours.blue,
+    two: BodyColours.green,
+    words: '45 mm  1:4',
+    glass: 0.54,
+  );
   // How wide it sees, as a drawing.
   k.line(box(12.4, 39, 19, 7, 0.6), 0.5, k.b);
   k.word('65 : 24', const Offset(21.8, 51), 3.2, k.b, weight: 680);
@@ -128,7 +200,12 @@ void plate(Kit k) {
   k.plate(box(30, 3, 60, 58, 1.6), high: 0.8, bevel: 1.2);
   k.plate(box(27, 60, 66, 8, 1.4), color: down(k.a, 0.1), high: 1.4, bevel: 1);
   for (final (x, y) in [(33.0, 6.0), (87.0, 6.0), (33.0, 57.6), (87.0, 57.6)]) {
-    k.fill(soft([x - 2.6, y - 2.6, x + 2.6, y - 2.6, x + 2.6, y + 2.6, x - 2.6, y + 2.6], 0.8), Stuff.brushed, k.b, bevel: 0.4);
+    k.fill(
+      soft([x - 2.6, y - 2.6, x + 2.6, y - 2.6, x + 2.6, y + 2.6, x - 2.6, y + 2.6], 0.8),
+      Stuff.brushed,
+      k.b,
+      bevel: 0.4,
+    );
     k.screw(Offset(x, y), 1, color: k.b, angle: x + y);
   }
   bellows(k, const Rect.fromLTWH(35, 8, 50, 49), const Rect.fromLTWH(40, 13.4, 40, 40), up(_black, 0.1));
@@ -136,7 +213,13 @@ void plate(Kit k) {
   brassLens(k, const Offset(60, 34), 16.4, words: 'portrait  no 1860  f/3.6', metal: k.b);
   // The cap of leather hangs beside it on a chain.
   k.cord(flow([74, 42, 82, 48, 86.6, 56]), 0.7, k.b);
-  k.lens(const Offset(88, 60), 6.4, [(1, Ring.metal, down(k.b, 0.3)), (0.86, Ring.black, BodyColours.cork)], glass: 0.01, high: 1);
+  k.lens(
+    const Offset(88, 60),
+    6.4,
+    [(1, Ring.metal, down(k.b, 0.3)), (0.86, Ring.black, BodyColours.cork)],
+    glass: 0.01,
+    high: 1,
+  );
   k.flat(disc(const Offset(88, 60), 5.4), BodyColours.cork);
   k.edge(disc(const Offset(88, 60), 5.4), 1);
   k.knob(24, 66.6, 5, 5, k.b);
@@ -151,7 +234,11 @@ void petal(Kit k) {
   bellows(k, const Rect.fromLTWH(31, 13, 48, 50), const Rect.fromLTWH(38, 19, 34, 36), BodyColours.wax, folds: 8);
   k.plate(soft([26, 72, 84, 72, 95, 82, 15, 82], 0.8), color: up(k.a, 0.1), high: 1.4, bevel: 1);
   for (final x in [45.0, 71.0]) {
-    k.sweep(poly([x - 1, 72, x + 1, 72, x < 60 ? x - 4 : x + 6, 82, x < 60 ? x - 6.4 : x + 3.6, 82]), [up(k.b, 0.5), k.b, down(k.b, 0.4)]);
+    k.sweep(poly([x - 1, 72, x + 1, 72, x < 60 ? x - 4 : x + 6, 82, x < 60 ? x - 6.4 : x + 3.6, 82]), [
+      up(k.b, 0.5),
+      k.b,
+      down(k.b, 0.4),
+    ]);
   }
   // The front board, held by two arms of brass.
   k.plate(box(35.4, 20, 39.2, 40, 6), high: 2, bevel: 1.2, dark: 0.7);
@@ -178,17 +265,37 @@ void attic(Kit k) {
     }
   }
   k.hole(box(34, 14, 52, 42, 0.8), color: down(k.a, 0.7), deep: 1.4);
-  bellows(k, const Rect.fromLTWH(36, 15.6, 48, 39), const Rect.fromLTWH(43, 20, 34, 31), mix(BodyColours.cork, _black, 0.45), folds: 7);
+  bellows(
+    k,
+    const Rect.fromLTWH(36, 15.6, 48, 39),
+    const Rect.fromLTWH(43, 20, 34, 31),
+    mix(BodyColours.cork, _black, 0.45),
+    folds: 7,
+  );
   k.plate(soft([31, 65, 89, 65, 104, 82, 16, 82], 0.8), color: up(k.a, 0.06), high: 1.4, bevel: 1);
   for (final d in [-1.0, 1.0]) {
-    k.plate(poly([60 + d * 9, 63, 60 + d * 11, 63, 60 + d * 17, 82, 60 + d * 14, 82]), of: Stuff.brushed, color: k.b, high: 0.6, upright: true);
+    k.plate(
+      poly([60 + d * 9, 63, 60 + d * 11, 63, 60 + d * 17, 82, 60 + d * 14, 82]),
+      of: Stuff.brushed,
+      color: k.b,
+      high: 0.6,
+      upright: true,
+    );
     k.stroke(Offset(60 + d * 31, 56), Offset(60 + d * 38, 77), 0.9, down(k.b, 0.3));
     k.stroke(Offset(60 + d * 31, 56), Offset(60 + d * 38, 77), 0.4, up(k.b, 0.5));
   }
   k.plate(box(47, 57, 26, 12, 1), of: Stuff.brushed, color: k.b, high: 1);
-  k.word('1905', const Offset(60, 63.4), 4.4, down(k.b, 0.8), weight: 640, cutIn: 0.5);
+  k.word('1905', const Offset(60, 63.4), 4.4, k.inkOn(k.b), weight: 640, cutIn: 0.5);
   k.plate(box2(44, 19, 32, 39, 14, 1), of: Stuff.brushed, color: k.b, high: 1.8, bevel: 1);
-  brassLens(k, const Offset(60, 38), 13.6, metal: k.b, words: 'rapid  f/8', one: BodyColours.amber, two: BodyColours.violet);
+  brassLens(
+    k,
+    const Offset(60, 38),
+    13.6,
+    metal: k.b,
+    words: 'rapid  f/8',
+    one: BodyColours.amber,
+    two: BodyColours.violet,
+  );
   // Two small cylinders with air slow the shutter down.
   for (final x in [47.4, 72.6]) {
     k.barrel(Rect.fromLTWH(x - 2, 31, 4, 13), k.b, cuts: 0);
@@ -212,11 +319,38 @@ void ortho(Kit k) {
   k.plate(soft([35, 69, 85, 69, 93, 80.4, 27, 80.4], 2.4), high: 1.2, bevel: 1);
   k.line(soft([37, 70.4, 83, 70.4, 89.6, 79, 30.4, 79], 2), 0.6, k.b);
   for (final d in [-1.0, 1.0]) {
-    k.plate(poly([60 + d * 24, 32, 60 + d * 25.6, 33, 60 + d * 17, 60, 60 + d * 15, 59]), of: Stuff.steel, color: k.b, high: 0.6);
-    k.plate(poly([60 + d * 24.6, 64, 60 + d * 25.6, 62.4, 60 + d * 15, 44, 60 + d * 13.6, 45]), of: Stuff.steel, color: k.b, high: 0.6);
+    k.plate(
+      poly([60 + d * 24, 32, 60 + d * 25.6, 33, 60 + d * 17, 60, 60 + d * 15, 59]),
+      of: Stuff.steel,
+      color: k.b,
+      high: 0.6,
+    );
+    k.plate(
+      poly([60 + d * 24.6, 64, 60 + d * 25.6, 62.4, 60 + d * 15, 44, 60 + d * 13.6, 45]),
+      of: Stuff.steel,
+      color: k.b,
+      high: 0.6,
+    );
     k.screw(Offset(60 + d * 20.2, 53), 1.3, color: k.b, angle: d);
   }
-  k.lens(const Offset(60, 40.6), 17, [(1, Ring.metal, k.b), (0.9, Ring.black, _black), (0.86, Ring.metal, k.b), (0.8, Ring.words, _black), (0.56, Ring.metal, k.b), (0.5, Ring.cup, _black)], glass: 0.42, one: BodyColours.steel, two: BodyColours.lampRed, words: '100  50  25  T  B    10.5 cm  1:4.5', wordsAt: 0.675, wordSize: 2.2);
+  k.lens(
+    const Offset(60, 40.6),
+    17,
+    [
+      (1, Ring.metal, k.b),
+      (0.9, Ring.black, _black),
+      (0.86, Ring.metal, k.b),
+      (0.8, Ring.words, _black),
+      (0.56, Ring.metal, k.b),
+      (0.5, Ring.cup, _black),
+    ],
+    glass: 0.42,
+    one: BodyColours.steel,
+    two: BodyColours.lampRed,
+    words: '100  50  25  T  B    10.5 cm  1:4.5',
+    wordsAt: 0.675,
+    wordSize: 2.2,
+  );
   k.plate(box(72, 27, 6, 2.2, 1), of: Stuff.steel, color: k.b, high: 0.6);
   // The window for the number on the paper, red because this film does not see red.
   k.window(const Rect.fromLTWH(77, 60.4, 5, 5), rim: 0.6, round: 2.5, tint: BodyColours.lampRed);
@@ -234,7 +368,23 @@ void snap(Kit k) {
   // The large flash is a round face of its own.
   k.bowl(const Offset(34, 32), 11.6, color: _chrome);
   k.window(const Rect.fromLTWH(78, 24, 14, 10), rim: 2, round: 4, frame: k.b);
-  k.lens(const Offset(62, 47), 21.6, [(1, Ring.paint, up(k.a, 0.2)), (0.94, Ring.cup, k.a), (0.84, Ring.paint, k.b), (0.76, Ring.words, _black), (0.56, Ring.grooves, _black)], glass: 0.42, one: BodyColours.rose, two: BodyColours.blue, words: 'near  far  60 mm  f/12.7', wordsAt: 0.66, wordSize: 2.3);
+  k.lens(
+    const Offset(62, 47),
+    21.6,
+    [
+      (1, Ring.paint, up(k.a, 0.2)),
+      (0.94, Ring.cup, k.a),
+      (0.84, Ring.paint, k.b),
+      (0.76, Ring.words, _black),
+      (0.56, Ring.grooves, _black),
+    ],
+    glass: 0.42,
+    one: BodyColours.rose,
+    two: BodyColours.blue,
+    words: 'near  far  60 mm  f/12.7',
+    wordsAt: 0.66,
+    wordSize: 2.3,
+  );
   k.lamp(const Offset(90.6, 45), 1.3, BodyColours.lampOrange);
   _slot(k, const Rect.fromLTWH(26, 73, 68, 3.8), k.a, picture: false);
 }
@@ -245,7 +395,13 @@ void _slot(Kit k, Rect r, Color body, {bool picture = true}) {
   if (!picture) return;
   final p = box(r.left + 4, r.center.dy, r.width - 8, 8.5, 0.6);
   k.cast(p, high: 1);
-  k.sweep(p, [down(BodyColours.paper, 0.35), BodyColours.paper, up(BodyColours.paper, 0.4)], stops: [0, 0.25, 1], from: Alignment.topCenter, to: Alignment.bottomCenter);
+  k.sweep(
+    p,
+    [down(BodyColours.paper, 0.35), BodyColours.paper, up(BodyColours.paper, 0.4)],
+    stops: [0, 0.25, 1],
+    from: Alignment.topCenter,
+    to: Alignment.bottomCenter,
+  );
 }
 
 void mini(Kit k) {
@@ -265,7 +421,23 @@ void mini(Kit k) {
   k.flash(const Rect.fromLTWH(66, 17, 17, 9.4), round: 4.6, frame: k.b);
   k.window(const Rect.fromLTWH(47, 17.4, 11, 7.6), rim: 1.4, round: 3.6, frame: k.b);
   // The ring that turns the camera on and off.
-  k.lens(const Offset(58, 48), 21.4, [(1, Ring.gloss, k.b), (0.94, Ring.ribs, up(k.a, 0.4)), (0.78, Ring.gloss, k.b), (0.7, Ring.words, down(k.a, 0.5)), (0.54, Ring.grooves, _black)], glass: 0.4, one: BodyColours.cyan, two: BodyColours.rose, words: 'party  sun  cloud  night', wordsAt: 0.62, wordSize: 2.3);
+  k.lens(
+    const Offset(58, 48),
+    21.4,
+    [
+      (1, Ring.gloss, k.b),
+      (0.94, Ring.ribs, up(k.a, 0.4)),
+      (0.78, Ring.gloss, k.b),
+      (0.7, Ring.words, down(k.a, 0.5)),
+      (0.54, Ring.grooves, _black),
+    ],
+    glass: 0.4,
+    one: BodyColours.cyan,
+    two: BodyColours.rose,
+    words: 'party  sun  cloud  night',
+    wordsAt: 0.62,
+    wordSize: 2.3,
+  );
   k.around('on', const Offset(58, 48), 24, 3, down(k.a, 0.95), angle: 0.3, weight: 760);
   k.around('off', const Offset(58, 48), 24, 3, down(k.a, 0.95), angle: 0.85, weight: 760);
   k.flat(poly([80.4, 40.6, 83.6, 39.2, 83, 42.8]), BodyColours.lampOrange);
@@ -285,7 +457,17 @@ void broad(Kit k) {
   k.flash(const Rect.fromLTWH(12, 21.4, 25, 7), frame: k.a);
   k.window(const Rect.fromLTWH(80, 21, 16, 7.6), rim: 0.9);
   k.plate(box(8, 36, 17, 33, 7), of: Stuff.rubber, color: down(k.a, 0.2), high: 1);
-  k.lens(const Offset(60, 47.6), 19.6, [(1, Ring.metal, k.b), (0.92, Ring.ribs, k.a), (0.78, Ring.words, _black), (0.6, Ring.grooves, _black)], glass: 0.44, one: BodyColours.blue, two: BodyColours.green, words: 'wide picture  95 mm  1:14', wordsAt: 0.69, wordSize: 2.2);
+  k.lens(
+    const Offset(60, 47.6),
+    19.6,
+    [(1, Ring.metal, k.b), (0.92, Ring.ribs, k.a), (0.78, Ring.words, _black), (0.6, Ring.grooves, _black)],
+    glass: 0.44,
+    one: BodyColours.blue,
+    two: BodyColours.green,
+    words: 'wide picture  95 mm  1:14',
+    wordsAt: 0.69,
+    wordSize: 2.2,
+  );
   k.display(const Rect.fromLTWH(91, 42, 13, 7), words: '10', size: 5.6);
   // The wide mouth, with a picture half out of it.
   k.plate(box(17, 68.6, 86, 8.8, 4), of: Stuff.satin, color: k.b, high: 0.8);
@@ -302,7 +484,18 @@ void blackout(Kit k) {
   k.flash(const Rect.fromLTWH(27, 22.4, 24, 9), frame: k.a);
   k.window(const Rect.fromLTWH(77, 22.4, 14, 9), rim: 0.8);
   k.lamp(const Offset(68, 27), 1.1, BodyColours.lampRed);
-  k.lens(const Offset(60, 50.4), 18.6, [(1, Ring.gloss, k.a), (0.9, Ring.black, up(k.a, 0.06)), (0.6, Ring.grooves, k.a)], glass: 0.42, one: k.b, two: BodyColours.violet, words: 'black  106 mm  f/11', wordsAt: 0.74, wordSize: 2.2, wordColor: k.b);
+  k.lens(
+    const Offset(60, 50.4),
+    18.6,
+    [(1, Ring.gloss, k.a), (0.9, Ring.black, up(k.a, 0.06)), (0.6, Ring.grooves, k.a)],
+    glass: 0.42,
+    one: k.b,
+    two: BodyColours.violet,
+    words: 'black  106 mm  f/11',
+    wordsAt: 0.74,
+    wordSize: 2.2,
+    wordColor: k.b,
+  );
   k.seamLine(13, 70, 107, 70, w: 0.5);
   k.ribs(const Rect.fromLTWH(18, 73, 10, 6), 5, up(k.a, 0.05));
   k.ribs(const Rect.fromLTWH(92, 73, 10, 6), 5, up(k.a, 0.05));
@@ -320,7 +513,12 @@ void _wedge(Kit k, {required void Function() face, required void Function() lid}
   if (k.sees(0.5)) {
     for (final d in [-1.0, 1.0]) {
       for (var i = 0; i < 5; i++) {
-        k.stroke(Offset(60 + d * (33 - i * 1.5), 33), Offset(60 + d * (39 - i * 1.7), 63), 0.4, BodyColours.light.at(0.1));
+        k.stroke(
+          Offset(60 + d * (33 - i * 1.5), 33),
+          Offset(60 + d * (39 - i * 1.7), 63),
+          0.4,
+          BodyColours.light.at(0.1),
+        );
       }
     }
   }
@@ -337,11 +535,31 @@ void six(Kit k) {
     },
     face: () {
       k.plate(soft([27, 60, 31, 34, 89, 34, 93, 60], 3), high: 1.4, bevel: 1.2);
-      k.lens(const Offset(52, 47), 12.6, [(1, Ring.gloss, _black), (0.86, Ring.words, _black), (0.62, Ring.grooves, _black)], glass: 0.46, one: BodyColours.blue, two: BodyColours.amber, words: 'one picture  f/11', wordsAt: 0.74, wordSize: 1.9);
-      k.lens(const Offset(79, 47), 6.2, [(1, Ring.gloss, _black), (0.84, Ring.paint, BodyColours.bone)], glass: 0.01, high: 1.2);
+      k.lens(
+        const Offset(52, 47),
+        12.6,
+        [(1, Ring.gloss, _black), (0.86, Ring.words, _black), (0.62, Ring.grooves, _black)],
+        glass: 0.46,
+        one: BodyColours.blue,
+        two: BodyColours.amber,
+        words: 'one picture  f/11',
+        wordsAt: 0.74,
+        wordSize: 1.9,
+      );
+      k.lens(
+        const Offset(79, 47),
+        6.2,
+        [(1, Ring.gloss, _black), (0.84, Ring.paint, BodyColours.bone)],
+        glass: 0.01,
+        high: 1.2,
+      );
       k.ball(const Offset(79, 47), 4.8, BodyColours.bone, flat: true);
       // One line of orange goes through everything, like a ribbon around a present.
-      for (final p in [box(63.6, 5.2, 3, 24.6), soft([64.2, 34.2, 67.2, 34.2, 67.8, 60, 64.6, 60], 0.1), box(63.8, 62, 4.6, 20)]) {
+      for (final p in [
+        box(63.6, 5.2, 3, 24.6),
+        soft([64.2, 34.2, 67.2, 34.2, 67.8, 60, 64.6, 60], 0.1),
+        box(63.8, 62, 4.6, 20),
+      ]) {
         k.sweep(p, [up(k.b, 0.35), k.b, down(k.b, 0.3)]);
       }
     },
@@ -366,9 +584,25 @@ void cream(Kit k) {
     },
     face: () {
       k.plate(soft([25, 62, 31, 33, 89, 33, 95, 62], 5), of: Stuff.leather, color: up(k.a, 0.3), high: 1.4, bevel: 1.2);
-      k.lens(const Offset(60, 47.4), 14, [(1, Ring.metal, k.b), (0.9, Ring.knurl, k.b), (0.78, Ring.words, _black), (0.6, Ring.grooves, _black)], glass: 0.48, one: BodyColours.amber, two: BodyColours.cyan, words: 'cream  116 mm  1:8', wordsAt: 0.69, wordSize: 1.7);
+      k.lens(
+        const Offset(60, 47.4),
+        14,
+        [(1, Ring.metal, k.b), (0.9, Ring.knurl, k.b), (0.78, Ring.words, _black), (0.6, Ring.grooves, _black)],
+        glass: 0.48,
+        one: BodyColours.amber,
+        two: BodyColours.cyan,
+        words: 'cream  116 mm  1:8',
+        wordsAt: 0.69,
+        wordSize: 1.7,
+      );
       k.plate(box(80, 42, 6, 11, 3), of: Stuff.gloss, color: BodyColours.bone, high: 1);
-      k.lens(const Offset(37.6, 47.6), 4.4, [(1, Ring.knurl, BodyColours.brass), (0.78, Ring.metal, BodyColours.brass)], glass: 0.01, high: 1);
+      k.lens(
+        const Offset(37.6, 47.6),
+        4.4,
+        [(1, Ring.knurl, BodyColours.brass), (0.78, Ring.metal, BodyColours.brass)],
+        glass: 0.01,
+        high: 1,
+      );
     },
   );
   k.fill(box2(13, 62, 94, 5.4, 3, 0), Stuff.brushed, k.b, bevel: 0.5);
@@ -392,7 +626,17 @@ void burnt(Kit k) {
     },
     face: () {
       k.plate(soft([27, 60, 31, 34, 89, 34, 93, 60], 2), of: Stuff.plastic, color: k.b, high: 1.4, bevel: 1.2);
-      k.lens(const Offset(52, 47), 12.6, [(1, Ring.paint, k.a), (0.86, Ring.words, _black), (0.62, Ring.grooves, _black)], glass: 0.46, one: BodyColours.amber, two: BodyColours.lampOrange, words: 'heat  103 mm  f/14', wordsAt: 0.74, wordSize: 1.8);
+      k.lens(
+        const Offset(52, 47),
+        12.6,
+        [(1, Ring.paint, k.a), (0.86, Ring.words, _black), (0.62, Ring.grooves, _black)],
+        glass: 0.46,
+        one: BodyColours.amber,
+        two: BodyColours.lampOrange,
+        words: 'heat  103 mm  f/14',
+        wordsAt: 0.74,
+        wordSize: 1.8,
+      );
       k.lens(const Offset(77, 47), 6, [(1, Ring.knurl, k.a), (0.8, Ring.metal, up(k.a, 0.2))], glass: 0.01, high: 1);
     },
   );
@@ -431,14 +675,36 @@ void peel(Kit k) {
     k.plate(box(x - 1.2, 60, 2.4, 20, 1), of: Stuff.steel, color: k.b, high: 0.6, upright: true);
   }
   k.plate(box(33, 22, 38, 41, 5), of: Stuff.brushed, color: k.b, high: 2, bevel: 1.2, dark: 0.7);
-  k.lens(const Offset(52, 42.6), 15.4, [(1, Ring.metal, k.b), (0.9, Ring.knurl, _black), (0.78, Ring.words, _black), (0.58, Ring.grooves, _black)], glass: 0.46, one: BodyColours.violet, two: BodyColours.amber, words: '1  2  4  8  15  30    114 mm  1:8.8', wordsAt: 0.68, wordSize: 1.7);
+  k.lens(
+    const Offset(52, 42.6),
+    15.4,
+    [(1, Ring.metal, k.b), (0.9, Ring.knurl, _black), (0.78, Ring.words, _black), (0.58, Ring.grooves, _black)],
+    glass: 0.46,
+    one: BodyColours.violet,
+    two: BodyColours.amber,
+    words: '1  2  4  8  15  30    114 mm  1:8.8',
+    wordsAt: 0.68,
+    wordSize: 1.7,
+  );
   // A folding finder on top, and a dial with the minutes to wait.
   k.plate(box(36, 3, 32, 9, 2), color: up(k.a, 0.08), high: 0.6);
   k.window(const Rect.fromLTWH(40, 4.8, 10, 5), rim: 0.6);
   k.window(const Rect.fromLTWH(55, 4.8, 9, 5), rim: 0.6, tint: BodyColours.amber);
   // The paper tabs: white with an arrow, yellow under it.
-  k.plate(soft([90, 52, 107, 50, 113, 55, 113, 60, 107, 65, 90, 63], 1), of: Stuff.card, color: BodyColours.lampYellow, high: 0.7, bevel: 0.3);
-  k.plate(soft([90, 33, 106, 31, 114, 38, 106, 45, 90, 43], 1), of: Stuff.card, color: BodyColours.paper, high: 1, bevel: 0.3);
+  k.plate(
+    soft([90, 52, 107, 50, 113, 55, 113, 60, 107, 65, 90, 63], 1),
+    of: Stuff.card,
+    color: BodyColours.lampYellow,
+    high: 0.7,
+    bevel: 0.3,
+  );
+  k.plate(
+    soft([90, 33, 106, 31, 114, 38, 106, 45, 90, 43], 1),
+    of: Stuff.card,
+    color: BodyColours.paper,
+    high: 1,
+    bevel: 0.3,
+  );
   k.word('pull', const Offset(99, 38), 4.6, BodyColours.lampRed, weight: 720, width: 80);
   k.word('60 s', const Offset(100, 57.6), 4, _black, weight: 680, width: 80);
   k.fill(box(87, 28, 4.4, 40, 1), Stuff.steel, k.b, bevel: 0.6, upright: true);

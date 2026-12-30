@@ -26,7 +26,17 @@ void sunday(Kit k) {
     const at = Offset(50, 152);
     for (var i = 0; i < 28; i++) {
       final a = i * 2 * pi / 28;
-      k.flat(poly([at.dx, at.dy, at.dx + cos(a - 0.055) * 200, at.dy + sin(a - 0.055) * 200, at.dx + cos(a + 0.055) * 200, at.dy + sin(a + 0.055) * 200]), up(k.a, 0.42).at(0.75));
+      k.flat(
+        poly([
+          at.dx,
+          at.dy,
+          at.dx + cos(a - 0.055) * 200,
+          at.dy + sin(a - 0.055) * 200,
+          at.dx + cos(a + 0.055) * 200,
+          at.dy + sin(a + 0.055) * 200,
+        ]),
+        up(k.a, 0.42).at(0.75),
+      );
     }
     k.flat(disc(at, 21.6), k.a);
     k.flat(disc(at, 19.4), k.b);
@@ -49,13 +59,23 @@ void party(Kit k) {
     final colours = [BodyColours.lampYellow, BodyColours.rose, BodyColours.lampBlue, BodyColours.lampOrange, k.b];
     for (var i = 0; i < 130; i++) {
       final at = Offset(k.wild(2, 98), k.wild(12, 168));
-      k.turned(at, k.wild(0, 3), () => k.flat(i % 3 == 0 ? disc(Offset.zero, 0.9) : box(-1.2, -0.5, 2.4, 1, 0.3), colours[i % 5]));
+      k.turned(
+        at,
+        k.wild(0, 3),
+        () => k.flat(i % 3 == 0 ? disc(Offset.zero, 0.9) : box(-1.2, -0.5, 2.4, 1, 0.3), colours[i % 5]),
+      );
     }
   });
   k.eyepiece(k.fitted(16.4, w: 78, h: 104), rim: 2.6, round: 4, rubber: _black);
   k.shutter(const Offset(50, 151), 13.6, ring: _black, cap: BodyColours.lampRed, cupped: false);
   // The switch for the flash is the largest thing beside it.
-  k.toggle(BodyUse.flash, const Rect.fromLTWH(68, 146, 24, 9), color: BodyColours.lampOrange, on: BodyColours.lampYellow, ink: k.a);
+  k.toggle(
+    BodyUse.flash,
+    const Rect.fromLTWH(68, 146, 24, 9),
+    color: BodyColours.lampOrange,
+    on: BodyColours.lampYellow,
+    ink: k.a,
+  );
   k.thumbWheel(BodyUse.light, const Rect.fromLTWH(8, 131.4, 20, 6), up(_black, 0.3), sign: false);
   _stick(k, BodyUse.roll, const Offset(15, 152), k.a);
   _stick(k, BodyUse.turn, const Offset(31, 165.4), k.a, r: 5);
@@ -64,13 +84,45 @@ void party(Kit k) {
 
 void expired(Kit k) {
   k.block(box(4, 5.6, 92, 169, 8), of: Stuff.plastic, color: up(_black, 0.12), deep: 2.4, bevel: 1.6);
-  final paper = poly([2.4, 12, 97.6, 12, 97.6, 134, 95, 137, 96, 141, 91, 144, 90, 149, 86, 151, 85, 156, 79, 158, 78, 163, 73, 164, 71, 168, 2.4, 168]);
+  final paper = poly([
+    2.4,
+    12,
+    97.6,
+    12,
+    97.6,
+    134,
+    95,
+    137,
+    96,
+    141,
+    91,
+    144,
+    90,
+    149,
+    86,
+    151,
+    85,
+    156,
+    79,
+    158,
+    78,
+    163,
+    73,
+    164,
+    71,
+    168,
+    2.4,
+    168,
+  ]);
   k.cast(paper, high: 1.2);
   k.flat(paper.shift(const Offset(0.9, 0.9)), BodyColours.paper);
   k.fill(paper, k.stuff, k.a, bevel: 0.5);
   k.inside(paper, () {
     for (var i = 0; i < 4; i++) {
-      k.flat(poly([0, 122 + i * 6, 100, 104 + i * 6, 100, 107.6 + i * 6, 0, 125.6 + i * 6]), mix([k.b, BodyColours.lampOrange, BodyColours.rose, BodyColours.cyan][i], k.a, 0.45));
+      k.flat(
+        poly([0, 122 + i * 6, 100, 104 + i * 6, 100, 107.6 + i * 6, 0, 125.6 + i * 6]),
+        mix([k.b, BodyColours.lampOrange, BodyColours.rose, BodyColours.cyan][i], k.a, 0.45),
+      );
     }
     k.sweep(Path()..addRect(const Rect.fromLTWH(2, 12, 96, 156)), [k.b.at(0.5), k.b.at(0.1), k.b.at(0), k.b.at(0.35)]);
     if (k.sees(0.3)) {
@@ -133,19 +185,44 @@ void pinhole(Kit k) {
     }
   }
   final s = k.fitted(18, w: 75, h: 100);
-  k.plate(box(s.left - 4.6, s.top - 4.6, s.width + 9.2, s.height + 9.2, 2), of: Stuff.brushed, color: BodyColours.brass, high: 1, upright: true);
-  for (final (x, y) in [(s.left - 2.4, s.top - 2.4), (s.right + 2.4, s.top - 2.4), (s.left - 2.4, s.bottom + 2.4), (s.right + 2.4, s.bottom + 2.4)]) {
+  k.plate(
+    box(s.left - 4.6, s.top - 4.6, s.width + 9.2, s.height + 9.2, 2),
+    of: Stuff.brushed,
+    color: BodyColours.brass,
+    high: 1,
+    upright: true,
+  );
+  for (final (x, y) in [
+    (s.left - 2.4, s.top - 2.4),
+    (s.right + 2.4, s.top - 2.4),
+    (s.left - 2.4, s.bottom + 2.4),
+    (s.right + 2.4, s.bottom + 2.4),
+  ]) {
     k.screw(Offset(x, y), 1.1, color: BodyColours.brass, angle: x + y);
   }
   k.line(box(s.left - 0.4, s.top - 0.4, s.width + 0.8, s.height + 0.8, 0.8), 0.7, BodyColours.deep);
   k.place(s, round: 0.6, lit: true);
   // The shutter is a small board on a pin.
   k.bar(const Rect.fromLTWH(38, 137, 24, 29), cap: down(k.a, 0.3), of: Stuff.wood, round: 1.6, sign: PhFill.circle);
-  k.dial(BodyUse.light, const Offset(18, 146), 9.4, color: BodyColours.brass, marks: const ['1s', '4s', '15', '1m', '4m']);
+  k.dial(
+    BodyUse.light,
+    const Offset(18, 146),
+    9.4,
+    color: BodyColours.brass,
+    marks: const ['1s', '4s', '15', '1m', '4m'],
+  );
   k.lever(BodyUse.lens, const Offset(76, 143), 13, 0.05, color: BodyColours.brass, w: 4.4);
   k.key(BodyUse.roll, const Offset(16, 165), w: 11, h: 8, round: 1.6, color: BodyColours.brass, of: Stuff.brushed);
   k.key(BodyUse.turn, const Offset(72, 163), w: 11, h: 8, round: 1.6, color: BodyColours.brass, of: Stuff.brushed);
-  k.key(BodyUse.controls, const Offset(86.4, 163), w: 11, h: 8, round: 1.6, color: BodyColours.brass, of: Stuff.brushed);
+  k.key(
+    BodyUse.controls,
+    const Offset(86.4, 163),
+    w: 11,
+    h: 8,
+    round: 1.6,
+    color: BodyColours.brass,
+    of: Stuff.brushed,
+  );
 }
 
 /// The plain back of a toy: a light plastic door with its latch.
@@ -155,12 +232,18 @@ void _door(Kit k, {double r = 8, Color? color, Stuff? of}) {
 }
 
 void plum(Kit k) {
+  k.hasBoth = k.flashes;
   _door(k, r: 6);
   k.plate(box(8, 11, 84, 158, 4), of: Stuff.leather, color: k.a, high: 0.2, bevel: 0.6);
   // The square picture leaves room above for the wheel of coloured glass.
   const wheel = Offset(76, 25);
   k.dial(BodyUse.light, wheel, 11, color: up(k.a, 0.1), marks: const ['-1', '0', '1']);
-  for (final (i, colour) in [BodyColours.lampRed, BodyColours.lampYellow, BodyColours.lampBlue, BodyColours.lampGreen].indexed) {
+  for (final (i, colour) in [
+    BodyColours.lampRed,
+    BodyColours.lampYellow,
+    BodyColours.lampBlue,
+    BodyColours.lampGreen,
+  ].indexed) {
     k.lamp(Offset(16.4 + i * 9, 32.6), 2.6, colour);
   }
   k.toggle(BodyUse.flash, const Rect.fromLTWH(15, 20, 24, 6.6), places: 3);
@@ -188,16 +271,37 @@ void biscuit(Kit k) {
   k.inside(p, () {
     k.line(p, 9, down(k.a, 0.45).at(0.5), blur: 3);
     for (var i = 0; i < 420; i++) {
-      k.flat(oval(Rect.fromCenter(center: Offset(k.wild(4, 96), k.wild(8, 172)), width: k.wild(0.4, 1.5), height: k.wild(0.3, 1))), (i.isEven ? down(k.a, 0.5) : up(k.a, 0.35)).at(0.28));
+      k.flat(
+        oval(
+          Rect.fromCenter(
+            center: Offset(k.wild(4, 96), k.wild(8, 172)),
+            width: k.wild(0.4, 1.5),
+            height: k.wild(0.3, 1),
+          ),
+        ),
+        (i.isEven ? down(k.a, 0.5) : up(k.a, 0.35)).at(0.28),
+      );
     }
   });
   final s = k.fitted(19, w: 72, h: 96);
-  k.plate(box(s.left - 5, s.top - 5, s.width + 10, s.height + 10, 13), of: Stuff.gloss, color: k.b, high: 1.4, bevel: 2, shine: false);
+  k.plate(
+    box(s.left - 5, s.top - 5, s.width + 10, s.height + 10, 13),
+    of: Stuff.gloss,
+    color: k.b,
+    high: 1.4,
+    bevel: 2,
+    shine: false,
+  );
   k.line(box(s.left - 0.8, s.top - 0.8, s.width + 1.6, s.height + 1.6, 8), 1.6, down(k.a, 0.7));
   k.place(s, round: 7.4, lit: true);
   // One button. Everything else is a hole in the biscuit.
   k.shutter(const Offset(50, 145), 14.4, ring: k.b, cap: BodyColours.lampRed, cupped: false);
-  for (final (use, x, y) in [(BodyUse.flash, 18.0, 134.0), (BodyUse.roll, 22.0, 153.0), (BodyUse.turn, 78.0, 153.0), (BodyUse.controls, 82.0, 134.0)]) {
+  for (final (use, x, y) in [
+    (BodyUse.flash, 18.0, 134.0),
+    (BodyUse.roll, 22.0, 153.0),
+    (BodyUse.turn, 78.0, 153.0),
+    (BodyUse.controls, 82.0, 134.0),
+  ]) {
     k.key(use, Offset(x, y), w: 11, h: 11, round: 5.5, color: down(k.a, 0.55), of: Stuff.gloss, size: 5.2);
   }
   k.thumbWheel(BodyUse.light, const Rect.fromLTWH(41, 166, 18, 3.4), down(k.a, 0.3), sign: false);
@@ -255,7 +359,13 @@ void ember(Kit k) {
   final body = box2(3, 5.6, 94, 169, 34, 12);
   k.block(body, color: mix(k.a, k.b, 0.16), deep: 2.4, bevel: 2.6);
   k.inside(body, () {
-    k.sweep(body, [k.b.at(0), k.b.at(0.06), k.b.at(0.9)], stops: const [0, 0.55, 1], from: Alignment.topCenter, to: Alignment.bottomCenter);
+    k.sweep(
+      body,
+      [k.b.at(0), k.b.at(0.06), k.b.at(0.9)],
+      stops: const [0, 0.55, 1],
+      from: Alignment.topCenter,
+      to: Alignment.bottomCenter,
+    );
     k.glow(const Offset(50, 170), 60, k.b, strength: 0.7);
   });
   k.edge(body, 1.8, light: 0.3);
@@ -287,6 +397,7 @@ void ink(Kit k) {
   k.key(BodyUse.roll, const Offset(14, 162), w: 11, h: 8, round: 1.6);
   k.key(BodyUse.controls, const Offset(29, 162.6), w: 11, h: 8, round: 1.6);
   k.key(BodyUse.turn, const Offset(72, 164), w: 10, h: 8, round: 1.6);
+  if (k.own) return;
   k.turned(const Offset(88.6, 164), -0.1, () {
     k.line(box(-7, -4, 14, 8, 1), 0.6, k.b.at(0.85));
     k.word('No 0417', Offset.zero, 3.2, k.b.at(0.9), weight: 800, width: 76);
@@ -300,7 +411,13 @@ void bubble(Kit k) {
   k.block(box(3, 5.6, 94, 169, 17), deep: 2.4, bevel: 2.4);
   k.fill(box(3, 126, 94, 5), Stuff.gloss, k.b, bevel: 0.4);
   // A round window, as round as what it sees; the picture itself stays square.
-  k.lens(const Offset(50, 67), 46, [(1, Ring.knurl, up(k.a, 0.06)), (0.955, Ring.paint, k.b), (0.925, Ring.cup, k.a)], glass: 0.01, high: 2.4);
+  k.lens(
+    const Offset(50, 67),
+    46,
+    [(1, Ring.knurl, up(k.a, 0.06)), (0.955, Ring.paint, k.b), (0.925, Ring.cup, k.a)],
+    glass: 0.01,
+    high: 2.4,
+  );
   k.flat(disc(const Offset(50, 67), 41), BodyColours.deep);
   k.place(k.fitted(67 - 39.4, w: 78.8, h: 78.8), round: 39.4, lit: true);
   k.around('round picture   180 degrees', const Offset(50, 67), 41, 2.2, k.b);
@@ -339,8 +456,21 @@ void sampler(Kit k) {
   // Four corners in the colours of the four lenses.
   k.ticks(s, k.b, long: 9);
   k.shutter(const Offset(50, 149), 14, ring: _chrome, cap: k.b, cupped: false);
-  for (final (i, (use, x, y)) in [(BodyUse.cameras, 18.0, 137.0), (BodyUse.roll, 22.0, 160.0), (BodyUse.turn, 78.0, 160.0), (BodyUse.controls, 82.0, 137.0)].indexed) {
-    k.key(use, Offset(x, y), w: 13, h: 13, round: 6.5, size: 6, color: [k.b, BodyColours.lampYellow, BodyColours.lampGreen, BodyColours.lampBlue][i]);
+  for (final (i, (use, x, y)) in [
+    (BodyUse.cameras, 18.0, 137.0),
+    (BodyUse.roll, 22.0, 160.0),
+    (BodyUse.turn, 78.0, 160.0),
+    (BodyUse.controls, 82.0, 137.0),
+  ].indexed) {
+    k.key(
+      use,
+      Offset(x, y),
+      w: 13,
+      h: 13,
+      round: 6.5,
+      size: 6,
+      color: [k.b, BodyColours.lampYellow, BodyColours.lampGreen, BodyColours.lampBlue][i],
+    );
   }
   k.thumbWheel(BodyUse.light, const Rect.fromLTWH(41, 168.6, 18, 3.4), k.b, sign: false);
   for (final (x, y) in [(8.0, 11.0), (92.0, 11.0), (8.0, 169.6), (92.0, 169.6)]) {

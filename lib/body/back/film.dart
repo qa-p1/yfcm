@@ -26,21 +26,39 @@ void _mirror(
   bool leather = false,
   Color? keys,
   Color? point,
+  Stuff? hide,
 }) {
   // What stands on the top plate looks over the edge.
   k.knob(18, 12.6, 15, 5, metal);
   k.knob(83, 12.6, 14, 4.4, metal);
   k.knob(83, 8.4, 6, 1.6, up(metal, 0.2), knurled: false);
-  k.block(Path.combine(PathOperation.union, box2(3, 13, 94, 162, 6, 7), soft([50 - hump - 5, 20, 50 - hump, 3.4, 50 + hump, 3.4, 50 + hump + 5, 20], soft_)), of: top, color: metal, deep: 1.6, bevel: 1.6);
-  final hide = k.stuff == Stuff.gloss || k.stuff == Stuff.metal ? Stuff.leather : k.stuff;
+  k.block(
+    Path.combine(
+      PathOperation.union,
+      box2(3, 13, 94, 162, 6, 7),
+      soft([50 - hump - 5, 20, 50 - hump, 3.4, 50 + hump, 3.4, 50 + hump + 5, 20], soft_),
+    ),
+    of: top,
+    color: metal,
+    deep: 1.6,
+    bevel: 1.6,
+  );
   final door = box(3, 20, 94, leather ? 150 : 109, 1);
-  k.fill(door, hide, skin ?? k.a, bevel: 0.7);
+  k.fill(door, hide ?? k.stuff, skin ?? k.a, bevel: 0.7);
   k.seamLine(3, 20, 97, 20, w: 0.4);
   k.seamLine(3, leather ? 170 : 129, 97, leather ? 170 : 129, w: 0.4);
   k.eyepiece(k.fitted(24.6, w: 74, h: 98.6), rim: 3.2, round: round, metal: metal, rubber: rubber);
   k.shutter(const Offset(50, 152), 14, ring: metal, cap: cap ?? up(metal, 0.1), cupped: cupped);
   k.dial(BodyUse.light, _side(mirror, 18.6, 146), 9.6, color: metal, marks: marks, point: point, swing: 0.8);
-  k.lever(BodyUse.lens, _side(mirror, 77, 141.6), 13, mirror ? pi : 0, color: metal, tip: tip, pull: mirror ? -0.7 : 0.7);
+  k.lever(
+    BodyUse.lens,
+    _side(mirror, 77, 141.6),
+    13,
+    mirror ? pi : 0,
+    color: metal,
+    tip: tip,
+    pull: mirror ? -0.7 : 0.7,
+  );
   final c = keys ?? down(metal, 0.12);
   final flash = k.flashes;
   k.key(BodyUse.roll, _side(mirror, 14, 165), w: 11, h: 7.4, color: c, of: Stuff.satin);
@@ -66,16 +84,38 @@ void linen(Kit k) {
 }
 
 void poppy(Kit k) {
-  _mirror(k, metal: k.b, hump: 14, soft_: 2.4, cap: BodyColours.lampRed, cupped: false, tip: k.a, point: BodyColours.lampRed);
-  k.word('28  35  50', const Offset(50, 16.4), 2.8, down(k.b, 0.7), cutIn: 0.6);
+  _mirror(
+    k,
+    metal: k.b,
+    hump: 14,
+    soft_: 2.4,
+    cap: BodyColours.lampRed,
+    cupped: false,
+    tip: k.a,
+    point: BodyColours.lampRed,
+  );
+  k.word('28  35  50', const Offset(50, 16.4), 2.8, k.inkOn(k.b), cutIn: 0.6);
   // The poppy opens around the button.
   for (var i = 0; i < 4; i++) {
-    k.line(Path()..addArc(Rect.fromCircle(center: const Offset(50, 152), radius: 16.2), i * pi / 2 + 0.2, pi / 2 - 0.4), 1.1, BodyColours.lampRed);
+    k.line(
+      Path()..addArc(Rect.fromCircle(center: const Offset(50, 152), radius: 16.2), i * pi / 2 + 0.2, pi / 2 - 0.4),
+      1.1,
+      BodyColours.lampRed,
+    );
   }
 }
 
 void velour(Kit k) {
-  _mirror(k, metal: up(k.a, 0.06), top: Stuff.matte, hump: 25, soft_: 5, leather: true, keys: up(k.a, 0.1), cap: up(k.a, 0.2));
+  _mirror(
+    k,
+    metal: up(k.a, 0.06),
+    top: Stuff.matte,
+    hump: 25,
+    soft_: 5,
+    leather: true,
+    keys: up(k.a, 0.1),
+    cap: up(k.a, 0.2),
+  );
   k.shoe(50, 4, w: 14, color: k.b);
   k.plate(box(36, 8, 28, 7.4, 2), of: Stuff.leather, color: k.a, high: 0.2, bevel: 0.4);
   k.word('motor', const Offset(50, 11.8), 3.2, up(k.b, 0.3), weight: 700);
@@ -93,14 +133,33 @@ void slate(Kit k) {
 }
 
 void noir(Kit k) {
-  k.block(Path.combine(PathOperation.union, box(3, 11, 94, 164, 13), soft([26, 26, 33, 3.4, 67, 3.4, 74, 26], 7)), color: up(k.a, 0.05), top: k.b, deep: 1.6, bevel: 2.4);
+  k.hasBoth = true;
+  k.block(
+    Path.combine(PathOperation.union, box(3, 11, 94, 164, 13), soft([26, 26, 33, 3.4, 67, 3.4, 74, 26], 7)),
+    color: up(k.a, 0.05),
+    top: k.b,
+    deep: 1.6,
+    bevel: 2.4,
+  );
   k.eyepiece(k.fitted(19, w: 79, h: 105), rim: 3.4, round: 4, rubber: up(k.a, 0.05));
   final dark = up(k.a, 0.09);
   k.shutter(const Offset(50, 151.6), 14.4, ring: k.b, cap: dark);
   // A dial without a single number: a row of dots, felt more than seen.
-  k.dial(BodyUse.light, const Offset(18.6, 145), 9.6, color: dark, marks: const ['.', '.', '|', '.', '.'], edge: Ring.ribs);
+  k.dial(
+    BodyUse.light,
+    const Offset(18.6, 145),
+    9.6,
+    color: dark,
+    marks: const ['.', '.', '|', '.', '.'],
+    edge: Ring.ribs,
+  );
   k.toggle(BodyUse.flash, const Rect.fromLTWH(74, 141, 17, 6.6), color: k.b, sign: true, ink: k.b);
-  for (final (use, x) in [(BodyUse.roll, 14.0), (BodyUse.cameras, 29.4), (BodyUse.turn, 71.4), (BodyUse.controls, 86.8)]) {
+  for (final (use, x) in [
+    (BodyUse.roll, 14.0),
+    (BodyUse.cameras, 29.4),
+    (BodyUse.turn, 71.4),
+    (BodyUse.controls, 86.8),
+  ]) {
     k.key(use, Offset(x, 165), w: 11, h: 7.4, color: dark, of: Stuff.matte, ink: up(k.b, 0.35));
   }
 }
@@ -121,7 +180,18 @@ void prism(Kit k) {
 
 void rosewood(Kit k) {
   final hide = mix(BodyColours.cork, k.b, 0.1);
-  _mirror(k, metal: k.a, top: Stuff.metal, soft_: 5, skin: down(k.a, 0.5), leather: true, keys: _brass, tip: k.b, cap: _brass);
+  _mirror(
+    k,
+    metal: k.a,
+    top: Stuff.metal,
+    hide: Stuff.leather,
+    soft_: 5,
+    skin: down(k.a, 0.5),
+    leather: true,
+    keys: _brass,
+    tip: k.b,
+    cap: _brass,
+  );
   // The case covers the lower half, closed by two straps with studs.
   k.inside(k.shell!, () {
     final cover = box2(1, 128.6, 98, 48, 2, 10);
@@ -129,7 +199,13 @@ void rosewood(Kit k) {
     k.stitches(flow([4, 131.4, 50, 131.4, 96, 131.4]), BodyColours.bone);
     k.stitches(flow([5.4, 133, 5.4, 160, 9, 171.4, 50, 172, 91, 171.4, 94.6, 160, 94.6, 133]), BodyColours.bone);
   });
-  k.lens(const Offset(50, 152), 15, [(1, Ring.metal, _brass), (0.9, Ring.cup, _brass), (0.76, Ring.black, _black)], glass: 0.01, high: 0.6);
+  k.lens(
+    const Offset(50, 152),
+    15,
+    [(1, Ring.metal, _brass), (0.9, Ring.cup, _brass), (0.76, Ring.black, _black)],
+    glass: 0.01,
+    high: 0.6,
+  );
   for (final x in [6.4, 93.6]) {
     k.plate(box(x - 2.6, 112, 5.2, 24, 2.4), of: Stuff.leather, color: down(hide, 0.2), high: 1);
     k.rivet(Offset(x, 132.6), 1.5, _brass);
@@ -137,27 +213,58 @@ void rosewood(Kit k) {
 }
 
 void twice(Kit k) {
-  _mirror(k, metal: k.b, hump: 15, soft_: 6, mirror: true, tip: BodyColours.copper, marks: const ['x2', 'x3', '1', 'x4', 'x9'], cap: BodyColours.copper);
+  _mirror(
+    k,
+    metal: k.b,
+    hump: 15,
+    soft_: 6,
+    mirror: true,
+    tip: BodyColours.copper,
+    marks: const ['x2', 'x3', '1', 'x4', 'x9'],
+    cap: BodyColours.copper,
+  );
   for (final (dx, colour) in [(-2.8, BodyColours.copper), (2.8, k.a)]) {
     k.line(disc(Offset(50 + dx, 11.6), 4.6), 1.1, colour);
   }
 }
 
 /// The back of a camera with a finder beside the lens: a stepped top, round shoulders.
-void _finder(Kit k, {required Color metal, Stuff top = Stuff.satin, double round = 18, Color? skin, Color? cap, Color rubber = _black, bool mirror = false, bool lit = true, Color? tip, Color? keys, double step = 46}) {
+void _finder(
+  Kit k, {
+  required Color metal,
+  Stuff top = Stuff.satin,
+  double round = 18,
+  Color? skin,
+  Color? cap,
+  Color rubber = _black,
+  bool mirror = false,
+  Color? tip,
+  Color? keys,
+  double step = 46,
+  Stuff? hide,
+}) {
   k.knob(18, 12, 15, 5, metal);
   k.knob(36, 12, 9, 3, metal);
   k.knob(84, 6.4, 13, 3, metal);
-  final whole = Path.combine(PathOperation.union, box2(3, 12.4, 94, 162.6, 7, round), box2(step, 6.8, 97 - step, 20, 5, 0));
+  final whole = Path.combine(
+    PathOperation.union,
+    box2(3, 12.4, 94, 162.6, 7, round),
+    box2(step, 6.8, 97 - step, 20, 5, 0),
+  );
   k.block(whole, of: top, color: metal, deep: 1.6, bevel: 1.6);
-  final hide = k.stuff == Stuff.metal ? Stuff.leather : k.stuff;
-  k.fill(both(whole, box(0, 21, 100, 146)), hide, skin ?? k.a, bevel: 0.7);
+  k.fill(both(whole, box(0, 21, 100, 146)), hide ?? k.stuff, skin ?? k.a, bevel: 0.7);
   k.inside(whole, () {
     k.seamLine(0, 21, 100, 21, w: 0.4);
     k.seamLine(0, 167, 100, 167, w: 0.4);
   });
   final s = k.fitted(26.4, w: 75, h: 100);
-  k.plate(box(s.left - 5, s.top - 5, s.width + 10, s.height + 10, 6), of: Stuff.satin, color: metal, high: 1.2, bevel: 1.2);
+  k.plate(
+    box(s.left - 5, s.top - 5, s.width + 10, s.height + 10, 6),
+    of: Stuff.satin,
+    color: metal,
+    high: 1.2,
+    bevel: 1.2,
+  );
   k.eyepiece(s, rim: 2.4, round: 1.8, rubber: rubber);
   k.ticks(s, BodyColours.lampYellow.at(0.75), long: 5, off: 1.1);
   k.shutter(const Offset(50, 150.6), 13.4, ring: metal, cap: cap ?? up(metal, 0.1));
@@ -170,9 +277,9 @@ void _finder(Kit k, {required Color metal, Stuff top = Stuff.satin, double round
 }
 
 void postcard(Kit k) {
-  _finder(k, metal: k.a, top: Stuff.brushed, skin: k.b, tip: _brass, rubber: down(k.b, 0.6));
+  _finder(k, metal: k.a, top: Stuff.brushed, hide: Stuff.leather, skin: k.b, tip: _brass, rubber: down(k.b, 0.6));
   k.worn(const [(7, 17, 3.6), (94, 10, 3.6), (50, 8, 2.4), (12, 170, 4), (88, 170.6, 4), (70, 17.6, 2)], _brass);
-  k.word('1954', const Offset(72, 14), 4, down(k.a, 0.7), weight: 640, cutIn: 0.5);
+  k.word('1954', const Offset(72, 14), 4, k.inkOn(k.a), weight: 640, cutIn: 0.5);
 }
 
 void harbour(Kit k) {
@@ -186,8 +293,23 @@ void harbour(Kit k) {
 
 void oak(Kit k) {
   _finder(k, metal: k.b, round: 24, step: 56);
-  k.lens(const Offset(66, 14), 4, [(1, Ring.metal, k.b), (0.8, Ring.black, _black)], glass: 0.6, one: BodyColours.cyan, high: 0.6);
-  k.lens(const Offset(79, 14), 4, [(1, Ring.metal, k.b), (0.8, Ring.black, _black)], glass: 0.6, one: BodyColours.amber, high: 0.6);
+  k.lens(
+    const Offset(66, 14),
+    4,
+    [(1, Ring.metal, k.b), (0.8, Ring.black, _black)],
+    glass: 0.6,
+    one: BodyColours.cyan,
+    high: 0.6,
+  );
+  k.lens(
+    const Offset(79, 14),
+    4,
+    [(1, Ring.metal, k.b), (0.8, Ring.black, _black)],
+    glass: 0.6,
+    one: BodyColours.amber,
+    high: 0.6,
+  );
+  if (k.own) return;
   // The seal again, smaller, where nobody opens the door unseen.
   const at = Offset(9, 128);
   k.cord(flow([3, 118, 7, 124, 10, 132, 5, 139]), 1, BodyColours.wax);
@@ -201,9 +323,30 @@ void oak(Kit k) {
 }
 
 void press(Kit k) {
-  _finder(k, metal: up(k.a, 0.05), top: Stuff.gloss, round: 8, mirror: true, cap: _brass, tip: _brass, keys: up(k.a, 0.12));
+  _finder(
+    k,
+    metal: up(k.a, 0.05),
+    top: Stuff.gloss,
+    round: 8,
+    mirror: true,
+    cap: _brass,
+    tip: _brass,
+    keys: up(k.a, 0.12),
+  );
   k.toggle(BodyUse.flash, const Rect.fromLTWH(81.4, 161, 13, 6), color: _brass, ink: k.b, sign: false);
-  k.worn(const [(6, 17, 4.6), (95, 9, 5), (48, 9, 3), (7, 171, 5), (93, 171, 5), (60, 18, 3), (30, 15, 3), (97, 60, 3), (3, 110, 3.4), (96, 130, 3), (40, 171, 2.6)], _brass);
+  k.worn(const [
+    (6, 17, 4.6),
+    (95, 9, 5),
+    (48, 9, 3),
+    (7, 171, 5),
+    (93, 171, 5),
+    (60, 18, 3),
+    (30, 15, 3),
+    (97, 60, 3),
+    (3, 110, 3.4),
+    (96, 130, 3),
+    (40, 171, 2.6),
+  ], _brass);
   k.turned(const Offset(72, 14.4), 0.03, () {
     k.plate(box(-15, -5, 30, 9.6, 0.8), of: Stuff.card, color: BodyColours.paper, high: 0.6, bevel: 0.3);
     k.word('PRESS  400', Offset.zero, 4.2, BodyColours.lampRed, weight: 800, width: 76);
@@ -229,23 +372,28 @@ void meadow(Kit k) {
   k.block(box(3, 5.6, 94, 169, 15), deep: 2.2, bevel: 2.4);
   k.plate(box(6.6, 9.4, 86.8, 118, 11), of: Stuff.satin, color: k.b, high: 0.4, bevel: 0.8);
   k.eyepiece(k.fitted(15.6, w: 78.6, h: 104.8), rim: 2.4, round: 4, rubber: down(k.a, 0.5));
-  k.inside(k.shell!, () {
-    for (var i = 0; i < 70; i++) {
-      final x = 2 + i * 1.4 + k.wild(-0.6, 0.6), h = k.wild(8, 25);
-      k.flat(
-        Path()
-          ..moveTo(x - 0.8, 178)
-          ..quadraticBezierTo(x, 178 - h * 0.6, x + k.wild(-4, 4), 178 - h)
-          ..quadraticBezierTo(x + 1.1, 178 - h * 0.5, x + 0.9, 178),
-        up(k.a, k.wild(0.12, 0.45)).at(0.75),
-      );
-    }
-  });
+  if (!k.own)
+    k.inside(k.shell!, () {
+      for (var i = 0; i < 70; i++) {
+        final x = 2 + i * 1.4 + k.wild(-0.6, 0.6), h = k.wild(8, 25);
+        k.flat(
+          Path()
+            ..moveTo(x - 0.8, 178)
+            ..quadraticBezierTo(x, 178 - h * 0.6, x + k.wild(-4, 4), 178 - h)
+            ..quadraticBezierTo(x + 1.1, 178 - h * 0.5, x + 0.9, 178),
+          up(k.a, k.wild(0.12, 0.45)).at(0.75),
+        );
+      }
+    });
   // Two flowers in the grass are keys.
   k.shutter(const Offset(50, 149), 13.6, ring: k.b, cap: k.b);
   k.dial(BodyUse.light, const Offset(18, 144), 9, color: k.b);
   k.toggle(BodyUse.flash, const Rect.fromLTWH(75, 141, 16, 6.4), color: k.b);
-  for (final (use, x, y) in [(BodyUse.roll, 27.0, 164.0), (BodyUse.turn, 71.0, 164.6), (BodyUse.controls, 87.0, 161.0)]) {
+  for (final (use, x, y) in [
+    (BodyUse.roll, 27.0, 164.0),
+    (BodyUse.turn, 71.0, 164.6),
+    (BodyUse.controls, 87.0, 161.0),
+  ]) {
     final at = Offset(x, y);
     k.key(use, at, w: 12, h: 12, shape: k.star(at, 6.6, n: 8, waist: 0.82), of: Stuff.satin, size: 5);
   }
@@ -259,7 +407,14 @@ void atelier(Kit k) {
   k.well(s, rim: 3, round: 0.8, color: k.b, lit: true);
   // The two doors stand open left and right of the window.
   for (final x in [1.4, 91.6]) {
-    k.plate(box(x, s.top + 6, 7, s.height - 12, 1.6), of: Stuff.brushed, color: up(k.a, 0.1), high: 1.6, upright: true, dark: 0.65);
+    k.plate(
+      box(x, s.top + 6, 7, s.height - 12, 1.6),
+      of: Stuff.brushed,
+      color: up(k.a, 0.1),
+      high: 1.6,
+      upright: true,
+      dark: 0.65,
+    );
     k.ribs(Rect.fromLTWH(x + 1.8, s.center.dy - 11, 3.4, 22), 7, k.a, upright: false);
   }
   k.shutter(const Offset(50, 153), 13.6, ring: k.a, cap: BodyColours.lampRed, cupped: false);
@@ -287,7 +442,7 @@ void titan(Kit k) {
   for (final (x, y) in [(7.0, 14.0), (93.0, 14.0), (7.0, 126.0), (93.0, 126.0)]) {
     k.screw(Offset(x, y), 1.4, color: k.a, angle: x + y);
   }
-  k.word('titanium', const Offset(50, 134.4), 3, down(k.a, 0.75), weight: 600, cutIn: 0.5);
+  k.word('titanium', const Offset(50, 134.4), 3, k.inkOn(k.a), weight: 600, cutIn: 0.5);
 }
 
 void mono35(Kit k) {
@@ -345,8 +500,20 @@ void neon(Kit k) {
   k.screen(s, rim: 2.6, band: k.b);
   k.shutter(const Offset(50, 150), 14, ring: up(k.a, 0.2), cap: k.b, cupped: false);
   k.dial(BodyUse.light, const Offset(82, 144.6), 9.6, color: up(k.a, 0.25), point: k.b);
-  k.dial(BodyUse.lens, const Offset(18, 144.6), 9.6, color: up(k.a, 0.25), marks: const ['.5', '1', '2', '5', '8'], point: k.b);
-  for (final (use, x) in [(BodyUse.roll, 13.6), (BodyUse.cameras, 28.6), (BodyUse.turn, 71.4), (BodyUse.controls, 86.4)]) {
+  k.dial(
+    BodyUse.lens,
+    const Offset(18, 144.6),
+    9.6,
+    color: up(k.a, 0.25),
+    marks: const ['.5', '1', '2', '5', '8'],
+    point: k.b,
+  );
+  for (final (use, x) in [
+    (BodyUse.roll, 13.6),
+    (BodyUse.cameras, 28.6),
+    (BodyUse.turn, 71.4),
+    (BodyUse.controls, 86.4),
+  ]) {
     k.key(use, Offset(x, 164.4), w: 11, h: 7, round: 1.6, color: up(k.a, 0.12), ink: k.b);
   }
 }
@@ -365,7 +532,13 @@ void matinee(Kit k) {
   k.key(BodyUse.turn, const Offset(86, 66), w: 11, h: 9, of: Stuff.brushed, round: 1.6);
   k.key(BodyUse.controls, const Offset(86, 86), w: 11, h: 9, of: Stuff.brushed, round: 1.6);
   for (final x in [14.0, 86.0]) {
-    k.lens(Offset(x, 114), 8.4, [(1, Ring.metal, k.b), (0.88, Ring.black, k.a), (0.4, Ring.metal, k.b)], glass: 0.01, high: 0.8);
+    k.lens(
+      Offset(x, 114),
+      8.4,
+      [(1, Ring.metal, k.b), (0.88, Ring.black, k.a), (0.4, Ring.metal, k.b)],
+      glass: 0.01,
+      high: 0.8,
+    );
     for (var i = 0; i < 3; i++) {
       k.hole(disc(turn(Offset(x, 114), 5.2, i * 2 * pi / 3 + 0.5), 1.6), color: _black, deep: 0.4);
     }
@@ -380,7 +553,7 @@ void drain(Kit k) {
   for (final (x, y) in [(7.4, 10.4), (92.6, 10.4), (7.4, 170.0), (92.6, 170.0)]) {
     k.screw(Offset(x, y), 1.8, angle: x + y);
   }
-  k.word('ISO 100 K   5600   180', const Offset(50, 10.6), 3.2, down(k.a, 0.8), weight: 620, cutIn: 0.4);
+  k.word('ISO 100 K   5600   180', const Offset(50, 10.6), 3.2, k.inkOn(k.a), weight: 620, cutIn: 0.4);
   final s = k.fitted(18, w: 76.5, h: 102);
   k.screen(s, rim: 3.4, round: 0.8, color: k.b);
   k.plate(box(6.4, 127, 87.2, 45, 3), of: Stuff.matte, color: up(k.b, 0.06), high: 0.4, bevel: 0.7);

@@ -40,6 +40,9 @@ class Settings extends Notifier<Map<String, Object?>> {
 
   T get<T extends Object>(Setting<T> s) => state.pick(s);
 
+  /// All of it as it is now.
+  Map<String, Object?> get all => state;
+
   void set<T extends Object>(Setting<T> s, T value) {
     state = {...state, s.name: value};
     _soon?.cancel();

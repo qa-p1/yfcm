@@ -194,16 +194,23 @@ class PartPanel extends ConsumerWidget {
               child: Text(tool.name, style: YfType.title.copyWith(color: p.ink)),
             ),
             if (all.says(tool.extra))
-              Tap(
-                label: 'As ${c.name} has it',
-                round: 14,
-                onTap: () {
-                  tool.put(ref, 'camera');
-                  ref.read(targetProvider.notifier).aim(null);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text('Like ${c.name}', style: YfType.strong.copyWith(color: p.accentText)),
+              Flexible(
+                child: Tap(
+                  label: 'As ${c.name} has it',
+                  round: 14,
+                  onTap: () {
+                    tool.put(ref, 'camera');
+                    ref.read(targetProvider.notifier).aim(null);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      'Like ${c.name}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: YfType.strong.copyWith(color: p.accentText),
+                    ),
+                  ),
                 ),
               ),
           ],

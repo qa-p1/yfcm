@@ -247,6 +247,8 @@ void main() {
     final scope = ProviderScope.containerOf(t.element(find.byType(FramesPage)));
     final snap = cameras.firstWhere((c) => c.id == 'snap');
     expect(Extras.of(scope.read(settingsProvider)).on(snap, Extra.frame), {'kind': 'mini'});
+    await t.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await t.pump(const Duration(milliseconds: 400));
     await t.tapOn('No frame');
     await t.pump();
     expect(Extras.of(scope.read(settingsProvider)).on(snap, Extra.frame), isNull);

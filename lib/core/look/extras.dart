@@ -38,6 +38,9 @@ class Usual {
         'star': {'rays': 4, 'long': 0.4, 'angle': 45.0, 'much': 0.6},
         'sparkle': 0.4,
       },
+      'mirrors' => {
+        'mirrors': {'count': 6, 'x': 0.42, 'y': 0.46, 'angle': 12.0},
+      },
       _ => null,
     },
     Extra.frame => switch (c.frame) {

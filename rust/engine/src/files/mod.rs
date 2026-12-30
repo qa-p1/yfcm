@@ -9,6 +9,10 @@ use zune_jpeg::{
 
 use crate::{EngineError, Picture, Pixels};
 
+mod ljpeg;
+mod raw;
+pub use raw::{Raw, open_raw};
+
 /// A photo out of a file, as it lies in it, and its data.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opened {
@@ -53,6 +57,43 @@ pub fn open_photo(data: &[u8]) -> Result<Option<Opened>, EngineError> {
         return Ok(Some(Opened { wide: info.width, high: info.height, rgba, exif: Exif::default() }));
     }
     Ok(None)
+}
+
+/// Size and data of a JPEG or PNG from its head, without opening the picture.
+pub fn photo_size(data: &[u8]) -> Option<((u32, u32), Exif)> {
+    if data.starts_with(&[0xFF, 0xD8]) {
+        let mut d = JpegDecoder::new(ZCursor::new(data));
+        d.decode_headers().ok()?;
+        let (wide, high) = d.dimensions()?;
+        return Some(((wide as u32, high as u32), d.exif().and_then(|b| read_exif(b)).unwrap_or_default()));
+    }
+    let n = |at: usize| Some(u32::from_be_bytes(data.get(at..at + 4)?.try_into().ok()?));
+    data.starts_with(b"\x89PNG").then(|| Some(((n(16)?, n(20)?), Exif::default())))?
+}
+
+/// One part of a JPEG in the size it has in the file. Rows may have space at their end.
+pub struct JpegPlane {
+    pub wide: usize,
+    pub high: usize,
+    pub line: usize,
+    pub data: Vec<u8>,
+}
+
+/// A JPEG as brightness and two colours, for the frames of a webcam. A grey one has only brightness.
+pub fn jpeg_planes(data: &[u8]) -> Option<(u32, u32, Vec<JpegPlane>)> {
+    let mut d = JpegDecoder::new(ZCursor::new(data));
+    d.decode_headers().ok()?;
+    let (wide, high) = d.dimensions()?;
+    let mut raw = d.raw_output();
+    let (n, layout) = (raw.num_components()?, raw.layout()?);
+    if n != 1 && n != 3 {
+        return None;
+    }
+    let mut out: Vec<JpegPlane> = (layout[..n].iter())
+        .map(|l| JpegPlane { wide: l.width, high: l.height, line: l.stride, data: vec![0; l.byte_size] })
+        .collect();
+    raw.decode_into_planes(&mut out.iter_mut().map(|p| p.data.as_mut_slice()).collect::<Vec<_>>()).ok()?;
+    Some((wide as u32, high as u32, out))
 }
 
 /// What is written in a JPEG about how it was taken, without looking at the picture.

@@ -18,7 +18,7 @@ mod source;
 
 pub use draw::{Cutout, Gate, Layer, Layout, Room, STICKERS, Sheet, layout, sticker_picture};
 pub use fake::{Fake, FakeSettings};
-pub use files::{Opened, jpeg, jpeg_exif, open_photo, save};
+pub use files::{JpegPlane, Opened, Raw, jpeg, jpeg_exif, jpeg_planes, open_photo, open_raw, photo_size, save};
 pub use gpu::{EngineError, Gpu};
 pub use half::f16;
 pub use hdr::{Light, read_hdr};

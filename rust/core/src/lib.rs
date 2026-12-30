@@ -8,6 +8,7 @@ mod params;
 pub mod parts;
 mod recipe;
 mod table;
+mod usual;
 
 pub use camera::{Aspect, Body, Camera, Flash, Front, Mode, Stamp, cameras};
 pub use cube::{CubeError, read_cube, write_cube};

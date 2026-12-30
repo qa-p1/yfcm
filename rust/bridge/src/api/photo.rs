@@ -1,7 +1,7 @@
 use std::{path::Path, sync::Mutex, time::Instant};
 
 use yfcm_core::Recipe;
-use yfcm_engine::{Engine, Look, Pixels, Sheet, Shot, Source, View, jpeg, open_photo, save};
+use yfcm_engine::{Engine, Look, Pixels, Raw, Sheet, Shot, Source, View, jpeg, open_photo, open_raw, save};
 
 use crate::{
     native::{Seen, open_by_system},
@@ -69,7 +69,14 @@ fn open(path: &str, longest: u32, zoom: f32) -> Result<(Source, yfcm_core::Exif)
         Some(Seen::Light((w, h, light), exif)) => {
             Source::linear(&gpu, w, h, &light).map(|s| (s, exif)).map_err(|e| e.to_string())
         }
-        None => Err("this kind of file is not known here".into()),
+        // Not every system knows RAW files.
+        None => match open_raw(&std::fs::read(path).map_err(|e| e.to_string())?, enough).map_err(|e| e.to_string())? {
+            Some(Raw::Light { wide, high, light, exif }) => {
+                Source::linear(&gpu, wide, high, &light).map(|s| (s, exif)).map_err(|e| e.to_string())
+            }
+            Some(Raw::Finished(o)) => finished(o),
+            None => Err("this kind of file is not known here".into()),
+        },
     }
 }
 

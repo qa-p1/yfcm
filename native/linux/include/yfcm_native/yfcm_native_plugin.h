@@ -11,4 +11,7 @@ G_BEGIN_DECLS
 
 FLUTTER_PLUGIN_EXPORT void yfcm_native_plugin_register_with_registrar(FlPluginRegistrar* registrar);
 
+// `yfcm develop` and the other words of the command line, without a window. -1 when the window should open.
+FLUTTER_PLUGIN_EXPORT int yfcm_native_command_line(int argc, char** argv);
+
 G_END_DECLS

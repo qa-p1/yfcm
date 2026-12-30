@@ -1,0 +1,19 @@
+//! Makes pictures out of light: the live picture, the photo, the film, the thumbnails and the samples, with one set of
+//! shaders on all systems.
+//!
+//! [`Engine`] owns the graphics card. A [`Source`] is light from a camera or a file, a [`Look`] is a camera ready to use,
+//! a [`Shot`] says how large and with which dice. The same steps run for a tile of a large photo and for a live frame.
+mod gpu;
+mod look;
+mod picture;
+mod plan;
+mod room;
+mod source;
+
+pub use gpu::{EngineError, Gpu};
+pub use look::Look;
+pub use picture::{Picture, Pixels};
+pub use plan::{Shot, View};
+pub use room::Engine;
+pub use source::Source;
+pub use wgpu;

@@ -16,3 +16,14 @@ What each task of this group left behind: commit, tests, numbers, and what the n
 - `reference/golden.py` writes the numbers of the Python reference to `rust/core/tests/golden`. All 88 cameras are within 0.002 of them on 54 colours, stolen looks within 0.004.
 - A recipe keeps the numbers of its camera, so an old shot does not change when a camera does. What a newer yfcm wrote is kept.
 - Not here yet: grain, glow and dark edges of a stolen look. They are measured with the engine at hand, in N4.
+
+## F3 the engine
+
+- `rust/engine`: `Gpu` (the card, pipelines, grain), `Source` (light), `Look` (a camera ready to use), `Shot` (size, part, dice), `Engine` (draws). One shader file, `src/yfcm.wgsl`, in the order of `docs/engine.md`.
+- `Engine::paint` draws a live frame into a texture. `Engine::develop` makes a photo in bands of 3 million pixels, so a large one needs little memory; `develop_deep` has more than 8 bits, `develop_bands` hands out rows for an encoder.
+- A camera with few pixels works at the size of its sensor from the first step, so it is also the quickest one live.
+- `tests/reference.rs`: all 88 cameras on three scenes, without what is thrown like dice, against `reference/engine.py`. Mean difference 0.0020, farthest 0.0134 (pocket 4 by day, dots of its pattern). The limit is 0.015. It runs `reference/render.py` once and keeps the pictures in `rust/target/reference`; `YFCM_PYTHON` names another Python.
+- `tests/steps.rs`: no seams between bands, small and large look the same, an old photo without a look comes out as it went in, turning and cutting, grain as strong as in the reference and fixed by its seed, more than 8 bits, wrong sizes are errors.
+- All 88 were looked at on two sheets, day and night: `cargo run --example sheet -p yfcm-engine -- day out.ppm`.
+- Where it differs from the reference on purpose: the reference reads a sensor half a pixel beside its middle, the engine does not. Lines of a tape and spots of colour grain grow with the picture, in the reference they had a fixed size in pixels.
+- Speed says nothing yet: the machine here draws in software.

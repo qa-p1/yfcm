@@ -1,0 +1,20 @@
+[package]
+name = "yfcm-engine"
+description = "Makes pictures: live, developed, film, thumbnails. One set of shaders for all systems."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+yfcm-core.workspace = true
+bytemuck.workspace = true
+half.workspace = true
+pollster.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+half.workspace = true
+
+[lints]
+workspace = true

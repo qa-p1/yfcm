@@ -1,5 +1,5 @@
 [workspace]
-members = ["core"]
+members = ["core", "engine"]
 resolver = "3"
 
 [workspace.package]
@@ -12,6 +12,10 @@ publish = false
 yfcm-core = { path = "core" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
+bytemuck = { version = "1.25.2", features = ["derive"] }
+half = { version = "2.7.1", features = ["bytemuck"] }
+pollster = "1.0.3"
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12", "gles"] }
 
 [workspace.lints.clippy]
 unwrap_used = "warn"

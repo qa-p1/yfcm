@@ -229,15 +229,7 @@ void ortho(Kit k) {
 void snap(Kit k) {
   k.ground(60, 82, 88);
   k.knob(29, 13, 13, 3, k.b, knurled: false);
-  final body = Path()
-    ..moveTo(60, 12)
-    ..cubicTo(98, 12, 109, 20, 109, 44)
-    ..cubicTo(109, 58, 103, 60, 101, 70)
-    ..cubicTo(99, 81, 92, 82, 60, 82)
-    ..cubicTo(28, 82, 21, 81, 19, 70)
-    ..cubicTo(17, 60, 11, 58, 11, 44)
-    ..cubicTo(11, 20, 22, 12, 60, 12)
-    ..close();
+  final body = box(11, 12, 98, 70, 33);
   k.block(body, deep: 2.6, bevel: 3.4);
   // The large flash is a round face of its own.
   k.bowl(const Offset(34, 32), 11.6, color: _chrome);
@@ -406,7 +398,7 @@ void burnt(Kit k) {
   );
   _slot(k, const Rect.fromLTWH(24, 70, 72, 4), k.a);
   // Sun and heat: brown edges, and a crack through all of it.
-  k.inside(shellOf(k), () {
+  k.inside(k.shell!, () {
     for (final (x, y, r) in [(16.0, 80.0, 15.0), (106.0, 66.0, 13.0)]) {
       k.glow(Offset(x, y), r, k.b, strength: 0.2);
       k.flat(disc(Offset(x, y), r * 0.5), BodyColours.film.at(0.1));
@@ -427,8 +419,6 @@ void burnt(Kit k) {
   crack([14, 66, 20, 68, 21, 73, 28, 76, 30, 81]);
   crack([21, 73, 17, 77]);
 }
-
-Path shellOf(Kit k) => k.shell ?? Path();
 
 void peel(Kit k) {
   k.ground(56, 82, 100);

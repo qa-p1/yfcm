@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/widgets.dart' show IconData;
-import 'package:yf_kit/yf_kit.dart';
 
 import '../core/cameras.dart';
 import 'colours.dart';
@@ -25,12 +24,16 @@ typedef Hoop = (double, Ring, Color);
 
 /// The parts of a camera. Everything is drawn with the [Pen], so everything stands in the same light.
 class Kit extends Pen {
-  Kit(Canvas c, double px, this.look, {String id = '', this.flashes = true}) : super(c, px, _seed('$id${look.special}'));
+  Kit(Canvas c, double px, this.look, {this.id = '', this.flashes = true, this.ratio = 0.75}) : super(c, px, _seed('$id${look.special}'));
 
+  final String id;
   final BodyLook look;
 
   /// Whether the camera has a flash.
   final bool flashes;
+
+  /// Width to height of its pictures when the phone stands upright.
+  final double ratio;
 
   late final Color a = Color(look.main), b = Color(look.second);
   late final Stuff stuff = Stuff.of(look.material);
@@ -40,6 +43,12 @@ class Kit extends Pen {
   final controls = <BodyControl>[];
   Rect picture = Rect.zero;
   double pictureRound = 0;
+
+  /// The largest picture of this camera in a room of [w] by [h], its upper edge at [top].
+  Rect fitted(double top, {double w = 84, double h = 112, double x = 50}) {
+    final wide = min(w, h * ratio);
+    return Rect.fromLTWH(x - wide / 2, top, wide, wide / ratio);
+  }
 
   /// The outline of the last body, for what must stay on it.
   Path? shell;
@@ -347,7 +356,7 @@ class Kit extends Pen {
         if (sees(2 * pi * r / n, 1.7)) {
           final deep = r * (kind == Ring.knurl ? 0.075 : 0.1), w = 2 * pi * r / n;
           for (var i = 0; i < n; i++) {
-            final x = i * 2 * pi / n;
+            final x = i * 2 * pi / n + spin;
             final lit = (cos(x - pi * 1.25) + 1) / 2;
             stroke(turn(at, r - deep, x), turn(at, r - 0.1, x), w * 0.42, _k.at(0.62));
             stroke(turn(at, r - deep, x + w / r * 0.45), turn(at, r - 0.1, x + w / r * 0.45), w * 0.34, _w.at(0.08 + 0.42 * lit * lit));
@@ -701,19 +710,15 @@ class Kit extends Pen {
 
   // ---- the back: parts that work
 
-  void _works(BodyUse use, BodyKind kind, Rect r, void Function(double v) draw, {int places = 0}) {
+  /// Names a part that works and says how it is drawn when it has moved by `v`.
+  void works(BodyUse use, BodyKind kind, Rect r, void Function(double v) draw, {int places = 0, bool round = false}) {
     final hit = Rect.fromCenter(center: r.center, width: max(14, r.width), height: max(14, r.height));
-    controls.add(BodyControl(use, kind, hit, places: places));
+    controls.add(BodyControl(use, kind, hit, places: places, round: round));
     moving.add((s) => draw(s[use]));
   }
 
-  static const icons = {
-    BodyUse.flash: Ph.lightning,
-    BodyUse.light: Ph.sun,
-    BodyUse.lens: Ph.magnifyingGlassPlus,
-    BodyUse.roll: Ph.play,
-    BodyUse.turn: Ph.cameraRotate,
-    BodyUse.cameras: Ph.camera,
-    BodyUse.controls: Ph.slidersHorizontal,
-  };
+  /// How far the ribs of a ring are turned while it is drawn.
+  double spin = 0;
+
+  void hoop(Offset at, double r, Ring kind, Color color) => _hoop(at, r, kind, color);
 }

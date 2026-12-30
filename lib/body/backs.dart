@@ -1,0 +1,48 @@
+import 'back/compact.dart';
+import 'back/phone.dart';
+import 'back/plastic.dart';
+import 'kit.dart';
+
+/// The back of each camera of the file.
+const backs = <String, void Function(Kit)>{
+  'ruby': ruby,
+  'frost': frost,
+  'peach': peach,
+  'lagoon': lagoon,
+  'pebble': pebble,
+  'orchid': orchid,
+  'lilac': lilac,
+  'skyline': skyline,
+  'fern': fern,
+  'brick': brick,
+  'mint': mint,
+  'tide': tide,
+  'barrel': barrel,
+  'honey': honey,
+  'alley': alley,
+  'sherbet': sherbet,
+  'slide': slide,
+  'flip': flip,
+  'first': first,
+  'keys': keys,
+  'selfie': selfie,
+  'webcam': webcam,
+  'pocket4': pocket4,
+  'pix': pix,
+  'sunday': sunday,
+  'party': party,
+  'splash': splash,
+  'expired': expired,
+  'plum': plum,
+  'biscuit': biscuit,
+  'leaky': leaky,
+  'holes': holes,
+  'ember': ember,
+  'ink': ink,
+  'wiggle': wiggle,
+  'bubble': bubble,
+  'sampler': sampler,
+  'pinhole': pinhole,
+  'sparkle': sparkle,
+  'clip': clip,
+};

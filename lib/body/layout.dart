@@ -62,7 +62,7 @@ enum BodyKind {
 
 /// One part of the back that works.
 class BodyControl {
-  const BodyControl(this.use, this.kind, this.rect, {this.places = 0});
+  const BodyControl(this.use, this.kind, this.rect, {this.places = 0, this.round = false});
   final BodyUse use;
   final BodyKind kind;
 
@@ -71,6 +71,12 @@ class BodyControl {
 
   /// How many places a switch has, or 0 when it moves freely.
   final int places;
+
+  /// Whether only the circle in [rect] belongs to it.
+  final bool round;
+
+  /// Whether a finger at [at] means this part.
+  bool holds(Offset at) => round ? (at - rect.center).distance <= rect.shortestSide / 2 : rect.contains(at);
 }
 
 /// Where everything is on one side of a body, in units of `side.size`.
@@ -86,6 +92,7 @@ class BodyLayout {
   final List<BodyControl> controls;
 
   Size get size => side.size;
+  BodyControl? at(Offset place) => controls.where((c) => c.holds(place)).firstOrNull;
   BodyControl? of(BodyUse use) => controls.where((c) => c.use == use).firstOrNull;
   BodyControl get shutter => of(BodyUse.shutter)!;
 }
@@ -93,14 +100,19 @@ class BodyLayout {
 /// How far the parts have moved. What is not named rests at 0.
 @immutable
 class BodyState {
-  const BodyState([this.at = const {}]);
+  const BodyState([this.at = const {}, this.count]);
   final Map<BodyUse, double> at;
+
+  /// What the small window for the number of pictures says.
+  final String? count;
   double operator [](BodyUse use) => at[use] ?? 0;
-  BodyState having(BodyUse use, double v) => BodyState({...at, use: v});
+  BodyState having(BodyUse use, double v) => BodyState({...at, use: v}, count);
 
   @override
   bool operator ==(Object other) =>
-      other is BodyState && other.at.length == at.length && at.entries.every((e) => other.at[e.key] == e.value);
+      other is BodyState &&
+      other.count == count &&
+      other.at.length == at.length && at.entries.every((e) => other.at[e.key] == e.value);
   @override
-  int get hashCode => Object.hashAllUnordered(at.entries.map((e) => Object.hash(e.key, e.value)));
+  int get hashCode => Object.hash(count, Object.hashAllUnordered(at.entries.map((e) => Object.hash(e.key, e.value))));
 }

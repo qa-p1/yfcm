@@ -11,18 +11,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `from`
 
 /// Starts a camera that is not there and plays the scenes (`.hdr`) into a live picture, 30 times a second.
-Future<void> fakeStart({
-  required int live,
-  required List<Uint8List> scenes,
-  required FakeShape shape,
-}) => RustLib.instance.api.crateApiFakeFakeStart(
-  live: live,
-  scenes: scenes,
-  shape: shape,
-);
+Future<void> fakeStart({required int live, required List<Uint8List> scenes, required FakeShape shape}) =>
+    RustLib.instance.api.crateApiFakeFakeStart(live: live, scenes: scenes, shape: shape);
 
-void fakeShape({required FakeShape shape}) =>
-    RustLib.instance.api.crateApiFakeFakeShape(shape: shape);
+void fakeShape({required FakeShape shape}) => RustLib.instance.api.crateApiFakeFakeShape(shape: shape);
 
 /// Takes a photo and writes it as a JPEG, as a phone would.
 Future<void> fakePhoto({required String path, required String taken}) =>
@@ -47,12 +39,7 @@ class FakeShape {
   });
 
   @override
-  int get hashCode =>
-      scene.hashCode ^
-      lens.hashCode ^
-      focus.hashCode ^
-      ev.hashCode ^
-      flash.hashCode;
+  int get hashCode => scene.hashCode ^ lens.hashCode ^ focus.hashCode ^ ev.hashCode ^ flash.hashCode;
 
   @override
   bool operator ==(Object other) =>

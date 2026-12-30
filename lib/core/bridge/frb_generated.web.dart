@@ -116,9 +116,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FakeShape sse_decode_fake_shape(SseDeserializer deserializer);
 
   @protected
-  List<Uint8List> sse_decode_list_list_prim_u_8_strict(
-    SseDeserializer deserializer,
-  );
+  List<Uint8List> sse_decode_list_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
@@ -136,14 +134,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Made sse_decode_made(SseDeserializer deserializer);
 
   @protected
-  LiveNumbers? sse_decode_opt_box_autoadd_live_numbers(
-    SseDeserializer deserializer,
-  );
+  LiveNumbers? sse_decode_opt_box_autoadd_live_numbers(SseDeserializer deserializer);
 
   @protected
-  Float32List? sse_decode_opt_list_prim_f_32_strict(
-    SseDeserializer deserializer,
-  );
+  Float32List? sse_decode_opt_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
   Small sse_decode_small(SseDeserializer deserializer);
@@ -170,22 +164,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_develop(Develop self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_fake_shape(
-    FakeShape self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_fake_shape(FakeShape self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_live_numbers(
-    LiveNumbers self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_live_numbers(LiveNumbers self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_live_shape(
-    LiveShape self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_live_shape(LiveShape self, SseSerializer serializer);
 
   @protected
   void sse_encode_develop(Develop self, SseSerializer serializer);
@@ -197,22 +182,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_fake_shape(FakeShape self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_list_prim_u_8_strict(
-    List<Uint8List> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_list_prim_u_8_strict(List<Uint8List> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_f_32_strict(
-    Float32List self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
   void sse_encode_live_numbers(LiveNumbers self, SseSerializer serializer);
@@ -224,16 +200,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_made(Made self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_live_numbers(
-    LiveNumbers? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_live_numbers(LiveNumbers? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_list_prim_f_32_strict(
-    Float32List? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_list_prim_f_32_strict(Float32List? self, SseSerializer serializer);
 
   @protected
   void sse_encode_small(Small self, SseSerializer serializer);

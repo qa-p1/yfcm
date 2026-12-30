@@ -2,6 +2,20 @@
 
 How the files are made and how a new version installs over the old one.
 
+## Making the files
+
+The workflow `build` is started by hand, under Actions. `only` chooses the systems. With `release` it puts all files and their sums into a draft of a release. Nobody sees a draft until a person publishes it, and a version that is out is never changed.
+
+On one's own machine: `flutter build linux --release && linux/pack.sh`, on a Mac `flutter build macos --release && macos/pack.sh`, on Windows `flutter build windows --release` and then `windows/installer.iss` with Inno Setup.
+
+## The command in a terminal
+
+- Linux: the deb brings `yfcm`. An AppImage takes the same words.
+- Windows: the installer offers to add `yfcm` to the path.
+- Mac: `sudo ln -s /Applications/yfcm.app/Contents/Helpers/yfcm /usr/local/bin/yfcm`
+
+`yfcm help` says the rest.
+
 ## The key of the Android builds
 
 A new version installs over the old one only when both are signed with the same key. The build workflow looks for these secrets of the repository:

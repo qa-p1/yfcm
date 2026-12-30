@@ -7,13 +7,17 @@ on:
       only:
         description: One system, or all
         type: choice
-        options: [all, phones, android, ios]
+        options: [all, phones, computers, android, ios, macos, windows, linux]
         default: all
       mac:
         description: The kind of Mac. When one kind has no free machine, take another
         type: choice
         options: [macos-26, macos-15, macos-14, macos-15-intel, macos-26-intel]
         default: macos-26
+      release:
+        description: Put all files into a draft of a release. Only with "all". It is never published from here
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,3 +97,103 @@ jobs:
           ls -la out
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: out/, if-no-files-found: error }
+
+  macos:
+    if: contains(fromJSON('["all", "computers", "macos"]'), inputs.only)
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x" && xcodebuild -version
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - run: sh macos/pack.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: out/, if-no-files-found: error }
+
+  windows:
+    if: contains(fromJSON('["all", "computers", "windows"]'), inputs.only)
+    runs-on: windows-2022
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - shell: pwsh
+        run: |
+          $dir = "build/windows/x64/runner/Release"
+          foreach ($f in "msvcp140.dll","msvcp140_1.dll","vcruntime140.dll","vcruntime140_1.dll") { Copy-Item "C:/Windows/System32/$f" $dir }
+          # It must answer before anybody gets it. This loads the Rust library as the app does.
+          & "$dir/yfcm.com" version
+          if ($LASTEXITCODE) { exit 1 }
+          $v = (Select-String -Path pubspec.yaml -Pattern '^version: *([0-9.]+)').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force out | Out-Null
+          $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=$v" "/O$pwd/out" "/Fyfcm-$v-windows-x64-setup" windows/installer.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Compress-Archive -Path "$dir/*" -DestinationPath "out/yfcm-$v-windows-x64.zip"
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: out/, if-no-files-found: error }
+
+  linux:
+    if: contains(fromJSON('["all", "computers", "linux"]'), inputs.only)
+    # The oldest machine, so that the files run on older systems too.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev ninja-build clang cmake pkg-config liblzma-dev desktop-file-utils appstream
+      - run: desktop-file-validate linux/*.desktop && appstreamcli validate --no-net linux/*.metainfo.xml
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - run: sh linux/pack.sh
+      # It must answer without a screen before anybody gets it.
+      - run: |
+          sudo apt-get install -y ./out/*.deb
+          yfcm version && test "$(yfcm cameras | wc -l)" -ge 88
+          APPIMAGE_EXTRACT_AND_RUN=1 ./out/*.AppImage version
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: out/, if-no-files-found: error }
+
+  # Makes or renews a draft. A person looks at it and publishes it.
+  release:
+    if: inputs.release && inputs.only == 'all'
+    needs: [android, ios, macos, windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: |
+          v=v$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          (cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          notes=docs/notes/$v.md
+          test -f "$notes" || { mkdir -p docs/notes; echo "yfcm ${v#v}" > "$notes"; }
+          found=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq "[.[]|select(.tag_name==\"$v\")][0]|select(.)|\"\(.id) \(.draft)\"")
+          id=${found%% *}
+          if [ -n "$id" ] && [ "${found#* }" != true ]; then
+            echo "::error::$v is out already. Nothing is changed."; exit 1
+          fi
+          if [ -z "$id" ]; then
+            gh release create "$v" --draft --title "yfcm ${v#v}" --notes-file "$notes" --target "$GITHUB_SHA" files/*
+          else
+            gh api -X PATCH "repos/$GH_REPO/releases/$id" -F draft=true -F body=@"$notes" -f target_commitish="$GITHUB_SHA" --silent
+            gh release upload "$v" files/* --clobber
+          fi
+          gh api "repos/$GH_REPO/releases?per_page=5" --jq ".[]|select(.tag_name==\"$v\")|.html_url,(.assets[]|\"\(.name) \(.size)\")"

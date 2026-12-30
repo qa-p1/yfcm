@@ -1,0 +1,52 @@
+# Every check of AGENTS.md, on Linux. Changes of text start nothing.
+name: test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'LICENSE']
+  pull_request:
+    paths-ignore: ['**.md', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  dart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed lib test tool
+      - run: flutter analyze --no-fatal-infos
+      - run: dart run packages/yf_kit/tool/kit.dart check
+      - run: dart run tool/check_imports.dart
+      - run: flutter test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: pictures-that-differ, path: test/**/failures/, if-no-files-found: ignore }
+
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      # A graphics card made of software, and the reference the engine is compared with.
+      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - run: pip install --user numpy scipy
+      - run: cargo fmt --manifest-path rust/Cargo.toml --all --check
+      - run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path rust/Cargo.toml

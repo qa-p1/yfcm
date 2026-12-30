@@ -1,4 +1,4 @@
-<img src="assets/icon/icon.svg" width="96" alt="yfcm icon">
+<img src="assets/icon/icon-round.png" width="96" alt="yfcm icon">
 
 # yfcm
 

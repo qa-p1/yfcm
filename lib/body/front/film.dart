@@ -81,8 +81,8 @@ void _mirror(
   );
   final wrap = box(7, 33, 106, 37.6, 0.8);
   k.fill(wrap, hide ?? k.stuff, skin ?? k.a, bevel: 0.6);
-  k.seamLine(7, 33, 113, 33, w: 0.4);
-  k.seamLine(7, 70.6, 113, 70.6, w: 0.4);
+  k.seamLine(7.3, 33, 112.5, 33, w: 0.4);
+  k.seamLine(7.3, 70.6, 112.5, 70.6, w: 0.4);
   k.lug(const Offset(6.6, 28), color: metal);
   k.lug(const Offset(113.4, 28), color: metal);
 }

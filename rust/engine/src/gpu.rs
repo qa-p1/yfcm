@@ -51,6 +51,8 @@ pub(crate) enum Pass {
     GlassOver,
     Faults,
     Worn,
+    /// Two pictures side by side, or one that runs over the other. Made ready when it is wanted.
+    Beside,
 }
 impl Pass {
     const ALL: [Self; 7] =
@@ -78,6 +80,7 @@ impl Pass {
             Self::GlassOver => "glass_over",
             Self::Faults => "faults",
             Self::Worn => "worn",
+            Self::Beside => "beside",
         }
     }
 }
@@ -288,7 +291,11 @@ impl Gpu {
         if let Some((.., p)) = made.iter().find(|(p, f, _)| (*p, *f) == (pass, into)) {
             return Ok(p.clone());
         }
-        let shader = if pass.is_extra() { self.extras.get_or_init(|| self.extra_shader()) } else { &self.shader };
+        let shader = if pass.is_extra() && pass != Pass::Beside {
+            self.extras.get_or_init(|| self.extra_shader())
+        } else {
+            &self.shader
+        };
         let p = pipeline(&self.device, &self.pipeline_layout, shader, pass, into);
         made.push((pass, into, p.clone()));
         Ok(p)
@@ -310,7 +317,7 @@ impl Gpu {
         screens.push(LIGHT);
         for pass in passes {
             for into in &screens {
-                if *into == LIGHT || matches!(pass, Pass::Faults | Pass::Worn) {
+                if *into == LIGHT || matches!(pass, Pass::Faults | Pass::Worn | Pass::Beside) {
                     self.pass(*pass, *into)?;
                 }
             }

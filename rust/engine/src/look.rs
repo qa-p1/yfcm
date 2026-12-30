@@ -26,19 +26,34 @@ pub struct Look {
 
 impl Look {
     pub fn of(gpu: &Arc<Gpu>, recipe: &Recipe) -> Self {
-        let p = recipe.texture.as_ref().map_or_else(|| recipe.p.clone(), |t| t.on(&recipe.p));
-        let camera = |c| match &recipe.look {
+        let worn = |p: &Params| recipe.texture.as_ref().map_or_else(|| p.clone(), |t| t.on(p));
+        let own = worn(&recipe.p);
+        let first = |c| match &recipe.look {
             Some(look) => look.at(c),
-            None => colour::look(c, &p),
+            None => colour::look(c, &own),
         };
+        // Two cameras on one picture cost no more than one: their colours become one table, their numbers one set.
+        let second = recipe.second.as_ref().filter(|s| s.mix > 0.0).map(|s| (s, worn(&s.p)));
+        let camera = |c: colour::Rgb| {
+            let a = first(c);
+            let Some((s, p)) = &second else { return a };
+            let a = [0, 1, 2].map(|i| c[i] + (a[i] - c[i]) * recipe.strength);
+            let b = s.look.as_ref().map_or_else(|| colour::look(c, p), |l| l.at(c));
+            [0, 1, 2].map(|i| {
+                let b = c[i] + (b[i] - c[i]) * s.strength.clamp(0.0, 1.0);
+                a[i] + (b - a[i]) * s.mix.min(1.0)
+            })
+        };
+        let p = second.as_ref().map_or_else(|| own.clone(), |(s, p)| own.between(p, s.mix.min(1.0)));
+        let strength = if second.is_some() { 1.0 } else { recipe.strength };
         let tilt = recipe.glass.as_ref().and_then(|g| g.tilt);
         let still = dice(recipe.seed, u32::MAX - 1);
         let tone = recipe.texture.clone().unwrap_or_default().tone(tilt, [still[0], still[1]]);
         let mut look = match tone {
-            None => Self::with(gpu, &p, &Table::of(33, camera), recipe.strength),
+            None => Self::with(gpu, &p, &Table::of(33, camera), strength),
             // Age and paper stay when the camera's own look is turned down.
             Some(tone) => {
-                let s = recipe.strength;
+                let s = strength;
                 let mixed = |c: colour::Rgb| {
                     let to = camera(c);
                     tone([0, 1, 2].map(|i| c[i] + (to[i] - c[i]) * s))

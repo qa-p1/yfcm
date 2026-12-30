@@ -125,6 +125,12 @@ pub struct Camera {
     pub group: String,
     pub year: u16,
     pub note: String,
+    /// What else a person may look for, for the search of the shelf.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub words: String,
+    /// The sample pictures that suit it, the best one first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seen: Vec<String>,
     pub body: Body,
     #[serde(default)]
     pub p: Params,

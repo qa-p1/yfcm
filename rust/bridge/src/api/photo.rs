@@ -142,6 +142,11 @@ pub fn develop_small(d: Develop) -> Result<Small, String> {
     })
 }
 
+/// The edges of a photo as white lines on nothing, to lay over the live picture.
+pub fn photo_lines(d: Develop) -> Result<Small, String> {
+    make(&d, |p, _, _| Ok(Small { wide: p.wide, high: p.high, rgba: yfcm_engine::lines(&p) }))
+}
+
 /// Brightness of a RAW photo in linear light, at a few thousand places.
 pub(crate) fn brightness_of(path: &str) -> Option<Vec<f32>> {
     let Some(Seen::Light((w, h, light), _)) = open_by_system(path, 640) else { return None };

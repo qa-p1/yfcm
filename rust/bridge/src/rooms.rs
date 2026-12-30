@@ -3,11 +3,12 @@ use std::{
     sync::{
         Arc, Mutex, MutexGuard, OnceLock, PoisonError,
         atomic::{AtomicBool, AtomicU32, Ordering},
+        mpsc::Sender,
     },
     time::{Duration, Instant},
 };
 
-use yfcm_engine::{Curve, EngineError, Frame, Gpu, Live, LiveSettings, Look, Planes, Source};
+use yfcm_engine::{Curve, EngineError, Frame, Gpu, Live, LiveSettings, Look, Picture, Planes, Source};
 
 /// A lock that goes on after a panic in another thread. What it holds is only pictures.
 pub fn hold<T: ?Sized>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -65,6 +66,8 @@ pub struct Room {
     /// Set when somebody wants to know what the camera sees right now, and what it was.
     pub look_now: AtomicBool,
     pub seen: Mutex<Option<Vec<f32>>>,
+    /// Somebody waits for the next frame as a photo without a look, with this longer side.
+    pub still: Mutex<Option<(u32, Sender<Result<Picture, EngineError>>)>>,
     #[cfg(target_os = "android")]
     pub screen: Mutex<Option<crate::screen::Screen>>,
     /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
@@ -86,7 +89,11 @@ impl Room {
         if self.look_now.swap(false, Ordering::Relaxed) {
             *hold(&self.seen) = hold(&self.live).glance(&source).ok();
         }
-        source.with_curve(hold(&self.curve).as_ref())
+        let source = source.with_curve(hold(&self.curve).as_ref());
+        if let Some((longest, tell)) = hold(&self.still).take() {
+            let _ = tell.send(hold(&self.live).still(&source, longest));
+        }
+        source
     }
 
     /// Draws `source` onto the surface of Flutter, when there is one.
@@ -176,6 +183,7 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         pairs: Mutex::default(),
         look_now: AtomicBool::new(false),
         seen: Mutex::default(),
+        still: Mutex::default(),
         #[cfg(target_os = "android")]
         screen: Mutex::default(),
         #[cfg(target_os = "android")]

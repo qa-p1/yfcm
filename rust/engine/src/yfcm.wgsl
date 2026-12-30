@@ -388,3 +388,18 @@ fn marks(q: vec2f) -> f32 {
     }
     return m;
 }
+
+// ---- two pictures at a time ----
+
+// t0 the picture on the left of a line, t1 the one on its right. `dir.x` is the line, 0 to 1 across, `dir.y` how wide the
+// step between them is. `sigma` over 0 mixes them everywhere instead, as much as it says.
+@fragment
+fn beside(@builtin(position) at: vec4f) -> @location(0) vec4f {
+    let uv = at.xy / look.out;
+    let a = textureSampleLevel(t0, smooth_, uv, 0.0).rgb;
+    let b = textureSampleLevel(t1, smooth_, uv, 0.0).rgb;
+    let step = clamp((uv.x - now.dir.x) / max(now.dir.y, 1e-4) + 0.5, 0.0, 1.0);
+    let part = select(step * step * (3.0 - 2.0 * step), now.sigma, now.sigma > 0.0);
+    let y = mix(a, b, part) + (hash(at.xy + look.dice.xy * 97.0).rgb - 0.5) * now.extra;
+    return vec4f(clamp(y, vec3f(0.0), vec3f(1.0)), 1.0);
+}

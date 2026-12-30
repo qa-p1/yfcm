@@ -138,3 +138,29 @@ fn the_data_of_a_photo_come_into_the_words_that_ask_for_them() {
     r.told(&facts);
     assert_eq!(line(&r), "Goa  24 mm  f1.8  1/125  ISO 200");
 }
+
+#[test]
+fn a_second_camera_is_optional_and_kept() {
+    let mut r = plain();
+    assert!(!r.write().contains("second"));
+    r = Recipe::read(r#"{"version":2,"camera":"ruby","seed":1,"second":{"camera":"ink","p":{"mono":1,"px":640}}}"#)
+        .unwrap();
+    let s = r.second.clone().unwrap();
+    assert_eq!((s.camera.as_str(), s.mix, s.strength, s.p.px), ("ink", 0.5, 1.0, 640.0));
+    assert_eq!(Recipe::read(&r.write()).unwrap(), r);
+    // One that nobody can read is not there, and the shot still opens.
+    let odd = Recipe::read(r#"{"version":9,"camera":"ruby","seed":1,"second":"another"}"#).unwrap();
+    assert!(odd.second.is_none());
+}
+
+#[test]
+fn numbers_between_two_cameras() {
+    let film = Params { grain: 40.0, red: [10.0, 0.0], ..Default::default() };
+    let phone = Params { px: 640.0, pal: 5.0, hard: 1.0, sat: 60.0, ..Default::default() };
+    assert_eq!(film.between(&phone, 0.0), film);
+    assert_eq!(film.between(&phone, 1.0), phone);
+    let half = film.between(&phone, 0.5);
+    assert_eq!((half.grain, half.sat, half.red, half.hard), (20.0, 80.0, [5.0, 0.0], 1.0));
+    assert!((1500.0..1700.0).contains(&half.px), "{}", half.px);
+    assert!((14.0..17.0).contains(&half.pal), "{}", half.pal);
+}

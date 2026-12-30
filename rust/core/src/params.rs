@@ -152,4 +152,29 @@ impl Params {
     pub fn quiet(&self) -> Self {
         Self { cn: 0.0, grain: 0.0, jit: 0.0, dust: 0.0, scr: 0.0, leak: 0.0, ..self.clone() }
     }
+
+    /// Between these numbers (0) and others (1). Sizes go in even steps of times, so that half way between a phone of
+    /// 640 pixels and film is a camera that has some more.
+    pub fn between(&self, other: &Self, part: f32) -> Self {
+        let mix = |a: f32, b: f32| a + (b - a) * part;
+        // What 0 stands for: as many pixels as there are, as many colours as there are.
+        let steps = |a: f32, b: f32, all: f32| {
+            let v = [a, b].map(|v| if v <= 0.0 { all } else { v.min(all) });
+            let v = v[0].powf(1.0 - part) * v[1].powf(part);
+            if v >= all * 0.98 { 0.0 } else { v }
+        };
+        macro_rules! all {
+            ($($one:ident)* ; $($list:ident)*) => {
+                Self {
+                    $($one: mix(self.$one, other.$one),)*
+                    $($list: std::array::from_fn(|i| mix(self.$list[i], other.$list[i])),)*
+                    px: steps(self.px, other.px, 4000.0),
+                    pal: steps(self.pal, other.pal, 48.0).round(),
+                    hard: if part < 0.5 { self.hard } else { other.hard },
+                }
+            };
+        }
+        all!(ev con sat lo hi gam temp tint mono fish ca split soft halo glow mist vig sharp cn grain gs bleed jit scan
+            dust scr leak ; red green blue mw sh mid hl)
+    }
 }

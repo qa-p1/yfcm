@@ -17,6 +17,51 @@ One engine in Rust with `wgpu` and one set of WGSL shaders makes the live pictur
 
 Sizes are given for a picture 1000 px wide and grow with it, so a thumbnail and a 48 megapixel file look the same. Grain is new for each film frame and fixed for each photo by a seed in its recipe.
 
+**What a person puts on top**
+
+Five parts of a recipe say what belongs to the shot and not to the camera: `glass`, `texture`, `flash`, `stamp` and `frame`. They came with version 2 of the recipe. All are optional. A part that is not there does nothing, a number that is not there is the usual one, and a part that cannot be read counts as not there. So a recipe of version 1 looks as it always did. Amounts go from 0 to 1, places from 0 to 1 across and down, angles are degrees, colours are `#rrggbb`.
+
+`glass`, what is in front of the lens:
+
+- `fish`: `much`, and `round` for a round picture in the dark
+- `star`: `rays` (4, 6 or 8), `long`, `angle`, `much`
+- `sparkle`: glitter on small lights
+- `prism`: `kind` (`double`, `rainbow`, `split`, `facets`), `x`, `y`, `angle`, `much`
+- `mirrors`: `count` from 3 to 12, `x`, `y`, `angle`
+- `tilt`: `kind` (`line`, `circle`), `x`, `y`, `wide` (half of what is sharp), `angle`, `much`, `small` for the colours of a toy world
+- `colour`: `colour`, `much`. `graded`: the same with `at`, `edge` and `angle`
+- `polar`, `swirl`, `bubbles`, `portrait`, `dream`
+- `cine`: `ovals`, `streaks`, `colour`
+- `unsqueeze`: by how much a real front lens pressed the picture together, from 1 to 2.5
+
+`texture`, what the film, the sensor, the tape and time do:
+
+- `grain`: `much`, `size`, `colour`. It takes the place of the grain of the camera
+- `halation`, `bloom`, and `mist` with `kind` (`black`, `white`, `glow`) and `step` (0.125, 0.25, 0.5, 1)
+- `leaks`: `much`, `place` (`any`, `left`, `right`, `top`, `bottom`, `corner`, `across`), `colour` (`warm`, `red`, `pink`, `gold`, `blue`, `rainbow`)
+- `dust`, `hair`, `scratches`, `fade`, `yellow`, `paper`, `folds`
+- `edges`: `much` from -1 (lighter) to 1 (darker), `round`
+- `years` in the drawer up to 40, `push` from -2 to 3 steps
+- `digital`: `noise`, `hard`, `blocks`, `lines`, `dead`, `smear`
+- `tape`: `tracking`, `dropouts`, `run`, `head`
+- `pixels`: `across` (along the long side), `palette` (none, or 2 to 16 colours), `dots`
+
+`flash` is either the one word of the camera, which draws nothing, or its light: `kind` (`hard`, `soft`, `screen`, `lamp`), `colour` (`white`, `red`, `orange`, `yellow`, `green`, `blue`, `violet`, `pink`), `second` for the right half, `much`. Without depth it falls off from the middle to the corners.
+
+`stamp`: `style` (`orange`, `white`, `green`, `pink`, `tape`), `colour`, `date` (`2026-12-30T20:14`), `written` (`year`, `day`, `month`, `long`, `word`, `time`), `place` (`right`, `left`, `middle`, `top right`, `top left`) or `at`, `size`, `glow`, `counter`, and `line` with `text`, `facts`, `side` and `colour`. With `facts` the data of the photo are added when it is made.
+
+`frame`:
+
+- `kind`: `none`, `square`, `mini`, `wide`, `classic`, `peel`, `film`, `half`, `contact`, `medium`, `holes`, `gate`, `slide`, `border`, `print`, `circle`, `plate`, `grid`, `own`
+- `paper`, `pattern` (`dots`, `stripes`, `checks`, `hearts`, `stars`, `waves`, `confetti`) with `second`, `wide`, `round`, `fill` (`colour`, `blur`, `own`), `plastic`, `edge` (`plain`, `deckle`), `hold` (`none`, `corners`, `tape`, `clip`), `table`
+- `date` and `note` on a slide, `data` with `name`, `under`, `right`, `right_under` and `facts`
+- `strokes`: `ink`, `wide`, and `points` as x, y, x, y. `words`: `text`, `ink`, `at`, `size`, `angle`. `stickers`: `name` or `file`, `at`, `size`, `angle`, `colour`. Their places are parts of the whole framed picture, so they are drawn sharp at any size
+- `file`: an own PNG with a hole. `others`: finished pictures for the other places of `half`, `contact` and `grid`. Files are named from the data folder of the app
+
+**Where they stand in the order.** Glass that bends, colours or doubles, the flash and the polariser act while the light is read, in step 2. Tilt, swirl, bubbles, ovals, star, sparkle, streaks and mist work on blurred copies of the light, in steps 2 and 3. `fade`, `yellow` and the colours of old film go into the colour table of step 5. Tape and digital faults come after step 7. Last come the date, which is light on the film and so lies under the grain, then leaks, grain, paper, folds, scratches, dust and hair. The frame goes around all of it. Their shaders are in `extras.wgsl`, and each pass is made and drawn only when a recipe asks for it.
+
+**Live and photo.** Both use the same numbers. Everything thrown like dice comes from the seed, which is new for each shot. The live picture has what lies inside the picture: the date, the holes of film, stickers. The paper around it belongs to the photo, and the editor of frames shows it around the live picture. Paper, writing and stickers are drawn on the processor by `draw/`, in bands, so a large photo needs little memory.
+
 **This reference is tested and is the truth.** Port it to WGSL and Rust. A test renders all 88 cameras on three scenes with both and fails when the mean difference without noise is over 0.015. It needs `numpy` and `scipy` and is not part of the app.
 
 The reference is in [reference/engine.py](../reference/engine.py).

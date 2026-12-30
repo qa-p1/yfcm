@@ -76,7 +76,14 @@ class Darkroom extends Notifier<DarkroomState> {
 
   /// After the start: what an earlier run left undone.
   Future<void> resume() async {
-    await ref.read(shotsProvider.notifier).ready;
+    final shots = ref.read(shotsProvider.notifier);
+    await shots.ready;
+    // The bin keeps photos for 30 days.
+    final old = DateTime.now().subtract(const Duration(days: 30));
+    await shots.remove([
+      for (final s in ref.read(shotsProvider))
+        if (s.gone?.isBefore(old) ?? false) s,
+    ]);
     for (final s in ref.read(shotsProvider)) {
       if (s.gone == null && (s.seen == 0 || !s.saved)) develop(s.id);
     }

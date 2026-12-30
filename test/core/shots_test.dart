@@ -180,6 +180,18 @@ void main() {
     expect((now.camera, now.seen, names.length), ('frost', 2, 2));
   });
 
+  test('the bin keeps a shot for 30 days and not longer', () async {
+    final c = open(fresh(), handOver: (_, _) async {});
+    final old = await take(c);
+    final young = await take(c, at: DateTime(2025, 2, 2));
+    final shots = c.read(shotsProvider.notifier);
+    await shots.change(old.id, (s) => s.copyWith(gone: () => DateTime.now().subtract(const Duration(days: 31))));
+    await shots.change(young.id, (s) => s.copyWith(gone: () => DateTime.now().subtract(const Duration(days: 29))));
+    await c.read(darkroomProvider.notifier).resume();
+    expect(c.read(shotsProvider).single.id, young.id);
+    expect(Directory(old.folder).existsSync(), isFalse);
+  });
+
   test('settings are written whole, and what this version does not know is kept', () async {
     final at = fresh();
     final c = open(at);

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+// Riverpod has an AsyncError of its own.
+import 'package:flutter_riverpod/flutter_riverpod.dart' hide AsyncError;
 import 'package:path/path.dart' as p;
 
 import 'bridge/api/live.dart' show LiveShape;
@@ -462,8 +464,9 @@ class Shooter extends Notifier<Shooting> {
       rest: {...recipe.rest, 'shape': ratio, if (mirror) 'mirror': true, if (cut > 1) 'cut': cut},
     );
     state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
+    Directory? made;
     try {
-      final folder = shots.folder(at: at);
+      final folder = made = shots.folder(at: at);
       final taking = _capture.take(folder.path);
       _nextSeed();
       final (taken, _) = await (taking, shots.noteDown(folder, recipe)).wait;
@@ -485,8 +488,11 @@ class Shooter extends Notifier<Shooting> {
       await shots.add(shot);
       if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);
       return shot;
-    } on ParallelWaitError<(Taken?, void), (AsyncError?, AsyncError?)> catch (e) {
-      _trouble((e.errors.$1 ?? e.errors.$2)?.error, Trouble.photoFailed);
+    } on ParallelWaitError catch (e) {
+      final (AsyncError? a, AsyncError? b) = e.errors as (AsyncError?, AsyncError?);
+      _trouble((a ?? b)?.error, Trouble.photoFailed);
+      // Without an original there is nothing to keep. With one, the next start finds it.
+      if (a != null) await made?.delete(recursive: true).then((_) {}, onError: (Object _) {});
     } on Object catch (e) {
       _trouble(e, Trouble.photoFailed);
     } finally {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import 'camera/camera_page.dart';
+import 'camera/numbers_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/shelf_page.dart';
@@ -19,6 +20,7 @@ class _YfcmAppState extends State<YfcmApp> {
   final _router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const CameraPage()),
+      GoRoute(path: '/numbers', builder: (_, _) => const NumbersPage()),
       GoRoute(
         path: '/roll/:id',
         pageBuilder: (_, s) => _over(s, RollPage(start: s.pathParameters['id']!)),

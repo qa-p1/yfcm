@@ -211,6 +211,7 @@ final class CameraSession: NSObject {
       if let better = device(), better != now { return start { _ in } }
       apply(now)
       light(now, args)
+      send(["cut": cut(now)])
     }
   }
 
@@ -284,11 +285,16 @@ final class CameraSession: NSObject {
       more["high"] = Int(size.height)
       // The sensors of phones lie on their side.
       more["quarters"] = 1
-      more["cut"] = fixed && d.position == .back ? max(1, zoom / Self.factor(d)) : 1
+      more["cut"] = cut(d)
       more["lens"] = d.uniqueID
       more["raw"] = !photos.availableRawPhotoPixelFormatTypes.isEmpty
     }
     send(more)
+  }
+
+  /// Zoom that is left to the engine, because a lens of its own keeps its whole picture for RAW.
+  private func cut(_ d: AVCaptureDevice) -> Double {
+    fixed && d.position == .back ? max(1, zoom / Self.factor(d)) : 1
   }
 
   private func send(_ s: [String: Any]) {

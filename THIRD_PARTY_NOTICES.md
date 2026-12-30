@@ -5,6 +5,7 @@ The parts of yfcm that others made, and their licences.
 ## Fonts and icons
 
 - **Bricolage Grotesque:** SIL Open Font License 1.1. The text is in `packages/yf_kit/fonts/OFL.txt`.
+- **Caveat** (handwriting on frames) and **Share Tech Mono** (letters of film edges, slides and recorders): SIL Open Font License 1.1. The texts are in `rust/engine/fonts`.
 - **Phosphor icons:** MIT. The text is in `packages/yf_kit/fonts/Phosphor-MIT.txt`.
 
 ## Libraries
@@ -14,7 +15,8 @@ The parts of yfcm that others made, and their licences.
 - **CameraX, AndroidX core, lifecycle and exifinterface** (only in the Android app): Apache-2.0.
 - **jni, ndk-sys** (only in the Android app): MIT or Apache-2.0.
 - **cargokit** (`native/cargokit`): MIT and Apache-2.0.
-- **flutter_riverpod:** MIT. **go_router:** BSD-3-Clause.
+- **flutter_riverpod:** MIT. **go_router, file_selector:** BSD-3-Clause.
+- **ttf-parser:** MIT or Apache-2.0.
 
 ## Pictures
 

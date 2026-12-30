@@ -10,6 +10,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `look`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
+/// Says where the shots are. Called once at the start.
+Future<void> setHome({required String path}) => RustLib.instance.api.crateApiLiveSetHome(path: path);
+
 /// Opens the graphics card, so that the first picture comes sooner.
 Future<String> warmUp() => RustLib.instance.api.crateApiLiveWarmUp();
 

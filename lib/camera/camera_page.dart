@@ -11,6 +11,11 @@ import '../core/capture/capture.dart';
 import '../core/capture/native.dart';
 import '../core/darkroom.dart';
 import '../core/errors.dart';
+import '../core/live.dart';
+import '../core/look/extras.dart';
+import '../core/look/paper_view.dart';
+import '../core/look/pieces.dart';
+import '../core/look/place.dart';
 import '../core/looks.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
@@ -126,7 +131,57 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     ),
   );
 
-  Widget _picture() => LiveArea(onUp: () => _show(controls: true));
+  Widget _picture() => LiveArea(onUp: () => _show(controls: true), small: _part != null);
+
+  /// The part whose editor is open. Then the whole picture stands small above it, so that all of the work is seen.
+  PartTool? get _part {
+    if (!_controls) return null;
+    final t = toolOf(ref.watch(openToolProvider));
+    return t is PartTool ? t : null;
+  }
+
+  static Rect _fit(double ratio, Rect room) {
+    final size = applyBoxFit(BoxFit.contain, Size(ratio, 1), room.size).destination;
+    return Alignment.center.inscribe(size, room);
+  }
+
+  /// What lies on the small picture above an editor: its paper, and the thing that a finger moves.
+  List<Widget> _onPart(PartTool part, Rect picture, Rect room) {
+    final c = ref.watch(chosenProvider);
+    final target = ref.watch(targetProvider);
+    final live = ref.watch(shooterProvider.select((s) => s.live));
+    if (c == null || live == null) return const [];
+    final all = Extras.of(ref.watch(settingsProvider));
+    final frame = all.on(c, Extra.frame);
+    final layer = PlaceLayer(
+      glass: all.on(c, Extra.glass),
+      stamp: all.on(c, Extra.stamp),
+      frame: frame,
+      onChanged: (e, to) => ref.remember(extrasSetting, Extras.of(ref.read(settingsProvider)).put(e, to).own),
+    );
+    return [
+      if (part.extra == Extra.frame)
+        Positioned.fromRect(
+          rect: room.inflate(2),
+          child: ColoredBox(
+            color: CameraColours.ground,
+            child: PaperView(
+              frame: frame ?? const {'kind': 'none'},
+              ratio: ref.watch(shooterProvider.select((s) => s.ratio)),
+              camera: c.name,
+              seed: 5,
+              picture: (_) => LiveView(live),
+              over: PlaceLayer.onPaper(target) ? layer : null,
+            ),
+          ),
+        )
+      else
+        Positioned.fromRect(
+          rect: picture,
+          child: ClipRect(child: layer),
+        ),
+    ];
+  }
 
   Widget _upright(BuildContext context, Size page, EdgeInsets side) {
     final ratio = ref.watch(shooterProvider.select((s) => s.ratio));
@@ -154,7 +209,12 @@ class _CameraPageState extends ConsumerState<CameraPage> {
         wide = high * ratio;
       }
     }
-    final rect = Rect.fromLTWH((page.width - wide) / 2, from, wide, high);
+    final part = _part;
+    final low_ = page.height - low - row - 22;
+    // An editor takes the lower part, the picture the rest.
+    final panel = part == null ? page.height * 0.62 : max((low_ - top) * 0.52, 214.0);
+    final open = Rect.fromLTRB(8, top + 4, page.width - 8, low_ - panel - 10);
+    final rect = part == null ? Rect.fromLTWH((page.width - wide) / 2, from, wide, high) : _fit(ratio, open);
     final foot = low + row + 16 + 10;
     return Stack(
       children: [
@@ -169,7 +229,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
           left: 0,
           right: 0,
           bottom: max(foot, page.height - rect.bottom),
-          child: const Center(child: LensBar()),
+          child: part == null ? const Center(child: LensBar()) : const SizedBox(),
         ),
         Positioned(
           left: 16,
@@ -181,7 +241,8 @@ class _CameraPageState extends ConsumerState<CameraPage> {
             onControls: () => _show(controls: !_controls),
           ),
         ),
-        ..._over(context, rect, Rect.fromLTRB(8, 0, page.width - 8, page.height - low - row - 22), page.height * 0.62),
+        ..._over(context, rect, Rect.fromLTRB(8, 0, page.width - 8, low_), panel),
+        if (part != null) ..._onPart(part, rect, open),
       ],
     );
   }
@@ -192,8 +253,12 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     const column = 92.0, bar = 48.0;
     final right = side.right + 8;
     final roomW = page.width - side.left - right - column, roomH = page.height - side.top - side.bottom - bar - 8;
-    final wide = min(roomW, roomH * ratio), high = wide / ratio;
-    final rect = Rect.fromLTWH(side.left + (roomW - wide) / 2, side.top + bar + (roomH - high) / 2, wide, high);
+    final part = _part;
+    final all = Rect.fromLTWH(side.left, side.top + bar, roomW, roomH);
+    final panel = part == null ? 420.0 : min(420.0, roomW * 0.55);
+    // An editor stands beside the picture.
+    final open = part == null ? all : Rect.fromLTRB(all.left + 8, all.top, all.right - panel - 12, all.bottom);
+    final rect = _fit(ratio, open);
     return Stack(
       children: [
         AnimatedPositioned.fromRect(
@@ -207,7 +272,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
           left: rect.left,
           width: rect.width,
           bottom: page.height - rect.bottom,
-          child: const Center(child: LensBar()),
+          child: part == null ? const Center(child: LensBar()) : const SizedBox(),
         ),
         Positioned(
           right: right,
@@ -228,9 +293,12 @@ class _CameraPageState extends ConsumerState<CameraPage> {
         ..._over(
           context,
           rect,
-          Rect.fromLTRB(max(rect.left, rect.right - 420), 0, rect.right, rect.bottom - 8),
+          part == null
+              ? Rect.fromLTRB(max(rect.left, rect.right - 420), 0, rect.right, rect.bottom - 8)
+              : Rect.fromLTRB(all.right - panel, 0, all.right, all.bottom),
           page.height * 0.8,
         ),
+        if (part != null) ..._onPart(part, rect, open),
       ],
     );
   }

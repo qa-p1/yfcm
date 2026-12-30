@@ -1,26 +1,71 @@
 use std::sync::Arc;
 
 use wgpu::util::DeviceExt as _;
-use yfcm_core::{Params, Recipe, Table, colour};
+use yfcm_core::{Params, Recipe, Table, colour, parts::DateStamp};
 
-use crate::gpu::{Gpu, LIGHT};
+use crate::{
+    draw::Sheet,
+    extras::{Needs, extras},
+    gpu::{Gpu, LIGHT, Pass, extra_buffer},
+    plan::dice,
+};
 
-/// A camera ready to use: its numbers and its colours on the graphics card.
+/// A camera ready to use: its numbers and its colours on the graphics card, and what the recipe adds to them.
 #[derive(Clone)]
 pub struct Look {
     pub(crate) p: Params,
     pub(crate) strength: f32,
     pub(crate) table: wgpu::TextureView,
     pub(crate) table_size: u32,
+    pub(crate) extra: wgpu::Buffer,
+    pub(crate) needs: Needs,
+    pub(crate) stretch: f32,
+    pub(crate) stamp: Option<Arc<DateStamp>>,
+    pub(crate) sheet: Option<Arc<Sheet>>,
 }
 
 impl Look {
     pub fn of(gpu: &Arc<Gpu>, recipe: &Recipe) -> Self {
-        let table = match &recipe.look {
-            Some(look) => look.table(),
-            None => Table::of(33, |c| colour::look(c, &recipe.p)),
+        let p = recipe.texture.as_ref().map_or_else(|| recipe.p.clone(), |t| t.on(&recipe.p));
+        let camera = |c| match &recipe.look {
+            Some(look) => look.at(c),
+            None => colour::look(c, &p),
         };
-        Self::with(gpu, &recipe.p, &table, recipe.strength)
+        let tilt = recipe.glass.as_ref().and_then(|g| g.tilt);
+        let still = dice(recipe.seed, u32::MAX - 1);
+        let tone = recipe.texture.clone().unwrap_or_default().tone(tilt, [still[0], still[1]]);
+        let mut look = match tone {
+            None => Self::with(gpu, &p, &Table::of(33, camera), recipe.strength),
+            // Age and paper stay when the camera's own look is turned down.
+            Some(tone) => {
+                let s = recipe.strength;
+                let mixed = |c: colour::Rgb| {
+                    let to = camera(c);
+                    tone([0, 1, 2].map(|i| c[i] + (to[i] - c[i]) * s))
+                };
+                Self::with(gpu, &p, &Table::of(33, mixed), 1.0)
+            }
+        };
+        let (numbers, needs) = extras(recipe);
+        if needs.any() {
+            look.extra = extra_buffer(&gpu.device, &numbers);
+        }
+        look.needs = needs;
+        look.stretch = recipe.glass.as_ref().map_or(1.0, |g| g.stretch());
+        look.stamp = recipe.stamp.clone().filter(|s| s.date.is_some() || s.line.is_some()).map(Arc::new);
+        look.sheet = Sheet::of(recipe).map(Arc::new);
+        let mut passes = needs.passes();
+        if look.stamp.is_some() || look.sheet.is_some() {
+            passes.push(Pass::Worn);
+        }
+        // A driver that refuses a pass says so again when it is used.
+        let _ = gpu.warm(&passes);
+        look
+    }
+
+    /// By how much the picture has to be stretched along its long side, for a real front lens that pressed it together.
+    pub fn stretch(&self) -> f32 {
+        self.stretch
     }
 
     /// The colours of `table` with everything else of `p`.
@@ -44,6 +89,16 @@ impl Look {
             wgpu::util::TextureDataOrder::LayerMajor,
             bytemuck::cast_slice(&cells),
         );
-        Self { p: p.clone(), strength, table: texture.create_view(&Default::default()), table_size: side }
+        Self {
+            p: p.clone(),
+            strength,
+            table: texture.create_view(&Default::default()),
+            table_size: side,
+            extra: gpu.no_extras.clone(),
+            needs: Needs::default(),
+            stretch: 1.0,
+            stamp: None,
+            sheet: None,
+        }
     }
 }

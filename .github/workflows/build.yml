@@ -9,6 +9,11 @@ on:
         type: choice
         options: [all, phones, android, ios]
         default: all
+      mac:
+        description: The kind of Mac. When one kind has no free machine, take another
+        type: choice
+        options: [macos-26, macos-15, macos-14, macos-15-intel, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
@@ -68,7 +73,7 @@ jobs:
 
   ios:
     if: contains(fromJSON('["all", "phones", "ios"]'), inputs.only)
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4

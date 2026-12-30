@@ -1,4 +1,5 @@
 pub mod fake;
+pub mod frame;
 pub mod live;
 pub mod photo;
 

@@ -10,8 +10,10 @@ import 'app.dart';
 import 'body/picture.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
+import 'core/rust.dart';
 import 'core/settings.dart';
-import 'core/slots.dart' show bodyPictureProvider;
+import 'core/slots.dart' show bodyPictureProvider, framesPageProvider;
+import 'shelf/frames_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +31,7 @@ Future<void> main() async {
   // Older Android leaves black bars at both ends without this. Newer ones and iPhones do it anyway.
   if (Platform.isAndroid) unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   final places = await Places.find();
+  Rust.home = places.data.path;
   final settings = await Settings.read(places);
   runApp(
     ProviderScope(
@@ -36,6 +39,7 @@ Future<void> main() async {
         placesProvider.overrideWithValue(places),
         settingsProvider.overrideWith(() => Settings(settings)),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
+        framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
       ],
       child: const YfcmApp(),
     ),

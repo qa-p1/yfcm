@@ -12,6 +12,9 @@ final class Rust {
   Rust._();
   static Future<void>? _ready;
 
+  /// Where the shots are. `main` puts it in. Recipes name files inside of it.
+  static String? home;
+
   static Future<void> ready() => _ready ??= _load().onError((Object e, StackTrace s) {
     _ready = null;
     Error.throwWithStackTrace(e is YfTrouble ? e : YfTrouble(Trouble.noCard, e), s);
@@ -19,6 +22,7 @@ final class Rust {
 
   static Future<void> _load() async {
     await RustLib.init(externalLibrary: _library());
+    if (home case final h?) await setHome(path: h);
     Log.say('card', await warmUp());
   }
 

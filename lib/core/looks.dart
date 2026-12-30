@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'cameras.dart';
+import 'look/extras.dart';
 import 'recipe.dart';
 import 'settings.dart';
 
@@ -85,8 +86,15 @@ class Tweak {
 }
 
 /// How the next shot is developed. The live picture shows exactly this.
-Recipe recipeFor(Camera c, Map<String, Object?> settings, {required int seed}) {
+Recipe recipeFor(Camera c, Map<String, Object?> settings, {required int seed, DateTime? now, bool flashes = false}) {
   final t = Tweak.of(settings, c.id);
   final r = Recipe.of(c, seed: seed);
-  return r.copyWith(p: t.on(c.p), strength: t.at('strength').clamp(0, 1).toDouble());
+  return r.copyWith(
+    p: t.on(c.p),
+    strength: t.at('strength').clamp(0, 1).toDouble(),
+    rest: {
+      ...r.rest,
+      ...Extras.of(settings).recipe(c, now: now ?? DateTime.now(), flashes: flashes),
+    },
+  );
 }

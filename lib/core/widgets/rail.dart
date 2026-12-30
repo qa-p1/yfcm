@@ -106,7 +106,8 @@ class _RailState extends State<Rail> {
               onHorizontalDragUpdate: can ? (d) => _put(_raw += d.delta.dx / wide * _span) : null,
               onHorizontalDragEnd: can ? (_) => widget.onEnd?.call(widget.value) : null,
               child: SizedBox(
-                height: 52,
+                // Large words need more room.
+                height: 34 + MediaQuery.textScalerOf(context).scale(18),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

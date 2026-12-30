@@ -356,7 +356,8 @@ fn finish(@builtin(position) at: vec4f) -> @location(0) vec4f {
         y = 1.0 - (1.0 - clamp(y, vec3f(0.0), vec3f(1.0))) * (1.0 - look.leak * t * vec3f(1.0, 0.42, 0.10));
     }
     // Half a step of the screen, so that skies have no edges.
-    y += (hash(q + look.dice.xy * 97.0).rgb - 0.5) * look.dither;
+    // When more steps follow, the last one does it.
+    y += (hash(q + look.dice.xy * 97.0).rgb - 0.5) * look.dither * (1.0 - now.extra);
     return vec4f(clamp(y, vec3f(0.0), vec3f(1.0)), 1.0);
 }
 

@@ -1,9 +1,9 @@
 use std::{path::Path, sync::Mutex, time::Instant};
 
-use yfcm_engine::{Engine, Pixels, Shot, Source, View, jpeg, open_photo, save};
+use yfcm_core::Recipe;
+use yfcm_engine::{Engine, Look, Pixels, Sheet, Shot, Source, View, jpeg, open_photo, save};
 
 use crate::{
-    api::live::look,
     native::{Seen, open_by_system},
     rooms::{self, hold},
 };
@@ -75,12 +75,18 @@ fn open(path: &str, longest: u32, zoom: f32) -> Result<(Source, yfcm_core::Exif)
 
 fn make<T>(
     d: &Develop,
-    then: impl FnOnce(yfcm_engine::Picture, yfcm_core::Exif, &yfcm_core::Recipe) -> Result<T, String>,
+    then: impl FnOnce(yfcm_engine::Picture, yfcm_core::Exif, &Recipe) -> Result<T, String>,
 ) -> Result<T, String> {
-    let (recipe, look) = look(&d.recipe)?;
+    let mut recipe = Recipe::read(&d.recipe).map_err(|e| e.to_string())?;
     let (source, original) = open(&d.from, d.longest, d.zoom)?;
+    recipe.told(&original);
+    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
+    let look = Look::of(&gpu, &recipe);
     let (quarters, mirrored) = upright(original.orientation.unwrap_or(1));
     let (w, h) = (source.size.0 as f32, source.size.1 as f32);
+    // What a front lens pressed together along the long side gets its shape back.
+    let k = look.stretch();
+    let (w, h) = if w >= h { (w * k, h) } else { (w, h * k) };
     let (w, h) = if quarters % 2 == 1 { (h, w) } else { (w, h) };
     let shape = if d.shape > 0.0 { d.shape } else { w / h };
     let zoom = d.zoom.max(1.0);
@@ -97,11 +103,14 @@ fn make<T>(
     let k = if d.longest > 0 { (d.longest as f32 / wide.max(high)).min(1.0) } else { 1.0 };
     let size = (((wide * k).round() as u32).max(1), ((high * k).round() as u32).max(1));
     let shot = Shot { size, view, ..Shot::new(1, 1, recipe.seed) };
-    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
     let picture = {
         let mut engine = hold(&ENGINE);
         let engine = engine.get_or_insert_with(|| Engine::with(gpu.clone()));
-        engine.develop(&source, &look, &shot).map_err(|e| e.to_string())?
+        match Sheet::of(&recipe) {
+            Some(sheet) => engine.develop_framed(&source, &look, &shot, &sheet.load(&rooms::home()), d.longest),
+            None => engine.develop(&source, &look, &shot),
+        }
+        .map_err(|e| e.to_string())?
     };
     let exif = yfcm_core::Exif { orientation: Some(1), ..original };
     then(picture, exif, &recipe)

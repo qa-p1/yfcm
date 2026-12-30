@@ -1,6 +1,11 @@
-use std::{fmt, sync::Arc};
+use std::{
+    fmt,
+    sync::{Arc, Mutex, OnceLock},
+};
 
 use wgpu::util::DeviceExt as _;
+
+use crate::extras::ExtraNumbers;
 
 /// Why there is no picture. The app turns each into a plain sentence.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,10 +39,25 @@ pub(crate) enum Pass {
     Sensor,
     AsLab,
     Finish,
+    // The passes of `extras.wgsl`. They are made ready when a recipe asks for them.
+    SceneGlass,
+    BlurredFar,
+    Sparks,
+    RaysNear,
+    RaysFar,
+    Ovals,
+    Column,
+    Veil,
+    GlassOver,
+    Faults,
+    Worn,
 }
 impl Pass {
     const ALL: [Self; 7] =
         [Self::Scene, Self::Blur, Self::Small, Self::Develop, Self::Sensor, Self::AsLab, Self::Finish];
+    fn is_extra(self) -> bool {
+        self as usize >= Self::ALL.len()
+    }
     fn name(self) -> &'static str {
         match self {
             Self::Scene => "scene",
@@ -47,6 +67,17 @@ impl Pass {
             Self::Sensor => "sensor",
             Self::AsLab => "as_lab",
             Self::Finish => "finish",
+            Self::SceneGlass => "scene_glass",
+            Self::BlurredFar => "blurred_far",
+            Self::Sparks => "sparks",
+            Self::RaysNear => "rays_near",
+            Self::RaysFar => "rays_far",
+            Self::Ovals => "ovals",
+            Self::Column => "column",
+            Self::Veil => "veil",
+            Self::GlassOver => "glass_over",
+            Self::Faults => "faults",
+            Self::Worn => "worn",
         }
     }
 }
@@ -68,8 +99,13 @@ pub struct Gpu {
     passes: Vec<wgpu::RenderPipeline>,
     shader: wgpu::ShaderModule,
     pipeline_layout: wgpu::PipelineLayout,
-    finish: std::sync::Mutex<Vec<(wgpu::TextureFormat, wgpu::RenderPipeline)>>,
+    /// Pipelines made on demand: a last pass for each kind of screen, and all of the extras.
+    more: Mutex<Vec<Made>>,
+    extras: OnceLock<wgpu::ShaderModule>,
+    /// Numbers for a look without extras.
+    pub(crate) no_extras: wgpu::Buffer,
 }
+type Made = (Pass, wgpu::TextureFormat, wgpu::RenderPipeline);
 
 impl Gpu {
     pub fn new() -> Result<Arc<Self>, EngineError> {
@@ -130,6 +166,15 @@ impl Gpu {
         let mut entries = vec![entry(0, uniform()), entry(1, uniform()), entry(2, sampler()), entry(3, sampler())];
         entries.extend((4..=9).map(|n| entry(n, texture(wgpu::TextureViewDimension::D2))));
         entries.push(entry(10, texture(wgpu::TextureViewDimension::D3)));
+        entries.push(entry(
+            11,
+            wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+        ));
+        entries.extend((12..=14).map(|n| entry(n, texture(wgpu::TextureViewDimension::D2))));
         let layout = device
             .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("yfcm"), entries: &entries });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -173,6 +218,7 @@ impl Gpu {
         };
         let noise = flat("noise", NOISE, bytemuck::cast_slice(&grain(NOISE as usize)));
         let nothing = flat("nothing", 1, &[0; 8]);
+        let no_extras = extra_buffer(&device, &Default::default());
         Self {
             layout,
             smooth,
@@ -183,10 +229,12 @@ impl Gpu {
             passes,
             shader,
             pipeline_layout,
-            finish: Default::default(),
             info: adapter.get_info(),
             instance,
             adapter,
+            more: Default::default(),
+            extras: OnceLock::new(),
+            no_extras,
             device,
             queue,
         }
@@ -233,17 +281,50 @@ impl Gpu {
 
     /// The pipeline of a pass. Only the last one draws into something else than light.
     pub(crate) fn pass(&self, pass: Pass, into: wgpu::TextureFormat) -> Result<wgpu::RenderPipeline, EngineError> {
-        if into == LIGHT {
+        if into == LIGHT && !pass.is_extra() {
             return Ok(self.passes[pass as usize].clone());
         }
-        let mut made = self.finish.lock().map_err(|e| EngineError::Lost(e.to_string()))?;
-        if let Some((_, p)) = made.iter().find(|(f, _)| *f == into) {
+        let mut made = self.more.lock().map_err(|e| EngineError::Lost(e.to_string()))?;
+        if let Some((.., p)) = made.iter().find(|(p, f, _)| (*p, *f) == (pass, into)) {
             return Ok(p.clone());
         }
-        let p = pipeline(&self.device, &self.pipeline_layout, &self.shader, Pass::Finish, into);
-        made.push((into, p.clone()));
+        let shader = if pass.is_extra() { self.extras.get_or_init(|| self.extra_shader()) } else { &self.shader };
+        let p = pipeline(&self.device, &self.pipeline_layout, shader, pass, into);
+        made.push((pass, into, p.clone()));
         Ok(p)
     }
+
+    fn extra_shader(&self) -> wgpu::ShaderModule {
+        self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("extras"),
+            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("yfcm.wgsl"), include_str!("extras.wgsl")).into()),
+        })
+    }
+
+    /// Makes pipelines ready before the first frame that needs them, for every kind of screen seen so far.
+    pub(crate) fn warm(&self, passes: &[Pass]) -> Result<(), EngineError> {
+        let mut screens: Vec<_> = match self.more.lock() {
+            Ok(made) => made.iter().filter(|(p, f, _)| *p == Pass::Finish && *f != LIGHT).map(|(_, f, _)| *f).collect(),
+            Err(e) => return Err(EngineError::Lost(e.to_string())),
+        };
+        screens.push(LIGHT);
+        for pass in passes {
+            for into in &screens {
+                if *into == LIGHT || matches!(pass, Pass::Faults | Pass::Worn) {
+                    self.pass(*pass, *into)?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn extra_buffer(device: &wgpu::Device, numbers: &ExtraNumbers) -> wgpu::Buffer {
+    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some("extras"),
+        contents: bytemuck::bytes_of(numbers),
+        usage: wgpu::BufferUsages::UNIFORM,
+    })
 }
 
 fn pipeline(

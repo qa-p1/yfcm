@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/fake.dart';
+import 'api/frame.dart';
 import 'api/live.dart';
 import 'api/photo.dart';
 
@@ -36,10 +37,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FakeShape dco_decode_box_autoadd_fake_shape(dynamic raw);
 
   @protected
+  FrameShape dco_decode_box_autoadd_frame_shape(dynamic raw);
+
+  @protected
   LiveNumbers dco_decode_box_autoadd_live_numbers(dynamic raw);
 
   @protected
   LiveShape dco_decode_box_autoadd_live_shape(dynamic raw);
+
+  @protected
+  Small dco_decode_box_autoadd_small(dynamic raw);
 
   @protected
   Develop dco_decode_develop(dynamic raw);
@@ -48,7 +55,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
   FakeShape dco_decode_fake_shape(dynamic raw);
+
+  @protected
+  FrameShape dco_decode_frame_shape(dynamic raw);
+
+  @protected
+  Hole dco_decode_hole(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<Hole> dco_decode_list_hole(dynamic raw);
 
   @protected
   List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
@@ -72,7 +94,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  FrameShape? dco_decode_opt_box_autoadd_frame_shape(dynamic raw);
+
+  @protected
   LiveNumbers? dco_decode_opt_box_autoadd_live_numbers(dynamic raw);
+
+  @protected
+  Small? dco_decode_opt_box_autoadd_small(dynamic raw);
 
   @protected
   Float32List? dco_decode_opt_list_prim_f_32_strict(dynamic raw);
@@ -102,10 +130,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FakeShape sse_decode_box_autoadd_fake_shape(SseDeserializer deserializer);
 
   @protected
+  FrameShape sse_decode_box_autoadd_frame_shape(SseDeserializer deserializer);
+
+  @protected
   LiveNumbers sse_decode_box_autoadd_live_numbers(SseDeserializer deserializer);
 
   @protected
   LiveShape sse_decode_box_autoadd_live_shape(SseDeserializer deserializer);
+
+  @protected
+  Small sse_decode_box_autoadd_small(SseDeserializer deserializer);
 
   @protected
   Develop sse_decode_develop(SseDeserializer deserializer);
@@ -114,7 +148,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
   FakeShape sse_decode_fake_shape(SseDeserializer deserializer);
+
+  @protected
+  FrameShape sse_decode_frame_shape(SseDeserializer deserializer);
+
+  @protected
+  Hole sse_decode_hole(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<Hole> sse_decode_list_hole(SseDeserializer deserializer);
 
   @protected
   List<Uint8List> sse_decode_list_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -138,7 +187,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  FrameShape? sse_decode_opt_box_autoadd_frame_shape(SseDeserializer deserializer);
+
+  @protected
   LiveNumbers? sse_decode_opt_box_autoadd_live_numbers(SseDeserializer deserializer);
+
+  @protected
+  Small? sse_decode_opt_box_autoadd_small(SseDeserializer deserializer);
 
   @protected
   Float32List? sse_decode_opt_list_prim_f_32_strict(SseDeserializer deserializer);
@@ -171,10 +226,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_fake_shape(FakeShape self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_frame_shape(FrameShape self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_live_numbers(LiveNumbers self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_live_shape(LiveShape self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_small(Small self, SseSerializer serializer);
 
   @protected
   void sse_encode_develop(Develop self, SseSerializer serializer);
@@ -183,7 +244,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_fake_shape(FakeShape self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_frame_shape(FrameShape self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hole(Hole self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_hole(List<Hole> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_list_prim_u_8_strict(List<Uint8List> self, SseSerializer serializer);
@@ -207,7 +283,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_frame_shape(FrameShape? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_live_numbers(LiveNumbers? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_small(Small? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_prim_f_32_strict(Float32List? self, SseSerializer serializer);

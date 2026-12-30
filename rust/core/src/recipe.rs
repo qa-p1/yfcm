@@ -3,9 +3,13 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Camera, Flash, Params, look::Look};
+use crate::{
+    Camera, Exif, Params,
+    look::Look,
+    parts::{DateStamp, Flashed, Frame, Glass, Texture, kindly},
+};
 
-pub const RECIPE_VERSION: u32 = 1;
+pub const RECIPE_VERSION: u32 = 2;
 
 /// What was done to a shot. The original beside it is never changed, so this is all it takes to make the picture again.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -23,7 +27,15 @@ pub struct Recipe {
     #[serde(default = "all", skip_serializing_if = "is_all")]
     pub strength: f32,
     #[serde(default)]
-    pub flash: Flash,
+    pub flash: Flashed,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub glass: Option<Glass>,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub texture: Option<Texture>,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub stamp: Option<DateStamp>,
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub frame: Option<Frame>,
     /// Everything that is thrown like dice comes from this number.
     pub seed: u32,
     /// What a newer yfcm wrote. It is kept, so opening a shot in an old one loses nothing.
@@ -59,7 +71,11 @@ impl Recipe {
             p: camera.p.clone(),
             look: None,
             strength: 1.0,
-            flash: camera.flash,
+            flash: Flashed::Word(camera.flash),
+            glass: None,
+            texture: None,
+            stamp: None,
+            frame: None,
             seed,
             rest: Map::new(),
         }
@@ -70,6 +86,25 @@ impl Recipe {
         let mut r: Self = serde_json::from_str(json).map_err(RecipeError::Broken)?;
         r.version = r.version.max(RECIPE_VERSION);
         Ok(r)
+    }
+
+    /// Puts the data of a photo into the words that asked for them.
+    pub fn told(&mut self, facts: &Exif) {
+        let light = facts.light();
+        if let Some(d) = self.frame.as_mut().and_then(|f| f.data.as_mut()).filter(|d| d.facts) {
+            if !light.is_empty() {
+                d.right.clone_from(&light);
+            }
+            if let Some(t) = facts.taken.as_ref().filter(|t| d.under.is_empty() && t.len() >= 16 && t.is_ascii()) {
+                d.under = format!("{}.{}.{} {}", &t[8..10], &t[5..7], &t[..4], &t[11..16]);
+            }
+        }
+        if let Some(l) = self.stamp.as_mut().and_then(|s| s.line.as_mut()).filter(|l| l.facts && !light.is_empty()) {
+            let words = l.text.trim();
+            l.text = if words.is_empty() { light } else { format!("{words}  {light}") };
+            // Once is enough.
+            l.facts = false;
+        }
     }
 
     pub fn write(&self) -> String {

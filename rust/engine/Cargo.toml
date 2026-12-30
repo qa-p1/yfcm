@@ -13,10 +13,12 @@ half.workspace = true
 jpeg-encoder = "0.7.1"
 png = "0.18.1"
 pollster.workspace = true
+ttf-parser = { version = "0.25.1", default-features = false, features = ["std", "opentype-layout", "variable-fonts"] }
 wgpu.workspace = true
 zune-jpeg = "0.5.19"
 
 [dev-dependencies]
+serde_json.workspace = true
 half.workspace = true
 
 [lints]

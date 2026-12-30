@@ -119,6 +119,12 @@ pub fn develop(d: Develop, to: String, quality: u8) -> Result<Made, String> {
     })
 }
 
+/// What a JPEG of ours says about how it was taken, as JSON with the names of `Exif`.
+pub fn facts(path: String) -> Option<String> {
+    let data = std::fs::read(path).ok()?;
+    serde_json::to_string(&yfcm_engine::jpeg_exif(&data)?).ok()
+}
+
 /// The same for the screen.
 pub fn develop_small(d: Develop) -> Result<Small, String> {
     make(&d, |p, _, _| match p.pixels {

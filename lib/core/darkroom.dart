@@ -31,6 +31,8 @@ rust.Develop developOf(Shot s, Recipe r, {int longest = 0}) => rust.Develop(
   longest: longest,
 );
 
+String nameOf(Shot s) => 'yfcm-${s.id}.jpg';
+
 /// Hands a finished file over. On a phone it goes into the photos, on a computer into a folder.
 typedef HandOver = Future<void> Function(File finished, String name);
 
@@ -130,6 +132,24 @@ class Darkroom extends Notifier<DarkroomState> {
     }
   }
 
+  /// The finished photo in full size, for sharing or a close look. It stays in the cache until the system needs the room.
+  Future<File> finished(Shot shot) async {
+    final out = File(
+      p.join(ref.read(placesProvider).cache.path, 'ready', '${shot.seen}-${shot.rest['cooked'] ?? 0}', nameOf(shot)),
+    );
+    if (out.existsSync()) return out;
+    if (shot.isFilm) return File(shot.originalPath);
+    await out.parent.create(recursive: true);
+    await Rust.ready();
+    final part = '${out.path}.part';
+    await rust.develop(
+      d: developOf(shot, await shot.recipe()),
+      to: part,
+      quality: ref.read(settingsProvider).pick(quality).toInt(),
+    );
+    return File(part).rename(out.path);
+  }
+
   Future<void> _view(Shot shot) async {
     final part = '${shot.viewPath}.part';
     await Rust.ready();
@@ -145,14 +165,13 @@ class Darkroom extends Notifier<DarkroomState> {
   Future<void> _finish(Shot shot) async {
     if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
     await Rust.ready();
-    final t = shot.id.split('-');
-    final name = 'yfcm-${t.take(3).join('-')}.jpg';
+    final name = nameOf(shot);
     final out = File(p.join(ref.read(placesProvider).cache.path, 'out', name));
     await out.parent.create(recursive: true);
     try {
       final r = await shot.recipe();
       final cooked = shot.rest['cooked'];
-      await rust.develop(
+      final made = await rust.develop(
         d: developOf(shot, r),
         to: out.path,
         quality: ref.read(settingsProvider).pick(quality).toInt(),
@@ -162,7 +181,12 @@ class Darkroom extends Notifier<DarkroomState> {
       if (ref.mounted) {
         await ref
             .read(shotsProvider.notifier)
-            .change(shot.id, (s) => s.rest['cooked'] == cooked ? s.copyWith(saved: true) : s);
+            .change(
+              shot.id,
+              (s) => s.rest['cooked'] == cooked
+                  ? s.copyWith(saved: true, rest: {...s.rest, 'wide': made.wide, 'high': made.high})
+                  : s,
+            );
       }
     } finally {
       if (out.existsSync()) await out.delete();

@@ -15,7 +15,7 @@ mod room;
 mod source;
 
 pub use fake::{Fake, FakeSettings};
-pub use files::{Opened, jpeg, open_photo, save};
+pub use files::{Opened, jpeg, jpeg_exif, open_photo, save};
 pub use gpu::{EngineError, Gpu};
 pub use half::f16;
 pub use hdr::{Light, read_hdr};

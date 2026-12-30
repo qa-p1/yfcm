@@ -11,6 +11,7 @@ enum Trouble {
   diskFull('There is no room left for photos.', 'Free some, then try again.'),
   saveFailed('The photo could not be saved.', 'Try again.'),
   photosRefused('yfcm may not add to your photos.', 'It is safe in the roll of yfcm.'),
+  shareFailed('This could not be shared.', 'Try again.'),
   openFailed('This file could not be opened.', 'Try another one.');
 
   const Trouble(this.what, this.out);

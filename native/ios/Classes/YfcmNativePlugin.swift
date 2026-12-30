@@ -72,6 +72,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       // Documents, so that the originals can be seen in the Files app and are part of a backup.
       result(["data": find(.documentDirectory), "cache": find(.cachesDirectory)])
     case "addToPhotos": Album.add(args["path"] as? String ?? "") { result($0) }
+    case "share": share(args["paths"] as? [String] ?? []) { result(nil) }
     case "settings":
       if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
       result(nil)
@@ -92,6 +93,15 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
     view.addInteraction(press)
     buttons = press
+  }
+
+  private func share(_ paths: [String], _ done: @escaping () -> Void) {
+    guard var top = Self.window()?.rootViewController else { return done() }
+    while let next = top.presentedViewController { top = next }
+    let sheet = UIActivityViewController(activityItems: paths.map { URL(fileURLWithPath: $0) }, applicationActivities: nil)
+    sheet.popoverPresentationController?.sourceView = top.view
+    sheet.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.maxY - 60, width: 1, height: 1)
+    top.present(sheet, animated: true, completion: done)
   }
 
   private static func window() -> UIWindow? {

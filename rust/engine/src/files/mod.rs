@@ -55,6 +55,13 @@ pub fn open_photo(data: &[u8]) -> Result<Option<Opened>, EngineError> {
     Ok(None)
 }
 
+/// What is written in a JPEG about how it was taken, without looking at the picture.
+pub fn jpeg_exif(data: &[u8]) -> Option<Exif> {
+    let mut d = JpegDecoder::new(ZCursor::new(data));
+    d.decode_headers().ok()?;
+    d.exif().and_then(|b| read_exif(b))
+}
+
 /// A JPEG of a finished picture. `quality` goes to 100.
 pub fn jpeg(p: &Picture, quality: u8, exif: &Exif) -> Result<Vec<u8>, EngineError> {
     let Pixels::Eight(rgba) = &p.pixels else { return Err(EngineError::Size("a JPEG has 8 bits".into())) };

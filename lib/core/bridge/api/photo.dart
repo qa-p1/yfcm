@@ -13,6 +13,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<Made> develop({required Develop d, required String to, required int quality}) =>
     RustLib.instance.api.crateApiPhotoDevelop(d: d, to: to, quality: quality);
 
+/// What a JPEG of ours says about how it was taken, as JSON with the names of `Exif`.
+Future<String?> facts({required String path}) => RustLib.instance.api.crateApiPhotoFacts(path: path);
+
 /// The same for the screen.
 Future<Small> developSmall({required Develop d}) => RustLib.instance.api.crateApiPhotoDevelopSmall(d: d);
 

@@ -1,5 +1,7 @@
 import 'front/compact.dart';
 import 'front/film.dart';
+import 'front/large.dart';
+import 'front/moving.dart';
 import 'front/phone.dart';
 import 'front/plastic.dart';
 import 'kit.dart';
@@ -54,18 +56,44 @@ const fronts = <String, void Function(Kit)>{
   'titan': titan,
   'drain': drain,
   'mono35': mono35,
+  'square': square,
+  'north': north,
+  'wide': wide,
+  'plate': plate,
+  'petal': petal,
+  'snap': snap,
+  'mini': mini,
+  'broad': broad,
+  'six': six,
+  'cream': cream,
+  'peel': peel,
+  'blackout': blackout,
+  'burnt': burnt,
   'press': press,
   'slate': slate,
   'noir': noir,
   'ink': ink,
+  'attic': attic,
+  'ortho': ortho,
   'half': half,
   'wiggle': wiggle,
   'bubble': bubble,
+  'swing': swing,
   'sampler': sampler,
   'pinhole': pinhole,
   'prism': prism,
   'rosewood': rosewood,
   'twice': twice,
   'sparkle': sparkle,
+  'reel8': reel8,
+  'cine16': cine16,
+  'tape89': tape89,
+  'palm96': palm96,
+  'dv05': dv05,
   'clip': clip,
+  'silent': silent,
+  'studio': studio,
+  'slides': slides,
+  'owl': owl,
+  'watch': watch,
 };

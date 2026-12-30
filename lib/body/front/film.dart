@@ -18,7 +18,7 @@ void filmLens(
 }) => k.lens(at, r, [
   (1, Ring.metal, mount ?? _chrome), (0.93, Ring.black, barrel), (0.9, grip, barrel), (0.79, Ring.metal, line ?? up(barrel, 0.35)), //
   (0.765, Ring.words, barrel), (0.63, Ring.metal, down(barrel, 0.2)),
-], glass: glass, one: one, two: two, words: words, wordsAt: 0.695, wordSize: r * 0.105, high: 2.8);
+], glass: glass, one: one, two: two, words: words, wordsAt: 0.695, wordSize: r * 0.105, wordColor: k.inkOn(barrel), high: 2.8);
 
 /// A camera with a mirror: top with a prism, skin around the body, bottom plate. [prism] is its outline.
 void _mirror(
@@ -224,8 +224,10 @@ void _finder(Kit k, {required Color metal, Stuff? top, double round = 19, Color?
   final whole = Path.combine(PathOperation.union, Path.combine(PathOperation.union, box2(7, 30, 106, 46, 6, round), box2(8, 26, 104, 20, 7, 0)), box2(step, 19, 112 - step, 20, 5, 0));
   k.block(whole, of: m, color: metal, deep: 1.6, bevel: 1.4);
   k.fill(both(whole, box(0, 37, 120, 33)), k.stuff == Stuff.metal ? Stuff.leather : k.stuff, skin ?? k.a, bevel: 0.6);
-  k.seamLine(7, 37, 113, 37, w: 0.4);
-  k.seamLine(9, 70, 111, 70, w: 0.4);
+  k.inside(whole, () {
+    k.seamLine(6, 37, 114, 37, w: 0.4);
+    k.seamLine(6, 70, 114, 70, w: 0.4);
+  });
 }
 
 void postcard(Kit k) {
@@ -243,7 +245,7 @@ void postcard(Kit k) {
 void harbour(Kit k) {
   _finder(k, metal: k.b, round: 9, step: 56);
   k.window(const Rect.fromLTWH(91, 22.6, 15, 9), rim: 1.2);
-  k.window(const Rect.fromLTWH(74.6, 23.6, 11, 7), rim: 0.8, tint: BodyColours.light, bright: true);
+  k.window(const Rect.fromLTWH(74.6, 23.6, 11, 7), rim: 0.8, tint: BodyColours.flashShade, bright: true);
   k.window(const Rect.fromLTWH(61, 24.6, 5.6, 5), rim: 0.8, tint: BodyColours.cyan);
   // A rope and a ring of brass, as on a ship.
   k.rope(flow([7.4, 33, 1.4, 45, 5.4, 60, 2, 80]), 2.6, BodyColours.bone);
@@ -282,7 +284,7 @@ void press(Kit k) {
   k.worn(const [(9, 30, 4), (111, 22, 4.4), (55, 21, 3), (10, 73, 4), (109, 73, 4), (76, 19.6, 3), (30, 26.6, 2.6), (96, 36, 2.2), (44, 27, 1.8)], _brass);
   k.shoe(70, 17.6, w: 10, color: _brass);
   k.window(const Rect.fromLTWH(92, 22.6, 14, 9), rim: 1.2);
-  k.window(const Rect.fromLTWH(77, 23.8, 10, 6.6), rim: 0.8, tint: BodyColours.light, bright: true);
+  k.window(const Rect.fromLTWH(77, 23.8, 10, 6.6), rim: 0.8, tint: BodyColours.flashShade, bright: true);
   k.window(const Rect.fromLTWH(60, 24.6, 5.6, 5), rim: 0.8, tint: BodyColours.cyan);
   filmLens(k, const Offset(56, 51), 22.6, mount: k.b, barrel: _black, grip: Ring.ribs, line: _brass, one: BodyColours.violet, two: BodyColours.amber, words: '35 mm  1:1.4  no 400', glass: 0.58);
   // The card of a newspaper, stuck on.
@@ -442,10 +444,10 @@ void _hood(Kit k, Rect outer, Rect inner, Color color) {
   k.flat(i, BodyColours.deep);
   // Four slopes that go into the dark.
   final o = outer.deflate(3.2);
-  k.sweep(poly([o.left, o.top, o.right, o.top, inner.right, inner.top, inner.left, inner.top]), [down(color, 0.86), down(color, 0.6)], from: Alignment.topCenter, to: Alignment.bottomCenter);
-  k.sweep(poly([o.left, o.bottom, o.right, o.bottom, inner.right, inner.bottom, inner.left, inner.bottom]), [down(color, 0.2), down(color, 0.7)], from: Alignment.bottomCenter, to: Alignment.topCenter);
-  k.sweep(poly([o.left, o.top, inner.left, inner.top, inner.left, inner.bottom, o.left, o.bottom]), [down(color, 0.82), down(color, 0.62)], from: Alignment.centerLeft, to: Alignment.centerRight);
-  k.sweep(poly([o.right, o.top, inner.right, inner.top, inner.right, inner.bottom, o.right, o.bottom]), [down(color, 0.35), down(color, 0.7)], from: Alignment.centerRight, to: Alignment.centerLeft);
+  k.sweep(poly([o.left, o.top, o.right, o.top, inner.right, inner.top, inner.left, inner.top]), [down(color, 0.7), down(color, 0.45)], from: Alignment.topCenter, to: Alignment.bottomCenter);
+  k.sweep(poly([o.left, o.bottom, o.right, o.bottom, inner.right, inner.bottom, inner.left, inner.bottom]), [up(color, 0.12), down(color, 0.35)], from: Alignment.bottomCenter, to: Alignment.topCenter);
+  k.sweep(poly([o.left, o.top, inner.left, inner.top, inner.left, inner.bottom, o.left, o.bottom]), [down(color, 0.6), down(color, 0.4)], from: Alignment.centerLeft, to: Alignment.centerRight);
+  k.sweep(poly([o.right, o.top, inner.right, inner.top, inner.right, inner.bottom, o.right, o.bottom]), [up(color, 0.04), down(color, 0.4)], from: Alignment.centerRight, to: Alignment.centerLeft);
   k.line(box(o.left, o.top, o.width, o.height, 0.6), 0.3, BodyColours.light.at(0.25));
 }
 
@@ -512,7 +514,7 @@ void drain(Kit k) {
   k.slits(const Rect.fromLTWH(92, 34, 11, 26), 8);
   k.plate(box(16.4, 33, 9.6, 26, 1.4), of: Stuff.matte, color: k.b, high: 0.3);
   k.word('ISO 100 K', const Offset(21.2, 46), 3, BodyColours.bone, angle: -pi / 2);
-  _hood(k, const Rect.fromLTWH(29, 23.4, 62, 53), const Rect.fromLTWH(40, 32.4, 40, 35), k.b);
+  _hood(k, const Rect.fromLTWH(29, 23.4, 62, 53), const Rect.fromLTWH(41, 33, 38, 34), up(k.b, 0.16));
   // Two flags of tin, above and at the side.
   k.lens(const Offset(60, 50), 16.6, [(1, Ring.black, k.b), (0.92, Ring.metal, BodyColours.steel), (0.86, Ring.words, _black), (0.7, Ring.grooves, _black)], glass: 0.6, one: BodyColours.steel, two: BodyColours.blue, words: 'T 1.9  32 mm', wordsAt: 0.785, wordSize: 1.9, high: 0.4);
   k.plate(soft([26, 25, 94, 25, 100, 14.6, 20, 14.6], 1.4), of: Stuff.metal, color: up(k.b, 0.1), high: 1.4);

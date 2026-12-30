@@ -406,11 +406,11 @@ class Pen {
   void _pebbles(Rect r, Color color, double strength) {
     const pitch = 1.12;
     if (!sees(pitch, 1.9) || strength <= 0) return;
-    c.drawRect(r, _p(_k.at(0.26 * strength)));
+    c.drawRect(r, _p(_k.at((0.24 - 0.12 * color.lightness) * strength)));
     final cols = (r.width / pitch).ceil() + 1, rows = (r.height / (pitch * 0.85)).ceil() + 1;
     final at = [
       for (var i = 0; i < cols * rows; i++)
-        Offset(r.left + (i % cols + (i ~/ cols).isOdd.half) * pitch + wild(-0.28, 0.28), r.top + (i ~/ cols) * pitch * 0.85 + wild(-0.26, 0.26)),
+        Offset(r.left + (i % cols + (i ~/ cols).isOdd.half) * pitch + wild(-0.2, 0.2), r.top + (i ~/ cols) * pitch * 0.85 + wild(-0.18, 0.18)),
     ];
     final hill = up(color, 0.05 + 0.05 * (1 - color.lightness));
     _points(at.length, 1.06, hill.at(0.9), (i) => at[i]);

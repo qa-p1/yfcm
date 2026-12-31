@@ -179,6 +179,11 @@ internal class Photos(
     private fun take(intent: Intent): Boolean {
         // The same intent comes again when the phone starts yfcm anew from the list of apps.
         if (intent.getBooleanExtra(TAKEN, false) || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        automation(intent)?.let {
+            intent.putExtra(TAKEN, true)
+            copied(it.files) { files -> tell(listOf(it.link) + files) }
+            return true
+        }
         val found: List<Uri> = when (intent.action) {
             Intent.ACTION_VIEW -> listOfNotNull(intent.data)
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
@@ -189,12 +194,48 @@ internal class Photos(
         if (found.isEmpty()) return false
         intent.putExtra(TAKEN, true)
         val (links, files) = found.partition { it.scheme == "yfcm" }
-        // Only what an app offers, never a path that could lead into the folder of yfcm itself.
-        copied(files.filter { it.scheme == "content" && it.authority != "${context.packageName}.yfcm.files" }) {
+        copied(files.filter { offered(it) }) {
             tell(links.map { l -> l.toString() } + it)
         }
         return true
     }
+
+    private class Wish(val link: String, val files: List<Uri>)
+
+    /**
+     * The words of yfcm for apps that automate things, and the one with which the phone opens its camera. They become the same
+     * links that everybody else uses: `io.github.qap1.yfcm.action.SHOOT` with the words `camera` and `timer`, `CAMERA`, `FILM`,
+     * `STEAL` and `DEVELOP` with photos, `ROLL` and `BOOTH`.
+     */
+    private fun automation(intent: Intent): Wish? {
+        val action = intent.action ?: return null
+        if (action == MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) return Wish("yfcm://camera", emptyList())
+        if (action == MediaStore.INTENT_ACTION_VIDEO_CAMERA) return Wish("yfcm://film", emptyList())
+        if (!action.startsWith(ACTIONS)) return null
+        val what = action.removePrefix(ACTIONS).lowercase()
+        if (what !in setOf("shoot", "camera", "film", "steal", "develop", "roll", "booth")) return null
+        val camera = intent.getStringExtra("camera").orEmpty()
+        val link = Uri.Builder().scheme("yfcm").authority(what)
+        if (what == "camera" && camera.isNotEmpty()) link.appendPath(camera) else if (camera.isNotEmpty()) link.appendQueryParameter("camera", camera)
+        // Some of these apps send every number as words.
+        val timer = intent.getStringExtra("timer") ?: intent.getIntExtra("timer", -1).takeIf { it >= 0 }?.toString()
+        if (timer != null) link.appendQueryParameter("timer", timer)
+        val files = if (what == "steal" || what == "develop") {
+            val many = if (intent.hasExtra(Intent.EXTRA_STREAM)) {
+                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    ?: listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            } else {
+                listOfNotNull(intent.data)
+            }
+            many.filter { offered(it) }
+        } else {
+            emptyList()
+        }
+        return Wish(link.build().toString(), files)
+    }
+
+    /** Only what an app offers, never a path that could lead into the folder of yfcm itself. */
+    private fun offered(uri: Uri) = uri.scheme == "content" && uri.authority != "${context.packageName}.yfcm.files"
 
     private fun tell(got: List<String>) {
         if (got.isEmpty()) return
@@ -217,5 +258,6 @@ internal class Photos(
     private companion object {
         const val PICK = 7103
         const val TAKEN = "yfcm.taken"
+        const val ACTIONS = "io.github.qap1.yfcm.action."
     }
 }

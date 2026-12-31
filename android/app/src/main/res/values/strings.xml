@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">yfcm</string>
+    <string name="widget_last">Last photo</string>
+    <string name="widget_last_says">The photo that you took last.</string>
+    <string name="widget_memory">A memory</string>
+    <string name="widget_memory_says">A photo of this day in another year.</string>
+    <string name="widget_cameras">Favourite cameras</string>
+    <string name="widget_cameras_says">Opens yfcm with one of your favourites.</string>
+    <string name="widget_one">One camera</string>
+    <string name="widget_one_says">Opens yfcm with the camera that you choose.</string>
+    <string name="widget_choose">Which camera?</string>
+    <string name="widget_none">Your next photo shows up here.</string>
+</resources>

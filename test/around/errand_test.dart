@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
+import 'package:yfcm/around/errand/after.dart';
 import 'package:yfcm/around/errand/errand_pages.dart';
 import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/errand.dart';
@@ -94,6 +95,27 @@ void main() {
     whole.read(shotsProvider);
     await whole.read(shotsProvider.notifier).ready;
     expect(whole.read(rollProvider), hasLength(6));
+  });
+
+  test('the app finds what an errand took when the person comes back', () async {
+    final places = tempPlaces();
+    final app = ProviderContainer(
+      overrides: [
+        placesProvider.overrideWithValue(places),
+        settingsProvider.overrideWith(Settings.new),
+        darkroomProvider.overrideWith(_Quick.new),
+      ],
+    );
+    addTearDown(app.dispose);
+    app.read(shotsProvider);
+    await app.read(shotsProvider.notifier).ready;
+    fillRoll(places, 2);
+    final look = app.read(afterErrandProvider);
+    await look();
+    expect(app.read(rollProvider), isEmpty, reason: 'nobody said that there is something');
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(errandDoor, (c) async => c.method == 'tookPhotos');
+    await look();
+    expect(app.read(rollProvider), hasLength(2));
   });
 
   Future<(ProviderContainer, GoRouter)> page(WidgetTester t, Errand errand) async {

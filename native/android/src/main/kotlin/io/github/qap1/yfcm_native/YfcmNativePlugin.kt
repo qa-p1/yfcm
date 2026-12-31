@@ -39,6 +39,7 @@ class YfcmNativePlugin :
     private lateinit var cameras: Cameras
     private lateinit var camera: CameraSession
     private lateinit var photos: Photos
+    private lateinit var around: Around
     private val main = Handler(Looper.getMainLooper())
 
     /** For what takes a moment: asking the phone about its cameras, copying into the photos. */
@@ -73,6 +74,7 @@ class YfcmNativePlugin :
         tilt = EventChannel(binding.binaryMessenger, "yfcm/tilt").also { it.setStreamHandler(Tilt(context)) }
         shake = EventChannel(binding.binaryMessenger, "yfcm/shake").also { it.setStreamHandler(Shake(context)) }
         photos = Photos(context, binding.binaryMessenger, work, main)
+        around = Around(context, binding.binaryMessenger, work, main) { activity }
         // Both save time for the first picture.
         work.execute { cameras.lenses }
         camera.warmUp()
@@ -85,6 +87,7 @@ class YfcmNativePlugin :
         lives.clear()
         door.setMethodCallHandler(null)
         photos.end()
+        around.end()
         paper.setMethodCallHandler(null)
         states.setStreamHandler(null)
         tilt.setStreamHandler(null)
@@ -243,6 +246,7 @@ class YfcmNativePlugin :
         val from = activity
         if (from == null || !asked.add(number)) return then(false)
         asking[number] = mutableListOf(then)
+        Around.asked(context, name)
         from.requestPermissions(arrayOf(name), number)
     }
 

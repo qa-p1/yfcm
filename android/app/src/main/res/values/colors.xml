@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dark colours of YfBrand.yfcm. Widgets are dark in light too, like the camera itself. -->
+    <color name="widget_ground">#120C0A</color>
+    <color name="widget_ink">#F8EEEA</color>
+    <color name="widget_soft">#C4AEA6</color>
+    <color name="widget_glow">#FF7A5C</color>
+    <color name="widget_shade">#99000000</color>
+</resources>

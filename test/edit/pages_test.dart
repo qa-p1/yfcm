@@ -148,7 +148,7 @@ void main() {
       ),
     );
     await wait(t, 4);
-    await t.tap(find.bySemanticsLabel('Bring photos in'));
+    await t.tap(find.bySemanticsLabel('Bring photos in').first);
     await wait(t, 4);
     await t.tap(find.text('Files'));
     final said = find.text('3 photos are in your roll. 1 could not be opened.');

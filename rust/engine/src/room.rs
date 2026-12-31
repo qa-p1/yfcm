@@ -41,6 +41,8 @@ pub struct Engine {
     guide: Option<(u64, View, Canvas, Canvas)>,
     /// The drawn places of the last edit.
     places: Option<(Arc<Edited>, (u32, u32), Places)>,
+    /// No camera at all, for bare light.
+    plain: Option<Look>,
 }
 
 /// Drawn places in two pictures, and depth.
@@ -193,7 +195,7 @@ impl Engine {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { gpu, band: BAND, numbers, pool: Vec::new(), drawn: Vec::new(), guide: None, places: None }
+        Self { gpu, band: BAND, numbers, pool: Vec::new(), drawn: Vec::new(), guide: None, places: None, plain: None }
     }
 
     /// Forgets the textures kept for the next picture.
@@ -241,6 +243,26 @@ impl Engine {
         r.draw(Pass::Beside, (target, format), step, &[Some(&a.view), Some(&b.view)])?;
         self.pool.extend([a, b]);
         Ok(r.send())
+    }
+
+    /// The light of a source without any camera, into a texture of light that has the size of the shot.
+    pub(crate) fn light_into(
+        &mut self,
+        source: &Source,
+        shot: &Shot,
+        target: &wgpu::TextureView,
+    ) -> Result<(), EngineError> {
+        let gpu = self.gpu.clone();
+        let plain =
+            self.plain.get_or_insert_with(|| Look::with(&gpu, &Default::default(), &yfcm_core::Table::plain(2), 0.0));
+        let plain = plain.clone();
+        let work = self.work(source, &plain, shot, 0.0)?;
+        let numbers = self.numbers.clone();
+        let mut r = round(&gpu, &numbers, &work);
+        let part = [0.0, 0.0, shot.size.0 as f32, shot.size.1 as f32];
+        self.scene(&mut r, &work, &Canvas { view: target.clone(), size: shot.size, part })?;
+        r.send();
+        Ok(())
     }
 
     /// Draws the live picture or a frame of a film into `target`, which has the size of the shot.

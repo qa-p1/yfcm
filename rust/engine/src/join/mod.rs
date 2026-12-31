@@ -12,6 +12,8 @@ pub use clone::clone;
 pub use mix::{Mixed, Under};
 pub use photo::Photo;
 pub use sweep::{Slit, Sweep, Swept};
+#[cfg(test)]
+pub(crate) use track::world;
 pub use track::{Grey, Similar, fit, shift};
 pub use wide::{Stitched, stitch};
 pub use wiggle::{hold_still, order, still};

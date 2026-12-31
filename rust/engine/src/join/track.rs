@@ -40,7 +40,7 @@ impl Grey {
     }
 
     /// Half as large.
-    fn half(&self) -> Self {
+    pub(crate) fn half(&self) -> Self {
         let (w, h) = ((self.wide / 2).max(1), (self.high / 2).max(1));
         let g = |x: usize, y: usize| self.v[y.min(self.high - 1) * self.wide + x.min(self.wide - 1)];
         let v = (0..w * h)

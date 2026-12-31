@@ -236,7 +236,7 @@ fn back(m: &M) -> Option<M> {
 /// White of the screen and of printing light.
 const D65: V = [0.950_47, 1.0, 1.088_83];
 const D50: V = [0.964_22, 1.0, 0.825_21];
-const TO_SCREEN: M = [
+pub(super) const TO_SCREEN: M = [
     [3.240_454_2, -1.537_138_5, -0.498_531_4],
     [-0.969_266, 1.876_010_8, 0.041_556],
     [0.055_643_4, -0.204_025_9, 1.057_225_2],

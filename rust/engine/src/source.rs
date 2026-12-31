@@ -71,6 +71,11 @@ impl Source {
         Self::new(texture.create_view(&Default::default()), Kind::Screen, (texture.width(), texture.height()))
     }
 
+    /// Linear light that is on the card already.
+    pub(crate) fn from_light(texture: &wgpu::Texture) -> Self {
+        Self::new(texture.create_view(&Default::default()), Kind::Linear, (texture.width(), texture.height()))
+    }
+
     /// Brightness in full size and colour in half, both on the card already.
     pub fn from_feed_textures(brightness: &wgpu::Texture, colour: &wgpu::Texture, mix: Mix) -> Self {
         let size = (brightness.width(), brightness.height());

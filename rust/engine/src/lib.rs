@@ -15,6 +15,7 @@ mod hdr;
 pub mod join;
 mod lines;
 mod live;
+pub mod long;
 mod look;
 mod picture;
 mod plan;
@@ -30,8 +31,8 @@ pub use draw::{
 pub use edit::Grey;
 pub use fake::{Fake, FakeSettings};
 pub use files::{
-    JpegPlane, Opened, Paper, Printed, Raw, Space, gif, in_space, jpeg, jpeg_exif, jpeg_in, jpeg_planes, jpeg_size,
-    open_photo, open_raw, pdf, photo_size, png, save, tiff,
+    JpegPlane, Opened, Paper, Printed, Raw, Space, gif, in_space, is_light_file, jpeg, jpeg_exif, jpeg_in, jpeg_planes,
+    jpeg_size, light_file, open_photo, open_raw, pdf, photo_size, png, save, tiff,
 };
 pub use find::{cover, level, sky};
 pub use gpu::{EngineError, Gpu};

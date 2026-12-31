@@ -1,6 +1,7 @@
 //! Photos on the disk. A file is whole or it is not there: it is written under another name first.
 mod deep;
 mod gif;
+mod light;
 mod ljpeg;
 mod pdf;
 mod raw;
@@ -16,6 +17,7 @@ use zune_jpeg::{
 };
 
 pub use gif::gif;
+pub use light::{is_light_file, light_file};
 pub use pdf::{Paper, Printed, pdf};
 pub use raw::{Raw, open_raw};
 

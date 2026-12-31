@@ -385,7 +385,8 @@ class DarkCover extends ConsumerWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: ref.read(intervalProvider.notifier).wake,
-                  child: ColoredBox(
+                  // It lies over the page, where words have no ground of their own.
+                  child: Material(
                     color: CameraColours.ground,
                     child: AnimatedAlign(
                       duration: const Duration(seconds: 2),

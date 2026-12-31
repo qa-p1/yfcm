@@ -89,3 +89,20 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - GitHub took macos-14 away in the autumn of 2026. On macos-15 with Apple silicon and with Intel the iPhone app was built with Xcode 26.3, both on 30 December 2026.
 - Flutter builds a Mac app for both kinds of processor on either machine. It warns that this ends with a later version.
 - ubuntu-22.04 stays the build machine for Linux, because files made there run on older systems. It goes in April 2027. Its clang 14 takes C++14 where the newer one takes 17, and the build stops at each warning.
+## Controls by hand
+
+- An iPhone lets an app hold ISO and time only together, and only with one lens and not with the camera that joins them. So a wheel changes to the single lens, and when only one of the two is held, yfcm follows the light with the other. Android 16 has such a priority of its own on some phones, and there the phone does it.
+- Android says how bright a picture should be only while it finds the light itself. By hand yfcm measures the frames on its own and holds on to what the phone found last.
+- A long exposure is used for the photo only. The live picture of an Android phone shows at most a fifth of a second with more ISO, or it would stand still.
+- Kelvin on Android needs what the maker measured of the sensor (its colour tables). Phones without them have no wheel for white, unless Android 16 takes kelvin directly.
+- Before iOS 26 an iPhone measures light at a point, not in an area. "Centre" and "Spot" are shown only where areas are possible. A tap measures at its place on all of them.
+- No iPhone writes a HEIF with 10 bits by itself through this door. It is made from the RAW by the system. When yfcm develops it, the system hands it over with 8 bits. Android has no writer for it, so it is not offered there.
+- Night: an iPhone joins several pictures by itself when quality is asked for. Apps do not get the long night mode of its own camera. Android joins nothing for an app, so yfcm takes six and joins them.
+- The size of 24 megapixels of newer iPhones comes minutes later and only through the photos of the system. It is left out.
+- The sharpest sensors of Android phones (50 megapixels and more) are often closed to apps, or open only in another mode that CameraX does not know. The sizes that are offered are the ones that the phone promises.
+- An iPhone takes only a few pictures of a bracket with one press, so 5 and 7 come in parts right after one another.
+- Macs give an app no numbers for any camera, not even for an iPhone that serves as one. There are no wheels on a Mac.
+- Webcams on Linux and Windows have time, focus and kelvin where the camera has them. Their gain is no ISO and has no unit, so it is not shown. While a webcam finds a number itself, many go on to say the last one that was set, so yfcm writes "Auto" instead. On Windows time goes in whole steps.
+- Volume keys on iPhones before iOS 17.2 stay with the sound: the only way around it is a trick with a hidden slider that Apple refuses.
+- The button of a wired headset reaches an Android app. That of a Bluetooth headset goes to the app that played music last, so remotes that act as a keyboard or as volume keys are the ones that work.
+- The lens for close things comes by itself on iPhones by the system. On Android yfcm changes to the wide lens when the usual one stands as near as it can and finds nothing sharp.

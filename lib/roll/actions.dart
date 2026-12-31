@@ -103,7 +103,14 @@ class _Details extends ConsumerWidget {
           if (light.isNotEmpty) ('Light', light.join('  ')),
           if (shot.rest['wide'] != null) ('Size', '${shot.rest['wide']} × ${shot.rest['high']}'),
           if (original.existsSync())
-            ('Original', 'Kept as it was, ${_size(original.lengthSync())}${shot.raw == null ? '' : ', with RAW'}'),
+            (
+              'Original',
+              'Kept as it was, ${_size(original.lengthSync())}${shot.raw != null
+                  ? ', with RAW'
+                  : shot.original.endsWith('.dng')
+                  ? ', RAW'
+                  : ''}',
+            ),
         ];
         return Column(
           mainAxisSize: MainAxisSize.min,

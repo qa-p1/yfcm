@@ -47,6 +47,7 @@ class NativeCapture implements Capture, ProCapture {
       raw: m['raw'] as bool?,
       iso: number('iso'),
       shutter: number('shutter'),
+      unsaid: m.containsKey('shutter') && m['shutter'] == null,
       aperture: number('aperture'),
       focusing: m['focusing'] as bool?,
       dark: m['dark'] as bool?,

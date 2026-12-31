@@ -127,6 +127,9 @@ class CaptureState {
     double? aperture,
     int? turned,
     ProNow? pro,
+
+    /// The device does not say the time any more.
+    bool unsaid = false,
   }) => CaptureState(
     status: status ?? this.status,
     wide: wide ?? this.wide,
@@ -138,7 +141,7 @@ class CaptureState {
     turned: turned ?? this.turned,
     pro: pro ?? this.pro,
     iso: iso ?? this.iso,
-    shutter: shutter ?? this.shutter,
+    shutter: unsaid ? null : shutter ?? this.shutter,
     focusing: focusing ?? this.focusing,
     dark: dark ?? this.dark,
     hot: hot ?? this.hot,

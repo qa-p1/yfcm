@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "hands.h"
 #include "words.h"
 #include "yfcm.h"
 
@@ -158,13 +159,17 @@ class Webcam::Work {
     if (best < 0) return MF_E_INVALIDMEDIATYPE;
     r = Use(static_cast<size_t>(best));
     if (FAILED(r)) return r;
+    hands_.Begin(source_.Get());
     // The first picture shows whether somebody else has the camera.
     ComPtr<IMFSample> first;
     return Next(&first);
   }
   ~Work() {
     reader_.Reset();
-    if (source_) source_->Shutdown();
+    if (source_) {
+      hands_.Apply(source_.Get(), Hand());
+      source_->Shutdown();
+    }
   }
 
   // Waits for a picture.
@@ -248,6 +253,12 @@ class Webcam::Work {
     amp->Set(VideoProcAmp_Brightness, usual + std::lround(by), VideoProcAmp_Flags_Manual);
   }
 
+  // Time, distance and white. The answer is what the camera says of them.
+  Hand Hold(const Hand& ask) {
+    hands_.Apply(source_.Get(), ask);
+    return hands_.Now(source_.Get());
+  }
+
   YfcmFormat now{};
 
  private:
@@ -269,6 +280,7 @@ class Webcam::Work {
   ComPtr<IMFMediaSource> source_;
   ComPtr<IMFSourceReader> reader_;
   std::vector<Offer> offers_;
+  Hands hands_;
   std::string name_;
   size_t used_ = 0;
   uint8_t matrix_ = 0;
@@ -290,6 +302,7 @@ std::vector<WebcamLens> Webcam::All() {
         long least = 0, most = 0, usual = 0;
         l.light = Brightness(source.Get(), &amp, &least, &most, &usual);
         amp.Reset();
+        l.can = Hands::Can(source.Get());
         source->Shutdown();
         d->ShutdownObject();
       }
@@ -323,20 +336,22 @@ std::vector<std::string> Webcam::Facts() {
   return out;
 }
 
-void Webcam::Open(const std::string& id, uint32_t live, double zoom, double ev) {
+void Webcam::Open(const std::string& id, uint32_t live, double zoom, double ev, const Hand& hand) {
   Close();
   stop_ = false;
   zoom_ = zoom;
   ev_ = ev;
+  hand_ = hand;
   changed_ = true;
   thread_ = std::thread([this, id, live] { Run(id, live); });
 }
 
-void Webcam::Set(double zoom, double ev) {
+void Webcam::Set(double zoom, double ev, const Hand& hand) {
   std::lock_guard<std::mutex> hold(lock_);
-  changed_ = changed_ || zoom != zoom_ || ev != ev_;
+  changed_ = changed_ || zoom != zoom_ || ev != ev_ || hand != hand_;
   zoom_ = zoom;
   ev_ = ev;
+  hand_ = hand;
 }
 
 std::string Webcam::Take(const std::string& folder) {
@@ -376,16 +391,19 @@ void Webcam::Run(std::string id, uint32_t live) {
       std::string photo;
       bool changed = false;
       double ev = 0;
+      Hand hand;
       {
         std::lock_guard<std::mutex> hold(lock_);
         if (!taken_) photo = want_;
         changed = changed_;
         changed_ = false;
         ev = ev_;
+        hand = hand_;
         state.cut = std::max(1.0, zoom_);
       }
       if (changed) {
         work.Light(ev);
+        state.now = work.Hold(hand);
         state.status = "running";
         state.wide = work.now.wide;
         state.high = work.now.high;

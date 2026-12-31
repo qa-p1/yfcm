@@ -149,12 +149,14 @@ std::vector<WebcamLens> Webcam::All() {
     int fd = open(path.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) {
       // It is there and not for this person: said when it is opened.
-      if (errno == EACCES) out.push_back({path, "Camera", false});
+      if (errno == EACCES) out.push_back({path, "Camera", false, {}});
       continue;
     }
     v4l2_capability cap{};
     v4l2_queryctrl q{};
-    if (IsCamera(fd, &cap) && !Formats(fd).empty()) out.push_back({path, Name(cap), LightControl(fd, &q) != 0});
+    if (IsCamera(fd, &cap) && !Formats(fd).empty()) {
+      out.push_back({path, Name(cap), LightControl(fd, &q) != 0, Hands::Can(fd)});
+    }
     close(fd);
   }
   return out;
@@ -182,20 +184,22 @@ std::vector<std::string> Webcam::Facts() {
   return out;
 }
 
-void Webcam::Open(const std::string& path, uint32_t live, double zoom, double ev) {
+void Webcam::Open(const std::string& path, uint32_t live, double zoom, double ev, const Hand& hand) {
   Close();
   stop_ = false;
   zoom_ = zoom;
   ev_ = ev;
+  hand_ = hand;
   changed_ = true;
   thread_ = std::thread([this, path, live] { Run(path, live); });
 }
 
-void Webcam::Set(double zoom, double ev) {
+void Webcam::Set(double zoom, double ev, const Hand& hand) {
   std::lock_guard<std::mutex> hold(lock_);
-  changed_ = changed_ || zoom != zoom_ || ev != ev_;
+  changed_ = changed_ || zoom != zoom_ || ev != ev_ || hand != hand_;
   zoom_ = zoom;
   ev_ = ev;
+  hand_ = hand;
 }
 
 std::string Webcam::Take(const std::string& folder) {
@@ -228,7 +232,7 @@ void Webcam::Tell(const char* status) {
     std::lock_guard<std::mutex> hold(lock_);
     zoom = zoom_;
   }
-  say_({status, now_.wide, now_.high, std::max(1.0, zoom)});
+  say_({status, now_.wide, now_.high, std::max(1.0, zoom), set_});
 }
 
 bool Webcam::Start(const YfcmFormat& wanted) {
@@ -336,9 +340,11 @@ bool Webcam::Next(int ms, uint32_t* index, uint32_t* bytes) {
 
 void Webcam::Apply() {
   double ev;
+  Hand hand;
   {
     std::lock_guard<std::mutex> hold(lock_);
     ev = ev_;
+    hand = hand_;
     changed_ = false;
   }
   v4l2_queryctrl q{};
@@ -349,6 +355,8 @@ void Webcam::Apply() {
     v4l2_control c{id, static_cast<int32_t>(std::lround(q.default_value + by))};
     Ask(fd_, VIDIOC_S_CTRL, &c);
   }
+  hands_.Apply(fd_, hand);
+  set_ = hands_.Now(fd_);
   Tell("running");
 }
 
@@ -418,6 +426,7 @@ void Webcam::Run(std::string path, uint32_t live) {
     // Another program that uses a camera keeps its format and its buffers.
     Tell(errno == EBUSY ? "taken" : "failed");
   } else {
+    hands_.Begin(fd_);
     Apply();
     while (!stop_ && !gone_) {
       std::string photo;
@@ -449,13 +458,14 @@ void Webcam::Run(std::string path, uint32_t live) {
       Give(index);
     }
     if (!stop_ && access(path.c_str(), F_OK) != 0) Tell("missing");
+    if (!gone_) hands_.End(fd_);
   }
   Stop();
   close(fd_);
   fd_ = -1;
   std::lock_guard<std::mutex> hold(lock_);
   if (stop_) {
-    say_({"closed", 0, 0, 1});
+    say_({"closed", 0, 0, 1, {}});
   } else {
     stop_ = true;
     done_.notify_all();

@@ -103,6 +103,12 @@ static void tell(YfcmNativePlugin* self, const Webcam::State& s) {
         fl_value_set_string_take(m, "quarters", fl_value_new_int(0));
         // The camera has no zoom of its own that is worth it. The engine cuts.
         fl_value_set_string_take(m, "cut", fl_value_new_float(s.cut));
+        FlValue* pro = fl_value_new_map();
+        fl_value_set_string_take(pro, "focus", s.now.focus < 0 ? fl_value_new_null() : fl_value_new_float(s.now.focus));
+        fl_value_set_string_take(pro, "kelvin", s.now.kelvin < 0 ? fl_value_new_null() : fl_value_new_float(s.now.kelvin));
+        fl_value_set_string_take(m, "pro", pro);
+        // It is said that nothing is known, or the last number would stay on the screen.
+        fl_value_set_string_take(m, "shutter", s.now.shutter > 0 ? fl_value_new_float(s.now.shutter) : fl_value_new_null());
       }
       fl_event_channel_send(self->states, m, nullptr, nullptr);
     }
@@ -140,6 +146,23 @@ static std::string text(FlValue* args, const char* key) {
   return v != nullptr && fl_value_get_type(v) == FL_VALUE_TYPE_STRING ? fl_value_get_string(v) : "";
 }
 static double last_zoom = 1, last_ev = 0;
+static Hand last_hand;
+
+// What is held by hand. It is said only when it has changed.
+static void hand(FlValue* args) {
+  FlValue* pro = fl_value_get_type(args) == FL_VALUE_TYPE_MAP ? fl_value_lookup_string(args, "pro") : nullptr;
+  if (pro == nullptr || fl_value_get_type(pro) != FL_VALUE_TYPE_MAP) return;
+  last_hand.shutter = number(pro, "shutter", -1);
+  last_hand.focus = number(pro, "focus", -1);
+  last_hand.kelvin = number(pro, "kelvin", -1);
+}
+
+static void pair(FlValue* into, const char* name, double low, double high) {
+  FlValue* both = fl_value_new_list();
+  fl_value_append_take(both, fl_value_new_float(low));
+  fl_value_append_take(both, fl_value_new_float(high));
+  fl_value_set_string_take(into, name, both);
+}
 
 static FlValue* lenses() {
   FlValue* out = fl_value_new_list();
@@ -151,6 +174,11 @@ static FlValue* lenses() {
     fl_value_set_string_take(m, "factor", fl_value_new_float(1));
     fl_value_set_string_take(m, "maxZoom", fl_value_new_float(4));
     fl_value_set_string_take(m, "light", fl_value_new_bool(l.light));
+    FlValue* pro = fl_value_new_map();
+    if (l.can.shutter()) pair(pro, "shutter", l.can.shutter_low, l.can.shutter_high);
+    if (l.can.kelvin()) pair(pro, "kelvin", l.can.kelvin_low, l.can.kelvin_high);
+    fl_value_set_string_take(pro, "focus", fl_value_new_bool(l.can.focus));
+    fl_value_set_string_take(m, "pro", pro);
     fl_value_append_take(out, m);
   }
   return out;
@@ -226,12 +254,14 @@ static void on_call(FlMethodChannel*, FlMethodCall* call, gpointer user_data) {
   } else if (strcmp(name, "open") == 0) {
     last_zoom = number(args, "zoom", 1);
     last_ev = number(args, "ev", 0);
-    self->webcam->Open(text(args, "lens"), static_cast<uint32_t>(number(args, "live", 0)), last_zoom, last_ev);
+    hand(args);
+    self->webcam->Open(text(args, "lens"), static_cast<uint32_t>(number(args, "live", 0)), last_zoom, last_ev, last_hand);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (strcmp(name, "set") == 0) {
     last_zoom = number(args, "zoom", last_zoom);
     last_ev = number(args, "ev", last_ev);
-    self->webcam->Set(last_zoom, last_ev);
+    hand(args);
+    self->webcam->Set(last_zoom, last_ev, last_hand);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (strcmp(name, "take") == 0) {
     return take(self, call);

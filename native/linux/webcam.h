@@ -9,12 +9,32 @@
 #include <thread>
 #include <vector>
 
+#include "hands.h"
 #include "yfcm.h"
 
 struct WebcamLens {
   std::string id;    // the path, /dev/video0
   std::string name;  // as the camera calls itself
   bool light = false;
+  HandCan can;
+};
+
+// Time, distance and white of the camera that is open, by hand. Only on its thread. See hands.cc.
+class Hands {
+ public:
+  static HandCan Can(int fd);
+  void Begin(int fd);
+  // Sets what differs from the last time.
+  void Apply(int fd, const Hand& ask);
+  // What the camera says of itself, as far as it is held.
+  Hand Now(int fd) const;
+  // The next program finds a camera that does everything by itself.
+  void End(int fd);
+
+ private:
+  HandCan can_;
+  Hand told_;
+  int32_t before_ = -1;
 };
 
 // One camera at work, on a thread of its own.
@@ -25,6 +45,7 @@ class Webcam {
     std::string status;
     uint32_t wide = 0, high = 0;
     double cut = 1;
+    Hand now;
   };
   using Say = std::function<void(const State&)>;
 
@@ -34,8 +55,8 @@ class Webcam {
   explicit Webcam(Say say) : say_(std::move(say)) {}
   ~Webcam() { Close(); }
 
-  void Open(const std::string& path, uint32_t live, double zoom, double ev);
-  void Set(double zoom, double ev);
+  void Open(const std::string& path, uint32_t live, double zoom, double ev, const Hand& hand);
+  void Set(double zoom, double ev, const Hand& hand);
   // Writes `folder`/original.jpg. Returns "" when done, else "full" or "failed".
   std::string Take(const std::string& folder);
   void Close();
@@ -63,6 +84,7 @@ class Webcam {
 
   // Asked for from outside, under `lock_`.
   double zoom_ = 1, ev_ = 0;
+  Hand hand_;
   bool changed_ = false;
   std::string want_;     // the file of the next photo
   std::string outcome_;  // of the last photo
@@ -70,6 +92,8 @@ class Webcam {
 
   // Only on the thread of the camera.
   int fd_ = -1;
+  Hands hands_;
+  Hand set_;
   uint32_t live_now_ = 0;
   bool gone_ = false;
   std::string name_;

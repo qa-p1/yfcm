@@ -46,15 +46,27 @@ enum WheelKind {
     light => null,
   };
 
-  /// What the device uses at this moment.
-  double now(Shooting s) => switch (this) {
-    iso => s.capture.iso ?? 100,
-    shutter => s.capture.shutter ?? 1 / 60,
-    aperture => s.capture.aperture ?? s.can.apertures.firstOrNull ?? 2,
-    focus => s.capture.pro.focus ?? 0.2,
-    white => s.capture.pro.kelvin ?? 5500,
+  /// What the device uses at this moment. Null when it does not say, as webcams do while they find it themselves.
+  double? told(Shooting s) => switch (this) {
+    iso => s.capture.iso,
+    shutter => s.capture.shutter,
+    aperture => s.capture.aperture,
+    focus => s.capture.pro.focus,
+    white => s.capture.pro.kelvin,
     light => s.ev,
   };
+
+  /// Where the wheel begins.
+  double now(Shooting s) =>
+      told(s) ??
+      switch (this) {
+        iso => 100,
+        shutter => 1 / 60,
+        aperture => s.can.apertures.firstOrNull ?? 2,
+        focus => 0.2,
+        white => 5000,
+        light => 0,
+      };
 
   String says(double v) => switch (this) {
     iso => '${v.round()}',
@@ -201,20 +213,26 @@ class WheelStrip extends ConsumerWidget {
             Glass(
               radius: 22,
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final k in here) _Number(kind: k, ask: ask, s: s, open: k == open),
-                    if (ask != const ProAsk())
-                      Tap(
-                        label: 'All automatic',
-                        onTap: () => ref.read(byHandProvider.notifier).clear(),
-                        child: const Icon(Ph.arrowCounterClockwise, size: 18, color: CameraColours.ink),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [for (final k in here) _Number(kind: k, ask: ask, s: s, open: k == open)],
                       ),
-                  ],
-                ),
+                    ),
+                  ),
+                  // The way back is always in view, also beside more numbers than there is room for.
+                  if (ask != const ProAsk())
+                    Tap(
+                      label: 'All automatic',
+                      onTap: () => ref.read(byHandProvider.notifier).clear(),
+                      child: const Icon(Ph.arrowCounterClockwise, size: 18, color: CameraColours.ink),
+                    ),
+                ],
               ),
             ),
           ],
@@ -238,10 +256,15 @@ class _Number extends ConsumerWidget {
     final meter = kind == WheelKind.light && ask.heldLight;
     final value = meter ? (s.capture.pro.off ?? 0) : held ?? kind.now(s);
     final own = held != null || (kind == WheelKind.light && !meter && s.ev != 0);
-    final says = kind.says(value);
+    final unsaid = held == null && !meter && kind.told(s) == null;
+    final says = unsaid ? 'Auto' : kind.says(value);
     return Tap(
       label: meter ? 'Light meter' : kind.words,
-      value: own || meter ? says : '$says, automatic',
+      value: own || meter
+          ? says
+          : unsaid
+          ? 'automatic'
+          : '$says, automatic',
       selected: open,
       round: 14,
       tip: false,
@@ -260,7 +283,7 @@ class _Number extends ConsumerWidget {
           children: [
             Text(
               // Not only by colour: what the device decides has an A before it.
-              own || meter ? kind.short : (kind == WheelKind.focus ? 'AF' : 'A ${kind.short}'),
+              own || meter || unsaid ? kind.short : (kind == WheelKind.focus ? 'AF' : 'A ${kind.short}'),
               textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
               style: YfType.small.copyWith(fontSize: 10, color: CameraColours.inkSoft, height: 1.2),
             ),

@@ -126,6 +126,17 @@ void main() {
     await rest(t);
   });
 
+  testWidgets('a number that the device does not say is not made up', (t) async {
+    await open(t, settings: const {'wheels': true});
+    camera.says(const CaptureState(status: CaptureStatus.running, iso: 200));
+    await t.pump();
+    await t.pump();
+    expect(find.text('200'), findsOneWidget);
+    // Time, focus, white and opening.
+    expect(find.text('Auto'), findsNWidgets(4));
+    await rest(t);
+  });
+
   testWidgets('keys open and turn the wheels', (t) async {
     await open(t);
     await t.sendKeyEvent(LogicalKeyboardKey.keyI);

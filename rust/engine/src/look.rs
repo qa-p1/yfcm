@@ -8,8 +8,9 @@ use wgpu::util::DeviceExt as _;
 use yfcm_core::{Params, Recipe, Table, colour, parts::DateStamp, read_cube};
 
 use crate::{
+    deep::{Deep, Map},
     draw::Sheet,
-    edit::{CURVE, Edited, edited},
+    edit::{CURVE, Edited, Grey, edited},
     extras::{Needs, extras},
     gpu::{Gpu, LIGHT, Pass, extra_buffer},
     join::Under,
@@ -33,6 +34,8 @@ pub struct Look {
     pub(crate) curves: Option<wgpu::TextureView>,
     /// Exposures that lie under this one.
     pub(crate) under: Option<Under>,
+    /// What is done with depth.
+    pub(crate) deep: Option<Arc<Deep>>,
 }
 
 /// A table out of a file. The last one is kept, because a slider asks for it again and again.
@@ -47,6 +50,29 @@ fn table_of(path: &Path) -> Option<Arc<Table>> {
     let table = Arc::new(read_cube(&String::from_utf8_lossy(&std::fs::read(path).ok()?)).ok()?.1);
     *last = Some((path.to_owned(), when, table.clone()));
     Some(table)
+}
+
+/// What is done with depth, with the picture that the recipe names. The last few are kept as they are, so that a slider of
+/// another tool does not make the blur anew.
+fn deep_of(gpu: &Gpu, d: Arc<Deep>, home: &Path) -> Arc<Deep> {
+    type Kept = Vec<(usize, PathBuf, SystemTime, Arc<Deep>)>;
+    static LAST: Mutex<Kept> = Mutex::new(Vec::new());
+    let Some(path) = d.part.file.as_ref().map(|f| home.join(f)) else { return d };
+    let Some(when) = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()) else { return d };
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    let card = std::ptr::from_ref(gpu) as usize;
+    let same = |k: &&(usize, PathBuf, SystemTime, Arc<Deep>)| k.0 == card && k.1 == path && k.2 == when;
+    if let Some((.., old)) = last.iter().filter(same).find(|k| k.3.part == d.part) {
+        return old.clone();
+    }
+    let known = last.iter().find(same).and_then(|k| k.3.map.clone());
+    let Some(map) = known.or_else(|| Some(Map::new(gpu, Grey::read(&path)?, false))) else { return d };
+    let now = Arc::new(Deep { part: d.part.clone(), map: Some(map) });
+    if last.len() > 3 {
+        last.remove(0);
+    }
+    last.push((card, path, when, now.clone()));
+    now
 }
 
 fn line_texture(gpu: &Arc<Gpu>, cells: &[[f32; 4]]) -> wgpu::TextureView {
@@ -82,6 +108,9 @@ impl Look {
             let mut e = Arc::unwrap_or_clone(e);
             e.load(home);
             look.edit = Some(Arc::new(e));
+        }
+        if let Some(d) = look.deep.take() {
+            look.deep = Some(deep_of(gpu, d, home));
         }
         look
     }
@@ -144,6 +173,7 @@ impl Look {
                 look.curves = Some(line_texture(gpu, &e.edit.curves.table(CURVE)));
             }
         }
+        look.deep = recipe.depth.as_ref().filter(|d| d.does()).map(|d| Arc::new(Deep { part: d.clone(), map: None }));
         // A driver that refuses a pass says so again when it is used.
         let _ = gpu.warm(&passes);
         look
@@ -197,6 +227,7 @@ impl Look {
             edit: None,
             curves: None,
             under: None,
+            deep: None,
         }
     }
 }

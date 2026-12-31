@@ -1,6 +1,8 @@
 use std::{sync::Arc, time::Duration};
 
-use crate::{Beside, Engine, EngineError, Gpu, Look, Negative, Picture, Shot, Source, View, gpu::Pass, join::Under};
+use crate::{
+    Beside, Engine, EngineError, Gpu, Look, Negative, Picture, Shot, Source, View, deep::Map, gpu::Pass, join::Under,
+};
 
 /// What the live picture shows. The look is set apart, because making one takes a moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -82,7 +84,9 @@ struct Out {
 
 impl Live {
     pub fn new(gpu: Arc<Gpu>, look: Look, settings: LiveSettings) -> Self {
-        Self { engine: Engine::with(gpu), look, settings, last: None, out: None, leaves: None, beside: None }
+        let mut engine = Engine::with(gpu);
+        engine.set_depth(None, true);
+        Self { engine, look, settings, last: None, out: None, leaves: None, beside: None }
     }
 
     pub fn gpu(&self) -> &Arc<Gpu> {
@@ -93,6 +97,12 @@ impl Live {
         let under = self.look.under.take();
         self.look = look;
         self.look.under = under;
+        self.last = None;
+    }
+
+    /// How far away things are in the frames that come now.
+    pub fn set_depth(&mut self, map: Option<Map>) {
+        self.engine.set_depth(map, true);
         self.last = None;
     }
 

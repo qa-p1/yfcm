@@ -15,6 +15,10 @@ pub enum Join {
     Wide,
     /// Views from side to side. They move when one after the other is shown.
     Wiggle,
+    /// The same picture with more and with less light.
+    Bracket,
+    /// The same picture with the lens at other distances.
+    Focus,
 }
 
 /// Five ways to put light on light.
@@ -68,6 +72,9 @@ pub struct Held {
     pub cut: f32,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub mirror: bool,
+    /// For `bracket`: steps of light more than the first one got.
+    #[serde(skip_serializing_if = "zero")]
+    pub ev: f32,
 }
 
 /// The other originals of a shot, and how they are put together. The first is always the original itself.
@@ -119,7 +126,8 @@ impl Layers {
     /// The pictures that count: a double exposure has up to nine with the first, a long picture as many as it needs.
     pub fn held(&self) -> &[Held] {
         let most = match self.kind {
-            Join::Mix | Join::Places | Join::Clone => Self::MOST - 1,
+            Join::Mix | Join::Places | Join::Clone | Join::Bracket => Self::MOST - 1,
+            Join::Focus => 40,
             Join::Wide | Join::Wiggle => 400,
         };
         &self.pictures[..self.pictures.len().min(most)]
@@ -132,7 +140,7 @@ impl Layers {
 
     /// Whether the originals become one before the camera develops them.
     pub fn joins(&self) -> bool {
-        self.works() && matches!(self.kind, Join::Mix | Join::Clone | Join::Wide)
+        self.works() && matches!(self.kind, Join::Mix | Join::Clone | Join::Wide | Join::Bracket | Join::Focus)
     }
 }
 

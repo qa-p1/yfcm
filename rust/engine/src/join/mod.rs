@@ -1,6 +1,8 @@
 //! Several originals become one light, before the camera develops it: double exposures, long pictures, clones, and the
 //! views of a picture that moves. All of it is done by the processor from the files, so it can be done again years later.
+mod bracket;
 mod clone;
+mod focus;
 mod mix;
 mod photo;
 mod sweep;
@@ -8,7 +10,9 @@ mod track;
 mod wide;
 mod wiggle;
 
+pub use bracket::bracket;
 pub use clone::clone;
+pub use focus::focus;
 pub use mix::{Mixed, Under};
 pub use photo::Photo;
 pub use sweep::{Slit, Sweep, Swept};

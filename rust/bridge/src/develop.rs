@@ -11,7 +11,7 @@ use yfcm_core::{
 };
 use yfcm_engine::{
     Engine, EngineError, Picture, Sheet, Source, gif,
-    join::{Mixed, Photo, clone, stitch},
+    join::{Mixed, Photo, bracket, clone, focus, stitch},
     open_photo, save,
 };
 
@@ -188,6 +188,18 @@ fn join(d: &Develop, l: &Layers) -> Result<Ready, String> {
         }
         Join::Clone => {
             let p = clone(files.len() + 1, &mut load).ok_or_else(gone)?;
+            let r = Ready::light(&p, exif(&said))?;
+            Ok(Ready { from: d.clone(), ..r })
+        }
+        Join::Bracket => {
+            // How much light each one got, compared with the first.
+            let got: Vec<f32> = std::iter::once(1.0).chain(l.held().iter().map(|h| 2f32.powf(h.ev))).collect();
+            let p = bracket(files.len() + 1, &mut load, &got).ok_or_else(gone)?;
+            let r = Ready::light(&p, exif(&said))?;
+            Ok(Ready { from: d.clone(), ..r })
+        }
+        Join::Focus => {
+            let p = focus(files.len() + 1, &mut load).ok_or_else(gone)?;
             let r = Ready::light(&p, exif(&said))?;
             Ok(Ready { from: d.clone(), ..r })
         }

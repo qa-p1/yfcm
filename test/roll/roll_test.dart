@@ -38,7 +38,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('1 chosen'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Delete'));
-    await onDisk(t);
+    await onDisk(t, until: find.text('Undo'));
     expect(find.text('3 May 2024'), findsNothing);
     await t.tap(find.text('Bin'));
     await t.pumpAndSettle();

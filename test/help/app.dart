@@ -89,11 +89,12 @@ void asPhone(WidgetTester t, {Size size = const Size(390, 844), double words = 1
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
-/// Lets real files be written, several one after the other.
-Future<void> onDisk(WidgetTester t) async {
-  for (var i = 0; i < 12; i++) {
+/// Lets real files be written, several one after the other, until something stands on the page.
+Future<void> onDisk(WidgetTester t, {Finder? until}) async {
+  for (var i = 0; i < 400; i++) {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 8)));
     await t.pump();
+    if (until == null ? i >= 12 : until.evaluate().isNotEmpty) break;
   }
   await t.pumpAndSettle();
 }

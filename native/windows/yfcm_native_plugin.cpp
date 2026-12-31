@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "desk.h"
+#include "film.h"
 #include "main_thread.h"
 #include "opener.h"
 #include "webcam.h"
@@ -163,6 +164,7 @@ class YfcmNativePlugin : public flutter::Plugin {
     desk_ = std::make_unique<Desk>(registrar, &main_);
     webcam_ = std::make_unique<Webcam>([this](const Webcam::State& s) { Tell(s); });
     OpenerStart();
+    FilmStart();
   }
 
   ~YfcmNativePlugin() override {

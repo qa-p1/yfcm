@@ -9,6 +9,7 @@ import 'bridge/api/many.dart' as rust;
 import 'bridge/api/page.dart' as rust;
 import 'bridge/api/photo.dart' show Made;
 import 'darkroom.dart' show developOf;
+import 'film/writer.dart';
 import 'rust.dart';
 import 'shots.dart';
 
@@ -96,8 +97,28 @@ Future<Made> makeMoving(Shot shot, String to, {required int longest}) async {
   );
 }
 
-/// Writes finished pictures one after the other as a film, `pace` of them in a second. Null on a device that cannot write
-/// films yet, and then nothing offers it. The film task puts the real one in.
+/// Writes finished pictures one after the other as a film, `pace` of them in a second. All are as large as the first one.
+/// The file ends as [FilmWriter.ending] says, whatever `to` was called, so take the name that comes back.
 typedef WriteFilm = Future<File> Function(List<String> frames, {required double pace, required String to});
 
-final writeFilmProvider = Provider<WriteFilm?>((ref) => null);
+Future<File> writeFilm(List<String> frames, {required double pace, required String to}) async {
+  await Rust.ready();
+  final size = await rust.photoSize(path: frames.first);
+  if (size == null) throw const FormatException('the first picture cannot be read');
+  final ready = File('${p.withoutExtension(to)}.${await FilmWriter.ending()}');
+  await ready.parent.create(recursive: true);
+  final film = await FilmWriter.begin(ready.path, filmPlan(wide: size.$1, high: size.$2, fps: pace));
+  try {
+    for (final (i, f) in frames.indexed) {
+      await film.picture(f, i / pace);
+    }
+    await film.end();
+  } on Object {
+    await film.drop();
+    rethrow;
+  }
+  return ready;
+}
+
+/// Null on a device that cannot write films, and then nothing offers it. Every system of yfcm can.
+final writeFilmProvider = Provider<WriteFilm?>((ref) => writeFilm);

@@ -10,6 +10,7 @@ import 'api/desk.dart';
 import 'api/easel.dart';
 import 'api/export.dart';
 import 'api/fake.dart';
+import 'api/film.dart';
 import 'api/frame.dart';
 import 'api/live.dart';
 import 'api/many.dart';
@@ -69,6 +70,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FakeShape dco_decode_box_autoadd_fake_shape(dynamic raw);
 
   @protected
+  FilmPlan dco_decode_box_autoadd_film_plan(dynamic raw);
+
+  @protected
   FrameShape dco_decode_box_autoadd_frame_shape(dynamic raw);
 
   @protected
@@ -126,6 +130,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind dco_decode_file_kind(dynamic raw);
 
   @protected
+  FilmMade dco_decode_film_made(dynamic raw);
+
+  @protected
+  FilmPlan dco_decode_film_plan(dynamic raw);
+
+  @protected
   FrameShape dco_decode_frame_shape(dynamic raw);
 
   @protected
@@ -145,6 +155,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<double> dco_decode_list_prim_f_32_loose(dynamic raw);
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
@@ -222,6 +235,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float32List? dco_decode_opt_list_prim_f_32_strict(dynamic raw);
 
   @protected
+  Float64List? dco_decode_opt_list_prim_f_64_strict(dynamic raw);
+
+  @protected
   PhotoHead dco_decode_photo_head(dynamic raw);
 
   @protected
@@ -247,6 +263,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Touched dco_decode_touched(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -306,6 +325,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FakeShape sse_decode_box_autoadd_fake_shape(SseDeserializer deserializer);
 
   @protected
+  FilmPlan sse_decode_box_autoadd_film_plan(SseDeserializer deserializer);
+
+  @protected
   FrameShape sse_decode_box_autoadd_frame_shape(SseDeserializer deserializer);
 
   @protected
@@ -363,6 +385,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind sse_decode_file_kind(SseDeserializer deserializer);
 
   @protected
+  FilmMade sse_decode_film_made(SseDeserializer deserializer);
+
+  @protected
+  FilmPlan sse_decode_film_plan(SseDeserializer deserializer);
+
+  @protected
   FrameShape sse_decode_frame_shape(SseDeserializer deserializer);
 
   @protected
@@ -382,6 +410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Uint8List> sse_decode_list_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<double> sse_decode_list_prim_f_32_loose(SseDeserializer deserializer);
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
@@ -459,6 +490,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float32List? sse_decode_opt_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
+  Float64List? sse_decode_opt_list_prim_f_64_strict(SseDeserializer deserializer);
+
+  @protected
   PhotoHead sse_decode_photo_head(SseDeserializer deserializer);
 
   @protected
@@ -484,6 +518,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Touched sse_decode_touched(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -543,6 +580,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_fake_shape(FakeShape self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_film_plan(FilmPlan self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_frame_shape(FrameShape self, SseSerializer serializer);
 
   @protected
@@ -600,6 +640,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_file_kind(FileKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_film_made(FilmMade self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_film_plan(FilmPlan self, SseSerializer serializer);
+
+  @protected
   void sse_encode_frame_shape(FrameShape self, SseSerializer serializer);
 
   @protected
@@ -619,6 +665,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_list_prim_u_8_strict(List<Uint8List> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_32_loose(List<double> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
@@ -696,6 +745,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_list_prim_f_32_strict(Float32List? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_prim_f_64_strict(Float64List? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_photo_head(PhotoHead self, SseSerializer serializer);
 
   @protected
@@ -721,6 +773,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_touched(Touched self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

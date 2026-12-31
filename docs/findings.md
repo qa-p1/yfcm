@@ -89,3 +89,11 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - GitHub took macos-14 away in the autumn of 2026. On macos-15 with Apple silicon and with Intel the iPhone app was built with Xcode 26.3, both on 30 December 2026.
 - Flutter builds a Mac app for both kinds of processor on either machine. It warns that this ends with a later version.
 - ubuntu-22.04 stays the build machine for Linux, because files made there run on older systems. It goes in April 2027. Its clang 14 takes C++14 where the newer one takes 17, and the build stops at each warning.
+## Two devices, and around the app
+
+- Android has one right for every socket, INTERNET, and none for the local network alone. The release had it taken out until now. Without it no remote and no photo to a computer can work, so it is back. `lib/core/near` refuses every address that is not private, listens only on such addresses, and opens nothing before the person opened that page. A test holds the addresses.
+- A few digits must not be a key: whoever listens could try them all at home. So the digits go through SPAKE2, where each guess needs a new visit, and after five wrong ones the digits change. The crate is well known, but nobody has audited it.
+- A device could be found by a broadcast, but an iPhone app needs a right for that which only Apple gives. So the first three of the nine digits are the last part of the address. In networks wider than usual the third part is tried through.
+- The code of a computer with several networks shows the address that is most likely, `192.168` before others. The picture of the code holds all of them.
+- Listening and being visited needs no permission on an iPhone, visiting does, and the first visit fails while the question is on the screen. So the guest tries for 12 seconds.
+- Windows asks by itself, on the first time, whether yfcm may be reached in private networks.

@@ -5,6 +5,7 @@ pub mod fake;
 pub mod frame;
 pub mod live;
 pub mod many;
+pub mod near;
 pub mod own;
 pub mod page;
 pub mod photo;

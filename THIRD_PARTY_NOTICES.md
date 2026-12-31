@@ -20,6 +20,7 @@ The parts of yfcm that others made, and their licences.
 - **flutter_riverpod:** MIT. **go_router, file_selector:** BSD-3-Clause.
 - **ttf-parser:** MIT or Apache-2.0.
 - **qrcode, miniz_oxide:** MIT or Apache-2.0 (miniz_oxide also Zlib). **rqrr:** MIT or Apache-2.0, with parts of quirc under the ISC licence.
+- **spake2, hkdf, sha2, chacha20poly1305** and what they stand on (the channel between two devices): MIT or Apache-2.0. **curve25519-dalek, subtle:** BSD-3-Clause.
 
 ## Pictures
 

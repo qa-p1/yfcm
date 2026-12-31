@@ -1,11 +1,12 @@
 // Proves the rules of docs/architecture.md and AGENTS.md that a machine can see: `core` imports no other folder, feature
-// folders do not import each other, no print, no network outside core/share, colours only in the kit and in the files that own them,
+// folders do not import each other, no print, no network
+// outside core/near, colours only in the kit and in the files that own them,
 // nothing unfinished and nothing locked.
 import 'dart:io';
 
 /// The files that may name a colour: the camera page, the bodies, and the frames and stamps of a photo.
 const colourFiles = {'camera/colours.dart', 'body/colours.dart', 'core/paper.dart'};
-const features = {'camera', 'shelf', 'body', 'roll', 'edit', 'film', 'booth', 'steal', 'desk'};
+const features = {'camera', 'shelf', 'body', 'roll', 'edit', 'film', 'booth', 'steal', 'desk', 'around'};
 
 void main() {
   final wrong = <String>[];
@@ -34,12 +35,11 @@ void main() {
     }
 
     no(RegExp(r'(?<![\w.])(print|debugPrint)\('), 'prints. Use lib/core/log.dart.');
-    if (!path.startsWith('core/share/')) {
-      no(
-        RegExp(r'\b(HttpClient|RawSocket|Socket|WebSocket|HttpServer|ServerSocket|RawDatagramSocket)\b'),
-        'uses the network',
-      );
+    // The channel to another device of the person has sockets, and nothing in yfcm speaks to a server.
+    if (!path.startsWith('core/near/')) {
+      no(RegExp(r'\b(RawSocket|Socket|ServerSocket|RawDatagramSocket)\b'), 'uses the network');
     }
+    no(RegExp(r'\b(HttpClient|WebSocket|HttpServer)\b'), 'speaks to a server');
     if (!colourFiles.contains(path)) {
       no(RegExp(r'\bColor\(0x|\bColors\.(?!transparent)|Color\.from(ARGB|RGBO)'), 'has a colour of its own');
     }

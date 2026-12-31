@@ -6,7 +6,7 @@ How yfcm is built, and the numbers it must meet.
 
 ```text
 lib/        main.dart app.dart
-  core/     log, errors, settings, files, share, words, test helpers
+  core/     log, errors, settings, files, words, near (the channel to another own device, the only sockets)
   camera/   the page, modes, controls, gestures, lens dial, buttons of the phone
   shelf/    cameras, frames, yours, the page of one camera
   body/     BodyPainter, parts, materials, body view
@@ -16,6 +16,7 @@ lib/        main.dart app.dart
   booth/    booth, collage, wiggle, moving pictures
   steal/    stealing, own cameras, sharing looks
   desk/     computer layout, batches, keys
+  around/   settings, links, widgets, the remote
 rust/
   core/     cameras, recipes, colour tables, stealing, .cube, no graphics, no files
   engine/   wgpu, shaders, live, develop, film, thumbnails

@@ -5,6 +5,7 @@ mod cube;
 mod exif;
 pub mod look;
 mod measure;
+pub mod near;
 pub mod own;
 pub mod page;
 mod params;

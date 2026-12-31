@@ -29,6 +29,6 @@ In Rust: `rust/bridge/src/native.rs`, part `android`, has the calls, `screen.rs`
 - A tapped place is let go when the phone turns away by about 25 degrees, or when the phone itself says that the scene changed.
 - A camera that is asked for and refused is asked for once in each start of the app. After that the way goes over the settings.
 - While the camera is open the volume keys belong to the shutter, also when another page lies over the camera.
-- The release has neither INTERNET nor ACCESS_NETWORK_STATE, even when a library asks for them.
+- The release has no ACCESS_NETWORK_STATE, even when a library asks for it. INTERNET is there for the channel between two devices, see `docs/findings.md`.
 
 **Tests.** 13 in Kotlin (`native/android/src/test`), 5 in Rust for the colour planes. After an APK was built, `cd android && ./gradlew :yfcm_native:testReleaseUnitTest` runs those in Kotlin.

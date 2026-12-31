@@ -108,9 +108,13 @@ class _GridPageState extends ConsumerState<GridPage> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: Text(
-                                    _picking ? '${picked.length} chosen' : 'Photos',
-                                    style: YfType.heading.copyWith(color: p.ink),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      _picking ? '${picked.length} chosen' : 'Photos',
+                                      style: YfType.heading.copyWith(color: p.ink),
+                                    ),
                                   ),
                                 ),
                                 if (!_picking) ...[

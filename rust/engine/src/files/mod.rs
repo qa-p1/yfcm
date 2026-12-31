@@ -4,6 +4,7 @@ mod gif;
 mod ljpeg;
 mod pdf;
 mod raw;
+mod say;
 
 use std::{fs, io::Write as _, path::Path};
 
@@ -18,6 +19,7 @@ use zune_jpeg::{
 pub use gif::gif;
 pub use pdf::{Paper, Printed, pdf};
 pub use raw::{Raw, open_raw};
+pub use say::say;
 
 use crate::{EngineError, Picture, Pixels};
 

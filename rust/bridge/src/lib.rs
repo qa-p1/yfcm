@@ -14,4 +14,5 @@ mod planes;
 mod rooms;
 #[cfg(target_os = "android")]
 mod screen;
+mod vault;
 mod watch;

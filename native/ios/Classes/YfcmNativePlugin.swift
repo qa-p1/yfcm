@@ -18,6 +18,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     let me = YfcmNativePlugin(registrar)
     let door = FlutterMethodChannel(name: "yfcm/capture", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(me, channel: door)
+    PaperDoor.open(registrar.messenger())
     FlutterEventChannel(name: "yfcm/states", binaryMessenger: registrar.messenger()).setStreamHandler(me)
     FlutterEventChannel(name: "yfcm/tilt", binaryMessenger: registrar.messenger()).setStreamHandler(Tilt())
   }

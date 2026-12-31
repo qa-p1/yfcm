@@ -98,7 +98,15 @@ class PagePhotos extends ChangeNotifier {
 /// A page as it will be printed. The engine draws the ground and what lies on the photos, Flutter the photos, so that
 /// they follow a finger.
 class PageCanvas extends StatefulWidget {
-  const PageCanvas({super.key, required this.doc, required this.photos, required this.shots, this.chosen, this.ink});
+  const PageCanvas({
+    super.key,
+    required this.doc,
+    required this.photos,
+    required this.shots,
+    this.chosen,
+    this.ink,
+    this.plus = true,
+  });
   final PageDoc doc;
   final PagePhotos photos;
   final Iterable<Shot> shots;
@@ -108,6 +116,9 @@ class PageCanvas extends StatefulWidget {
 
   /// The line that a pen is writing right now.
   final Part? ink;
+
+  /// Empty windows ask for a photo.
+  final bool plus;
 
   @override
   State<PageCanvas> createState() => _PageCanvasState();
@@ -161,6 +172,7 @@ class _PageCanvasState extends State<PageCanvas> {
             chosen: widget.chosen,
             line: context.yf.accent,
             ink: widget.ink,
+            plus: widget.plus,
           ),
         ),
       );
@@ -243,7 +255,7 @@ class _Sheet {
 }
 
 class PagePainter extends CustomPainter {
-  PagePainter(this.doc, this.photos, {this.ground, this.over, this.chosen, this.line, this.ink})
+  PagePainter(this.doc, this.photos, {this.ground, this.over, this.chosen, this.line, this.ink, this.plus = true})
     : super(repaint: photos);
   final PageDoc doc;
   final PagePhotos photos;
@@ -252,6 +264,7 @@ class PagePainter extends CustomPainter {
   final Mark? chosen;
   final Color? line;
   final Part? ink;
+  final bool plus;
 
   static void _sheet(Canvas canvas, Size size, ui.Image i) => canvas.drawImageRect(
     i,
@@ -319,7 +332,7 @@ class PagePainter extends CustomPainter {
     final image = photos.of(c);
     if (image == null) {
       canvas.drawPath(w.path, Paint()..color = Paper.grey.withValues(alpha: 0.22));
-      if (!hasPhoto(c)) _plus(canvas, w.inner);
+      if (plus && !hasPhoto(c)) _plus(canvas, w.inner);
     } else {
       final own = Size(image.width.toDouble(), image.height.toDouble());
       canvas

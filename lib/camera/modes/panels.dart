@@ -15,16 +15,27 @@ import 'sweeping.dart';
 
 /// The few controls of a mode in one glass row. It goes on to the side when there is not enough room.
 class ModeBar extends StatelessWidget {
-  const ModeBar({super.key, required this.children});
+  const ModeBar({super.key, required this.children, this.last = const []});
   final List<Widget> children;
+
+  /// What always stays in view at the right end.
+  final List<Widget> last;
 
   @override
   Widget build(BuildContext context) => Glass(
     radius: 22,
     padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(mainAxisSize: MainAxisSize.min, children: children),
+          ),
+        ),
+        ...last,
+      ],
     ),
   );
 }
@@ -80,6 +91,8 @@ class _Grows extends ConsumerWidget {
           ),
         ),
         ...more,
+      ],
+      last: [
         const ModeLine(),
         ModeWord(
           'Throw away',

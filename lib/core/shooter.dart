@@ -254,6 +254,11 @@ class Shooter extends Notifier<Shooting> {
       state = state.copyWith(ratio: _ratio(c));
       final live = await LivePicture.open(_shape(), _recipe(c));
       state = state.copyWith(live: () => live);
+      // A page asked for something else while the picture was opened.
+      if (ref.read(finderProvider) != FinderWish.none) {
+        _relook();
+        _reshape();
+      }
     }
     _clock?.cancel();
     _clock = Timer.periodic(const Duration(seconds: 5), _tick);

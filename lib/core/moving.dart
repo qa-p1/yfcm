@@ -64,7 +64,8 @@ Future<void> _makePage(Shot shot, {String? to, int longest = 0}) async {
 /// Makes the picture that moves as a GIF: views of a wiggle, or a page whose photos move.
 Future<Made> makeMoving(Shot shot, String to, {required int longest}) async {
   if (shot.isPage) {
-    final wide = shot.ratio >= 1 ? longest : (longest * shot.ratio).round();
+    // A slim strip is not made too narrow to be looked at.
+    final wide = (longest * shot.ratio.clamp(0.5, 1)).round();
     return rust.pageMoving(
       page: await shot.pageFile.readAsString(),
       folder: shot.folder,

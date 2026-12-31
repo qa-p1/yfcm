@@ -32,6 +32,7 @@ class YfcmNativePlugin :
     private lateinit var context: Context
     private lateinit var textures: TextureRegistry
     private lateinit var door: MethodChannel
+    private lateinit var paper: MethodChannel
     private lateinit var states: EventChannel
     private lateinit var tilt: EventChannel
     private lateinit var cameras: Cameras
@@ -63,6 +64,9 @@ class YfcmNativePlugin :
             allowed = { then -> permit(CAMERA, Manifest.permission.CAMERA, then) },
         )
         door = MethodChannel(binding.binaryMessenger, "yfcm/capture").also { it.setMethodCallHandler(this) }
+        paper = MethodChannel(binding.binaryMessenger, "yfcm/paper").also {
+            it.setMethodCallHandler(PaperDoor { activity })
+        }
         states = EventChannel(binding.binaryMessenger, "yfcm/states").also { it.setStreamHandler(this) }
         tilt = EventChannel(binding.binaryMessenger, "yfcm/tilt").also { it.setStreamHandler(Tilt(context)) }
         // Both save time for the first picture.
@@ -76,6 +80,7 @@ class YfcmNativePlugin :
         lives.values.forEach { it.end() }
         lives.clear()
         door.setMethodCallHandler(null)
+        paper.setMethodCallHandler(null)
         states.setStreamHandler(null)
         tilt.setStreamHandler(null)
         sink = null

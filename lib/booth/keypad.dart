@@ -78,6 +78,8 @@ class _KeypadState extends State<Keypad> with SingleTickerProviderStateMixin {
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
         children: [
+          // The sheet is as wide as the page.
+          const SizedBox(width: double.infinity),
           Text(
             widget.title,
             textAlign: TextAlign.center,

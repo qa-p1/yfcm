@@ -9,6 +9,7 @@ import 'modes/sweeping.dart';
 /// The modes of the camera page, in the order of the strip. Film and long exposure come in here with one entry each.
 final cameraModes = <ShootMode>[
   photoMode,
+  const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
   ShootMode(
     id: 'double',
     name: 'double',
@@ -83,5 +84,4 @@ final cameraModes = <ShootMode>[
     panel: (_) => const SlitPanel(),
     over: (_) => const SlitOver(),
   ),
-  const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
 ];

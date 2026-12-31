@@ -62,6 +62,12 @@ typedef PrintFile = ({String path, double ratio});
   return (across: a, down: d, lying: turn);
 }
 
+/// How many of a size lie on a paper.
+int many(PrintPaper p, double wide, double high) {
+  final g = gridOf(p.wide, p.high, wide, high);
+  return g.across * g.down;
+}
+
 /// Lays photos onto sheets, one after the other, each `copies` times. All in millimetres from the upper left corner.
 List<rust.PrintSheet> layOut(
   List<PrintFile> files, {
@@ -107,9 +113,9 @@ List<rust.PrintSheet> layOut(
   final (ew, eh) = each;
   final left = max(0.0, (w - across * ew) / 2), top = max(0.0, (h - down * eh) / 2);
   final sheets = <rust.PrintSheet>[];
-  final many = across * down;
-  for (var i = 0; i < all.length; i += many) {
-    final some = all.skip(i).take(many).toList();
+  final full = across * down;
+  for (var i = 0; i < all.length; i += full) {
+    final some = all.skip(i).take(full).toList();
     final photos = <rust.PrintPhoto>[], lines = <rust.PrintCut>[];
     for (final (n, f) in some.indexed) {
       final x = left + n % across * ew, y = top + n ~/ across * eh;
@@ -127,7 +133,7 @@ List<rust.PrintSheet> layOut(
         ),
       );
     }
-    if (cuts && (many > 1 || left > 1 || top > 1)) {
+    if (cuts && (full > 1 || left > 1 || top > 1)) {
       const over = 6.0;
       final columns = min(across, some.length), rows = (some.length / across).ceil();
       final right = left + columns * ew, bottom = top + rows * eh;

@@ -65,13 +65,21 @@ class _PrintPageState extends ConsumerState<PrintPage> {
         _own = ((mm[0] as num).toDouble(), (mm[1] as num).toDouble());
         _size = PrintSize.own;
         if (_own!.$1 <= 50) _copies = 2;
+        // The usual paper, or the first one that a long strip fits on.
+        final (w, h) = _own!;
+        bool fits(PrintPaper p) => many(p, w, h) > 0;
+        if (!fits(_paper)) _other = PrintPaper.values.where(fits).firstOrNull;
       });
     } on Object {
       // Then it is printed like a photo.
     }
   }
 
-  PrintPaper get _paper => PrintPaper.values.asNameMap()[ref.setting(printPaper)] ?? PrintPaper.photo;
+  /// Another paper than the usual one, for this time.
+  PrintPaper? _other;
+
+  PrintPaper get _paper =>
+      _other ?? PrintPaper.values.asNameMap()[ref.read(settingsProvider).pick(printPaper)] ?? PrintPaper.photo;
   PrintSize get _now => _size ?? PrintSize.whole;
 
   List<rust.PrintSheet> _sheets(List<PrintFile> files) => layOut(
@@ -81,8 +89,8 @@ class _PrintPageState extends ConsumerState<PrintPage> {
     own: _own,
     copies: _copies,
     border: _border,
-    fill: ref.setting(printFill),
-    cuts: ref.setting(printCuts),
+    fill: ref.read(settingsProvider).pick(printFill),
+    cuts: ref.read(settingsProvider).pick(printCuts),
   );
 
   /// The full photos as a PDF.
@@ -126,7 +134,9 @@ class _PrintPageState extends ConsumerState<PrintPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(shotsProvider);
+    ref
+      ..watch(shotsProvider)
+      ..watch(settingsProvider);
     final c = context.yf;
     final shots = _shots;
     final sheets = _sheets([for (final s in shots) (path: s.viewPath, ratio: s.ratio)]);
@@ -232,12 +242,18 @@ class _PrintPageState extends ConsumerState<PrintPage> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Text(
-            '${sheets.length == 1 ? '1 paper' : '${sheets.length} papers, pull for the next'}, ${_paper.word}',
+            '${sheets.length == 1 ? '1 paper' : '${sheets.length} papers, pull for the next'}, ${_paper.word}${_smaller ? ', made smaller to fit' : ''}',
             style: YfType.caption.copyWith(color: c.inkSoft),
           ),
         ),
       ],
     );
+  }
+
+  /// The size that is chosen is larger than the paper.
+  bool get _smaller {
+    final (w, h) = _now == PrintSize.own ? _own ?? (0.0, 0.0) : (_now.wide, _now.high);
+    return w > 0 && many(_paper, w, h) == 0;
   }
 
   static String _photos(int n) => n == 1 ? 'one photo' : '$n photos';
@@ -262,7 +278,10 @@ class _PrintPageState extends ConsumerState<PrintPage> {
                     label: 'Paper',
                     values: {for (final p in PrintPaper.values) p: p.word},
                     selected: _paper,
-                    onTap: (p) => ref.remember(printPaper, p.name),
+                    onTap: (p) => setState(() {
+                      _other = null;
+                      ref.remember(printPaper, p.name);
+                    }),
                   ),
                 ),
                 Named(

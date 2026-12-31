@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import '../core/files/share.dart';
 import '../core/live.dart';
 import '../core/look/pieces.dart';
 import '../core/looks.dart';
+import '../core/moving.dart';
 import '../core/paper.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
@@ -307,11 +309,24 @@ class _BoothPageState extends ConsumerState<BoothPage> {
           const SizedBox(height: 6),
           top,
           const SizedBox(height: 8),
-          Expanded(child: BoothFinder(run: run)),
-          SizedBox(height: small ? 6 : 12),
-          SizedBox(
-            height: small ? 96 : 156,
-            child: _Growing(run: run),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // The finder is as large as its shape allows, and the strip gets the rest.
+                final ratio = ref.watch(shooterProvider.select((s) => s.ratio));
+                final high = min(box.maxWidth / ratio, box.maxHeight * 0.66);
+                return Column(
+                  children: [
+                    SizedBox(
+                      height: high,
+                      child: BoothFinder(run: run),
+                    ),
+                    SizedBox(height: small ? 6 : 14),
+                    Expanded(child: _Growing(run: run)),
+                  ],
+                );
+              },
+            ),
           ),
           SizedBox(height: small ? 2 : 8),
           settings,
@@ -574,7 +589,7 @@ class _GrowingState extends ConsumerState<_Growing> {
       child: Center(
         child: AspectRatio(
           aspectRatio: d.ratio,
-          child: PageCanvas(doc: d, photos: _photos, shots: const []),
+          child: PageCanvas(doc: d, photos: _photos, shots: const [], plus: false),
         ),
       ),
     );
@@ -637,13 +652,13 @@ class BoothChoices extends ConsumerWidget {
               selected: StripSize.of(ref.setting(boothSize)),
               onTap: (s) => ref.remember(boothSize, s.name),
             ),
+            SwitchChip('Moves', on: ref.setting(boothMoves), onTap: (o) => ref.remember(boothMoves, o)),
             Chips<int>(
               label: 'Seconds',
               values: const {3: '3 s', 5: '5 s', 10: '10 s'},
               selected: ref.setting(boothSeconds).toInt(),
               onTap: (s) => ref.remember(boothSeconds, s),
             ),
-            SwitchChip('Moves', on: ref.setting(boothMoves), onTap: (o) => ref.remember(boothMoves, o)),
           ],
         ),
       ),
@@ -814,17 +829,17 @@ class _PartySheetState extends ConsumerState<_PartySheet> {
 }
 
 /// The finished strip comes out of the slot at the top.
-class _Result extends StatefulWidget {
+class _Result extends ConsumerStatefulWidget {
   const _Result({super.key, required this.run, required this.foot, this.onTap});
   final BoothState run;
   final Widget foot;
   final VoidCallback? onTap;
 
   @override
-  State<_Result> createState() => _ResultState();
+  ConsumerState<_Result> createState() => _ResultState();
 }
 
-class _ResultState extends State<_Result> with SingleTickerProviderStateMixin {
+class _ResultState extends ConsumerState<_Result> with SingleTickerProviderStateMixin {
   late final _photos = PagePhotos(folder: widget.run.folder);
   late final _out = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
 
@@ -851,11 +866,15 @@ class _ResultState extends State<_Result> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final d = widget.run.doc!;
+    final id = widget.run.shot?.id;
+    final shot = ref.watch(shotsProvider.select((all) => all.where((s) => s.id == id).firstOrNull));
+    // As soon as the pictures that move are made, they move.
+    final moving = shot != null && shot.moves && shot.seen > 0 && !context.yfCalm ? shot.movingPath : null;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
       child: ColoredBox(
-        color: Paper.black.withValues(alpha: 0.94),
+        color: Paper.black,
         child: Column(
           children: [
             Expanded(
@@ -874,7 +893,9 @@ class _ResultState extends State<_Result> with SingleTickerProviderStateMixin {
                         child: Semantics(
                           image: true,
                           label: 'Your strip',
-                          child: PageCanvas(doc: d, photos: _photos, shots: const []),
+                          child: moving != null
+                              ? Image.file(File(moving), fit: BoxFit.contain, gaplessPlayback: true)
+                              : PageCanvas(doc: d, photos: _photos, shots: const [], plus: false),
                         ),
                       ),
                     ),

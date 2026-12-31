@@ -10,6 +10,8 @@ import 'errand.dart';
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
+import 'film/stop.dart';
+import 'film/writer.dart';
 import 'log.dart';
 import 'recipe.dart';
 import 'waiting.dart';
@@ -122,6 +124,7 @@ class Shot {
     String? original,
     String? Function()? raw,
     String? camera,
+    String? film,
     double? ratio,
     bool? heart,
     List<String>? albums,
@@ -135,7 +138,7 @@ class Shot {
     taken: taken,
     original: original ?? this.original,
     raw: raw == null ? this.raw : raw(),
-    film: film,
+    film: film ?? this.film,
     camera: camera ?? this.camera,
     ratio: ratio ?? this.ratio,
     heart: heart ?? this.heart,
@@ -156,6 +159,8 @@ class Shot {
       other.heart == heart &&
       other.gone == gone &&
       other.camera == camera &&
+      other.film == film &&
+      other.original == original &&
       other.ratio == ratio &&
       listEquals(other.albums, albums) &&
       mapEquals(other.rest, rest);
@@ -258,6 +263,18 @@ class Shots extends Notifier<List<Shot>> {
     final names = [await for (final e in f.list()) p.basename(e.path)];
     final photo = names.where((n) => n.startsWith('original.') && !n.endsWith('.part')).toList()
       ..sort((a, b) => (a.endsWith('.dng') ? 1 : 0) - (b.endsWith('.dng') ? 1 : 0));
+    // A burst that was cut off: its photos lie in a folder of their own.
+    if (photo.isEmpty && names.contains('burst')) {
+      photo.addAll([
+        await for (final e in Directory(p.join(f.path, 'burst')).list())
+          if (e.path.endsWith('.jpg')) p.join('burst', p.basename(e.path)),
+      ]);
+      photo.sort();
+    }
+    // Pictures of dolls that nobody made a film of yet.
+    if (photo.isEmpty && names.contains(StopMotion.folderName)) return _dolls(f);
+    // A film that was cut off is whole up to its last second.
+    if (photo.isEmpty) photo.addAll(await _settle(f, names));
     final page = names.contains('page.json');
     if (page) photo.insert(0, 'page.jpg');
     // A press that never became a photo.
@@ -270,16 +287,55 @@ class Shots extends Notifier<List<Shot>> {
     } on Object catch (e) {
       Log.say('recipe', e);
     }
+    final film = const {'.mov', '.mp4'}.contains(p.extension(photo.first));
     return Shot(
+      seen: film && names.contains('view.jpg') ? 1 : 0,
       id: p.basename(f.path),
       folder: f.path,
       taken: File(p.join(f.path, page ? 'page.json' : photo.first)).lastModifiedSync(),
       original: photo.first,
       raw: photo.first.endsWith('.dng') ? null : photo.where((n) => n.endsWith('.dng')).firstOrNull,
       camera: camera,
+      film: names.where((n) => n == 'live.mov' || n == 'live.mp4').firstOrNull,
       ratio: ratio,
-      rest: {if (page) 'page': camera},
+      rest: {
+        if (page) 'page': camera,
+        if (photo.first.startsWith('burst')) 'burst': photo,
+        if (film && names.any((n) => n.startsWith('film.'))) 'looked': 'film${p.extension(photo.first)}',
+      },
     );
+  }
+
+  static Future<Shot?> _dolls(Directory f) async {
+    try {
+      final pictures = [
+        await for (final e in Directory(p.join(f.path, StopMotion.folderName)).list())
+          if (e.path.endsWith('.jpg') && !e.path.endsWith('-plain.jpg'))
+            p.join(StopMotion.folderName, p.basename(e.path)),
+      ]..sort();
+      if (pictures.isEmpty) return null;
+      final recipe = Recipe.read(await File(p.join(f.path, 'recipe.json')).readAsString());
+      final at = File(p.join(f.path, 'recipe.json')).lastModifiedSync();
+      return await StopMotion.filmOf(f, pictures, recipe: recipe, at: at, fps: 12);
+    } on Object catch (e) {
+      Log.say('dolls', e);
+      return null;
+    }
+  }
+
+  /// Makes whole films of those that were interrupted, and gives the name of the original.
+  static Future<List<String>> _settle(Directory f, List<String> names) async {
+    final whole = <String>[];
+    for (final n in names.where((n) => n.endsWith('.mov.part') || n.endsWith('.mp4.part'))) {
+      final name = p.withoutExtension(n);
+      try {
+        final made = await FilmWriter.settle(p.join(f.path, name));
+        if (made.frames > 0) whole.add(name);
+      } on Object catch (e) {
+        Log.say('settle', e);
+      }
+    }
+    return whole.where((n) => n.startsWith('original.')).toList();
   }
 
   /// A new folder for the next shot. Quick, because the shutter waits for it.

@@ -25,7 +25,7 @@ class TestCamera implements Capture {
   Stream<double> get tilt => const Stream.empty();
   @override
   Future<List<Lens>> lenses() async => const [
-    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, maxZoom: 15),
+    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, maxZoom: 15, fastest: 120, pairs: true),
     Lens(id: 'ultra', side: Side.back, factor: 0.5),
     Lens(id: 'front', side: Side.front, factor: 1),
   ];

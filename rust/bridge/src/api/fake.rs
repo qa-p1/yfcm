@@ -75,6 +75,9 @@ struct Running {
 static FAKE: Mutex<Option<Arc<Mutex<Running>>>> = Mutex::new(None);
 /// Counts up with each start, so that an older thread knows it is over.
 static TURN: AtomicU32 = AtomicU32::new(0);
+/// Pictures in a second, and where the lens is pulled to, from 0 to 1000. More is up to the lens.
+static PACE: AtomicU32 = AtomicU32::new(30);
+static PULLED: AtomicU32 = AtomicU32::new(u32::MAX);
 
 /// Starts a camera that is not there and plays the scenes (`.hdr`) into a live picture, 30 times a second.
 pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(), String> {
@@ -92,6 +95,10 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
                 let mut r = hold(&running);
                 let (mut settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
                 pulled(&room, &mut settings);
+                let focus = PULLED.load(Ordering::Relaxed);
+                if focus <= 1000 {
+                    settings.focus = focus as f32 / 1000.0;
+                }
                 r.fake.frame(&settings, at)
             };
             if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
@@ -100,9 +107,35 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
             // A long time for each frame leaves few of them.
             let each = {
                 let r = hold(&running);
-                Duration::from_secs_f32(r.fake.meter(&r.settings).shutter.clamp(0.033, 0.5))
+                let fastest = 1.0 / PACE.load(Ordering::Relaxed).max(1) as f32;
+                Duration::from_secs_f32(r.fake.meter(&r.settings).shutter.clamp(fastest, fastest.max(0.5)))
             };
             std::thread::sleep(each.saturating_sub(began.elapsed()).max(Duration::from_millis(1)));
+        }
+    });
+    Ok(())
+}
+
+/// The camera of the other side, which shows another scene in a live picture of its own. Nothing ends it.
+pub fn fake_other(live: Option<u32>, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(), String> {
+    static OTHER: AtomicU32 = AtomicU32::new(0);
+    let turn = OTHER.fetch_add(1, Ordering::SeqCst) + 1;
+    let Some(live) = live else { return Ok(()) };
+    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
+    let scenes = scenes.iter().map(|s| read_hdr(s)).collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+    let mut fake = Fake::new(gpu, &scenes).map_err(|e| e.to_string())?;
+    let settings = FakeSettings::from(shape);
+    std::thread::spawn(move || {
+        let began = Instant::now();
+        while OTHER.load(Ordering::SeqCst) == turn {
+            let start = Instant::now();
+            let Some(room) = rooms::room(live) else { break };
+            let frame = fake.frame(&settings, began.elapsed().as_secs_f32());
+            if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
+                break;
+            }
+            let each = Duration::from_secs(1) / PACE.load(Ordering::Relaxed).max(1);
+            std::thread::sleep(each.saturating_sub(start.elapsed()).max(Duration::from_millis(1)));
         }
     });
     Ok(())
@@ -141,6 +174,18 @@ pub fn fake_light(shape: FakeShape) -> Option<FakeLight> {
     Some(FakeLight { iso: m.iso, shutter: m.shutter, off: m.off })
 }
 
+/// How many pictures come in a second from now on.
+#[flutter_rust_bridge::frb(sync)]
+pub fn fake_pace(fps: f64) {
+    PACE.store(fps.clamp(1.0, 240.0) as u32, Ordering::Relaxed);
+}
+
+/// Pulls the lens to a place between near (0) and far (1). Without one it is as a tap on the picture left it.
+#[flutter_rust_bridge::frb(sync)]
+pub fn fake_focus(at: Option<f32>) {
+    PULLED.store(at.map_or(u32::MAX, |a| (a.clamp(0.0, 1.0) * 1000.0) as u32), Ordering::Relaxed);
+}
+
 /// Takes a photo and writes it as a JPEG, as a phone would.
 pub fn fake_photo(path: String, taken: String) -> Result<(), String> {
     let running = hold(&FAKE).clone().ok_or("the camera is closed")?;
@@ -161,6 +206,41 @@ pub fn fake_photo(path: String, taken: String) -> Result<(), String> {
     };
     let data = jpeg(&picture, 95, &exif).map_err(|e| e.to_string())?;
     save(Path::new(&path), &data).map_err(|e| e.to_string())
+}
+
+/// A microphone that is not there: a small tune, and a knock at each full second, so that one can hear and measure whether
+/// sound and picture go together.
+pub fn fake_sound(on: bool) {
+    static EARS: AtomicU32 = AtomicU32::new(0);
+    let turn = EARS.fetch_add(1, Ordering::SeqCst) + 1;
+    if !on {
+        return;
+    }
+    std::thread::spawn(move || {
+        const RATE: u32 = 48_000;
+        const PIECE: u32 = 960;
+        const TUNE: [f32; 8] = [392.0, 440.0, 523.25, 440.0, 392.0, 329.63, 293.66, 329.63];
+        let began = Instant::now();
+        let mut at = 0u64;
+        while EARS.load(Ordering::SeqCst) == turn {
+            let piece: Vec<f32> = (0..u64::from(PIECE))
+                .flat_map(|i| {
+                    let t = (at + i) as f32 / RATE as f32;
+                    let (note, inside) = ((t * 2.5) as usize % 8, (t * 2.5).fract() / 2.5);
+                    let hz = TUNE[note] * std::f32::consts::TAU;
+                    let tone = ((t * hz).sin() + (t * hz * 2.0).sin() * 0.3) * (-inside * 6.0).exp() * 0.22;
+                    let knock = if t.fract() < 0.004 { 0.5 * (t * 9000.0).sin() } else { 0.0 };
+                    // The tune goes slowly from one side to the other.
+                    let side = (t * 0.8).sin() * 0.3;
+                    [tone * (1.0 - side) + knock, tone * (1.0 + side) + knock]
+                })
+                .collect();
+            at += u64::from(PIECE);
+            let due = Duration::from_secs_f64(at as f64 / f64::from(RATE));
+            std::thread::sleep(due.saturating_sub(began.elapsed()));
+            crate::reel::mic::hear(&piece, 2, RATE);
+        }
+    });
 }
 
 pub fn fake_stop() {

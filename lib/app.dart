@@ -23,6 +23,7 @@ import 'core/words.dart';
 import 'edit/edit_page.dart';
 import 'roll/between_page.dart';
 import 'roll/bring_in.dart';
+import 'roll/burst_page.dart';
 import 'desk/backup_page.dart';
 import 'desk/batch_page.dart';
 import 'desk/compare_page.dart';
@@ -32,6 +33,7 @@ import 'desk/shell.dart';
 import 'roll/collections_page.dart';
 import 'roll/data_page.dart';
 import 'roll/grid_page.dart';
+import 'roll/moment_page.dart';
 import 'roll/roll_page.dart';
 import 'roll/map_page.dart';
 import 'roll/mine_page.dart';
@@ -103,6 +105,14 @@ class _YfcmAppState extends State<YfcmApp> {
       ),
       GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
       GoRoute(path: '/data/:id', pageBuilder: (_, s) => _over(s, DataPage(s.pathParameters['id']!))),
+      GoRoute(
+        path: '/burst/:id',
+        pageBuilder: (_, s) => _over(s, BurstPage(id: s.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/moment/:id',
+        pageBuilder: (_, s) => _over(s, MomentPage(id: s.pathParameters['id']!)),
+      ),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(
         path: '/edit/:id',

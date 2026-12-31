@@ -73,6 +73,8 @@ class NativeCapture implements Capture, ProCapture {
     'lens': _lens!.id,
     // Nobody says which lens a RAW came from when the device joins several, and 10 bits are made of a RAW.
     'fixed': s.natural || s.pro.oneLens || s.pro.wantsRaw || s.pro.format == PhotoFormat.heif10,
+    'quick': s.quick,
+    'quiet': s.quiet,
     'zoom': s.zoom,
     'ev': s.ev,
     'flash': s.flash.name,
@@ -104,7 +106,8 @@ class NativeCapture implements Capture, ProCapture {
     _last = settings;
     final said = {
       for (final e in now.entries)
-        if (const {'side', 'zoom', 'fixed', 'flash', 'locked'}.contains(e.key) || '${before[e.key]}' != '${e.value}')
+        if (const {'side', 'zoom', 'fixed', 'quick', 'quiet', 'flash', 'locked'}.contains(e.key) ||
+            '${before[e.key]}' != '${e.value}')
           e.key: e.value,
     };
     // A lock changes how the light is held, so its place goes along.

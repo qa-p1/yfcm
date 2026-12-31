@@ -60,6 +60,8 @@ class Webcam {
   // Writes `folder`/original.jpg. Returns "" when done, else "full" or "failed".
   std::string Take(const std::string& folder);
   void Close();
+  // Rows and speed of the feed, 0 while there is none. From any thread.
+  std::atomic<uint32_t> high{0}, fps{0};
 
  private:
   struct Buffer {

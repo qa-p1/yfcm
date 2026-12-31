@@ -16,6 +16,7 @@ import 'capture/native.dart';
 import 'closet.dart';
 import 'darkroom.dart';
 import 'errors.dart';
+import 'film/choices.dart';
 import 'live.dart';
 import 'log.dart';
 import 'look/extras.dart';
@@ -43,6 +44,9 @@ const mirrorSetting = Setting('mirror', true);
 /// Width to height of the shape `own`, lying or standing as it says.
 const ownShape = Setting<List<Object?>>('ownShape', [5, 7]);
 
+/// For a theatre or a sleeping child: no sound where the law allows it, no flash, and a dark screen.
+const quietSetting = Setting('quiet', false);
+
 /// The webcam that was used last. A computer can have several.
 const webcamSetting = Setting('webcam', '');
 
@@ -59,8 +63,8 @@ const shapes = <String, double>{
   '2:1': 2,
 };
 
-/// The shape of the next picture with a camera, upright or lying.
-double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
+/// The shape of the next picture with a camera, upright or lying. `usual` is for one that takes any shape.
+double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false, double usual = 4 / 3}) {
   final name = settings.pick(shapeSetting);
   // These say by themselves which way they lie.
   if (name == '16:9') return 16 / 9;
@@ -70,7 +74,7 @@ double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
   }
   final extras = Extras.of(settings);
   // What was chosen counts first, then the paper, then the camera.
-  final wide = name == 'camera' ? (extras.shape(c) ?? c.shape ?? 4 / 3) : (shapes[name] ?? 4 / 3);
+  final wide = name == 'camera' ? (extras.shape(c) ?? c.shape ?? usual) : (shapes[name] ?? usual);
   // A front lens that pressed the picture together makes it longer again.
   final k = extras.stretch(c);
   // A half frame stands upright in every camera.
@@ -78,14 +82,18 @@ double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
   return lying ? wide * k : 1 / (wide * k);
 }
 
-/// What a mode or a page asks of the finder, whatever else is chosen: a shape, and no paper or date on the picture.
-typedef Finder = ({double? shape, bool plain});
+/// What a mode or a page asks of the finder, whatever else is chosen: a shape, no paper or date on the picture, or a film
+/// in place of a photo.
+typedef Finder = ({double? shape, bool plain, bool film, double fps});
 
 class FinderWish extends Notifier<Finder> {
-  static const none = (shape: null, plain: false);
+  static const none = (shape: null, plain: false, film: false, fps: 0.0);
   @override
   Finder build() => none;
-  void ask({double? shape, bool plain = false}) => state = (shape: shape, plain: plain);
+
+  /// `fps` is a speed that the way of filming asks for, whatever the camera does. 0 is none.
+  void ask({double? shape, bool plain = false, bool film = false, double fps = 0}) =>
+      state = (shape: shape, plain: plain, film: film, fps: fps);
 }
 
 final finderProvider = NotifierProvider<FinderWish, Finder>(FinderWish.new);
@@ -168,6 +176,7 @@ class Shooting {
       here.isEmpty ? 1 : here.map((l) => l.factor * (l.factor >= 1 ? l.maxZoom / l.factor : 1)).reduce(max);
   bool get hasFlash => here.any((l) => l.flash);
   bool get isFront => side == Side.front;
+  bool get canBoth => here.any((l) => l.pairs);
   bool get canNatural => here.any((l) => l.raw);
 
   /// The lens that sees this zoom, and what can be set on it by hand.
@@ -217,8 +226,12 @@ class Shooting {
   );
 }
 
-/// What a mode reads with when the shutter goes. The one of the shooter would not do, because a provider may not read itself.
-final _pressRef = Provider<Ref>((ref) => ref);
+/// Makes the film around a photo, while its shot is already in the roll. What it says goes to the shot.
+typedef KeepMoment = Future<({String film, Map<String, Object?> facts})?> Function(
+  Directory folder,
+  Recipe recipe,
+  DateTime at,
+);
 
 /// The camera at work: it keeps the feed, the look and the settings together, and turns presses into shots.
 class Shooter extends Notifier<Shooting> {
@@ -245,20 +258,25 @@ class Shooter extends Notifier<Shooting> {
     ref
       ..listen(chosenProvider, (_, _) => _relook())
       ..listen(secondProvider, (_, _) => _relook())
-      ..listen(finderProvider, (_, _) => _relook())
+      ..listen(finderProvider, (a, b) {
+        _relook();
+        if (a?.film != b.film || a?.fps != b.fps) _reshape();
+      })
       ..listen(askProvider, (_, _) => _set());
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
-      if (const [
+      if (<Setting<Object>>[
         tweaks,
         shapeSetting,
         extrasSetting,
         flashSetting,
         ownShape,
+        if (ref.read(finderProvider).film) ...[filmSpeed, filmSteady, filmTape, filmVoice],
       ].any((s) => a.pick<Object>(s) != b.pick<Object>(s))) {
         _relook();
+        if (a.pick(filmSpeed) != b.pick(filmSpeed)) _reshape();
       }
-      if (a.pick(flashSetting) != b.pick(flashSetting)) _set();
+      if ([flashSetting, quietSetting].any((s) => a.pick<Object>(s) != b.pick<Object>(s))) _set();
       if (a.pick(mirrorSetting) != b.pick(mirrorSetting)) _reshape();
     });
     return const Shooting();
@@ -266,7 +284,11 @@ class Shooter extends Notifier<Shooting> {
 
   Map<String, Object?> get _settings => ref.read(settingsProvider);
 
-  FlashMode get _flash => FlashMode.values.asNameMap()[_settings.pick(flashSetting)] ?? FlashMode.off;
+  bool get _quiet => _settings.pick(quietSetting);
+
+  /// Nothing shines in quiet mode, whatever is chosen.
+  FlashMode get _flash =>
+      _quiet ? FlashMode.off : FlashMode.values.asNameMap()[_settings.pick(flashSetting)] ?? FlashMode.off;
 
   /// One thing after the other: opening, closing and turning never overlap.
   Future<void> _inTurn(Future<void> Function() what) =>
@@ -383,8 +405,10 @@ class Shooter extends Notifier<Shooting> {
       focusAt: feed(state.at),
       lightAt: feed(state.lightAt ?? state.at),
       locked: state.locked,
-      natural: ask.kind == PhotoKind.natural,
+      natural: ask.kind == PhotoKind.natural && !_quick,
       pro: ask,
+      quick: _quick,
+      quiet: _quiet,
     );
   }
 
@@ -400,6 +424,14 @@ class Shooter extends Notifier<Shooting> {
     return (0.5 + (x - 0.5) * w, 0.5 + (at.$2 - 0.5) * h);
   }
 
+  bool _quick = false;
+
+  /// Many photos in a row from now on, or no longer.
+  void quick({required bool on}) {
+    _quick = on;
+    _set();
+  }
+
   void _set() {
     if (_open) unawaited(_capture.set(_wanted()).onError((e, _) => Log.say('set', e)));
   }
@@ -409,6 +441,7 @@ class Shooter extends Notifier<Shooting> {
   Recipe _recipe(Camera c, {DateTime? at}) {
     var r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
     if (signed(_settings) case final own?) r = r.copyWith(rest: {...r.rest, 'data': own});
+    if (ref.read(finderProvider).film) return filmed(r, c, _settings, fps: ref.read(finderProvider).fps);
     if (!ref.read(finderProvider).plain) return r;
     return r.copyWith(
       rest: {
@@ -418,7 +451,15 @@ class Shooter extends Notifier<Shooting> {
     );
   }
 
-  double _ratio(Camera c) => ref.read(finderProvider).shape ?? shapeOf(c, _settings, lying: state.lying);
+  double _ratio(Camera c) => switch (ref.read(finderProvider)) {
+    (shape: final own?, plain: _, film: _, fps: _) => own,
+    (shape: _, plain: _, :final film, fps: _) => shapeOf(
+      c,
+      _settings,
+      lying: state.lying,
+      usual: film ? 16 / 9 : 4 / 3,
+    ),
+  };
 
   /// The lamp lights the next shot for sure, so the flash of the camera shows on it.
   bool get flashes => state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash);
@@ -435,6 +476,7 @@ class Shooter extends Notifier<Shooting> {
     var w = lying ? long : min(wide.toDouble(), long * state.ratio);
     if (!lying && w / state.ratio > long) w = long * state.ratio;
     final h = w / state.ratio;
+    final film = ref.read(finderProvider).film;
     return LiveShape(
       wide: (w / 2).round() * 2,
       high: (h / 2).round() * 2,
@@ -442,8 +484,12 @@ class Shooter extends Notifier<Shooting> {
       mirror: _mirrored,
       zoom: max(1, state.capture.cut),
       seed: _seed,
-      fps: 0,
-      film: false,
+      fps: !film
+          ? 0
+          : ref.read(finderProvider).fps > 0
+          ? ref.read(finderProvider).fps
+          : fpsOf(ref.read(chosenProvider), _settings),
+      film: film,
     );
   }
 
@@ -598,7 +644,7 @@ class Shooter extends Notifier<Shooting> {
 
   /// What the shutter does in the mode that is on.
   void _go(int row) {
-    if (steadies(_settings) && !ref.read(runProvider).busy) {
+    if (steadies(_settings) && !ref.read(runProvider).busy && !ref.read(finderProvider).film) {
       unawaited(ref.read(calmProvider)().whenComplete(() => ref.mounted && state.capture.runs ? _now(row) : null));
     } else {
       _now(row);
@@ -606,11 +652,12 @@ class Shooter extends Notifier<Shooting> {
   }
 
   void _now(int row) {
-    final own = ref.read(modeProvider).press;
+    final stop = ref.read(runProvider.notifier).stop;
+    final own = stop == null ? ref.read(modeProvider).press : (_) => stop();
     if (own != null) {
-      unawaited(own(ref.read(_pressRef)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+      unawaited(own(ref.read(modeHandsProvider)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
     } else if (row <= 1 && state.can.joinsNight && ref.read(askProvider).kind == PhotoKind.night) {
-      unawaited(takeNight(ref.read(_pressRef)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+      unawaited(takeNight(ref.read(modeHandsProvider)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
     } else {
       unawaited(row > 1 ? _row(row) : shoot());
     }
@@ -648,7 +695,12 @@ class Shooter extends Notifier<Shooting> {
 
   /// One more original for a shot that has some already, as a file in `folder`.
   Future<Taken> takeMore(String folder) async {
-    state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
+    // Many photos in a second would make the picture flicker, and a burst shows its number.
+    state = state.copyWith(
+      presses: _quick ? state.presses : state.presses + 1,
+      taking: state.taking + 1,
+      trouble: () => null,
+    );
     try {
       await Directory(folder).create(recursive: true);
       return await _capture.take(folder);
@@ -705,11 +757,38 @@ class Shooter extends Notifier<Shooting> {
 
   void say(Object? e, Trouble or) => _trouble(e, or);
 
+  /// Set while photos keep their moment.
+  KeepMoment? moment;
+
+  /// Set while a photo is made in another way, of both sides for example.
+  Future<Shot?> Function()? instead;
+
+  /// The film of a photo is there, or there is none. Only then the photo is handed to the photos of the system.
+  Future<void> _lives(String id, Future<({String film, Map<String, Object?> facts})?> keeping) async {
+    final made = await keeping;
+    if (!ref.mounted) return;
+    await ref
+        .read(shotsProvider.notifier)
+        .change(
+          id,
+          (s) => s.copyWith(
+            film: made?.film,
+            rest: {
+              for (final e in s.rest.entries)
+                if (e.key != 'living') e.key: e.value,
+              ...?made?.facts,
+            },
+          ),
+        );
+    if (ref.mounted) ref.read(darkroomProvider.notifier).finish(id);
+  }
+
   /// Takes one photo now, also while others are on their way. `more` goes into its recipe. One that `grows` gets more
   /// originals, so it is not handed to the photos of the system yet.
   Future<Shot?> shoot({Map<String, dynamic> more = const {}, bool grows = false}) async {
     final c = ref.read(chosenProvider);
     if (c == null || !state.capture.runs) return null;
+    if (instead case final other? when !grows && more.isEmpty) return other();
     final shots = ref.read(shotsProvider.notifier);
     final ratio = state.ratio;
     final at = DateTime.now();
@@ -721,6 +800,7 @@ class Shooter extends Notifier<Shooting> {
     try {
       final folder = made = shots.folder(at: at);
       final taking = _capture.take(folder.path);
+      final keeping = grows ? null : moment?.call(folder, recipe, at);
       _nextSeed();
       final (taken, _) = await (taking, shots.noteDown(folder, recipe)).wait;
       final turned = taken.quarters.isOdd && ratio != 1;
@@ -738,10 +818,11 @@ class Shooter extends Notifier<Shooting> {
         camera: c.id,
         albums: [?ref.read(albumProvider)?.name],
         ratio: turned ? 1 / ratio : ratio,
-        rest: waitsFor(_settings, ref.read(shotsProvider), at),
+        rest: {...waitsFor(_settings, ref.read(shotsProvider), at), if (keeping != null) 'living': true},
         saved: grows,
       );
       await shots.add(shot);
+      if (keeping != null) unawaited(_lives(shot.id, keeping));
       if (ref.mounted) await endRolls(shots, ref.read(shotsProvider), _settings.pick(filmSetting).toInt());
       if (ref.mounted && !shot.rest.containsKey('waits') && fades(c, _settings))
         ref.read(fadingProvider.notifier).begin(shot.id);
@@ -759,6 +840,9 @@ class Shooter extends Notifier<Shooting> {
     }
     return null;
   }
+
+  /// The next picture gets other dust.
+  void nextSeed() => _nextSeed();
 
   void _nextSeed() {
     _seed = _dice.nextInt(1 << 31);

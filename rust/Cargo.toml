@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "engine", "bridge"]
+members = ["core", "engine", "film", "bridge"]
 resolver = "3"
 
 [workspace.package]
@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 yfcm-core = { path = "core" }
 yfcm-engine = { path = "engine" }
+yfcm-film = { path = "film" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 bytemuck = { version = "1.25.2", features = ["derive"] }

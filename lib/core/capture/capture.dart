@@ -22,6 +22,9 @@ class Lens {
     this.name = '',
     this.light = true,
     this.pro = const ProCan(),
+    this.fastest = 30,
+    this.cinema = false,
+    this.pairs = false,
   });
 
   factory Lens.read(Map<Object?, Object?> m) => Lens(
@@ -36,6 +39,9 @@ class Lens {
     name: (m['name'] as String?) ?? '',
     light: (m['light'] as bool?) ?? true,
     pro: ProCan.read(m['pro']),
+    fastest: ((m['fastest'] as num?) ?? 30).round(),
+    cinema: (m['cinema'] as bool?) ?? false,
+    pairs: (m['pairs'] as bool?) ?? false,
   );
 
   final String id;
@@ -55,6 +61,15 @@ class Lens {
 
   /// What can be set by hand.
   final ProCan pro;
+
+  /// The most pictures in a second that it films.
+  final int fastest;
+
+  /// The system can film with a soft background, and lets the focus go from one person to another.
+  final bool cinema;
+
+  /// The camera of the other side can run beside it.
+  final bool pairs;
 }
 
 enum FlashMode { off, on, auto, always }
@@ -160,6 +175,8 @@ class CaptureSettings {
     this.locked = false,
     this.natural = false,
     this.pro = const ProAsk(),
+    this.quick = false,
+    this.quiet = false,
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -178,6 +195,12 @@ class CaptureSettings {
   /// Light, focus and white by hand.
   final ProAsk pro;
 
+  /// Many photos in a row: speed counts more than the best of each.
+  final bool quick;
+
+  /// No sound of a shutter, where the law of the country lets the system leave it out.
+  final bool quiet;
+
   CaptureSettings copyWith({
     double? zoom,
     double? ev,
@@ -187,6 +210,7 @@ class CaptureSettings {
     bool? locked,
     bool? natural,
     ProAsk? pro,
+    bool? quick,
   }) => CaptureSettings(
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
@@ -196,6 +220,8 @@ class CaptureSettings {
     locked: locked ?? this.locked,
     natural: natural ?? this.natural,
     pro: pro ?? this.pro,
+    quick: quick ?? this.quick,
+    quiet: quiet,
   );
 }
 

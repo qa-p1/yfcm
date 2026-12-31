@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/film/films.dart';
 import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
@@ -52,6 +53,7 @@ class _LensBarState extends ConsumerState<LensBar> {
 
   void _open() {
     _away?.cancel();
+    if (ref.read(filmingProvider)) ref.read(filmsProvider.notifier).stopGlide();
     _from = ref.read(shooterProvider).zoom;
     _pulled = 0;
     if (!_dial) setState(() => _dial = true);
@@ -113,7 +115,8 @@ class _LensBarState extends ConsumerState<LensBar> {
                           label: 'Zoom ${zoomWords(f)}',
                           selected: f == here,
                           tip: false,
-                          onTap: () => _shooter.zoom(f),
+                          onTap: () =>
+                              ref.read(filmingProvider) ? ref.read(filmsProvider.notifier).glide(f) : _shooter.zoom(f),
                           child: AnimatedContainer(
                             duration: pace(context, 200),
                             curve: YfMotion.curve,

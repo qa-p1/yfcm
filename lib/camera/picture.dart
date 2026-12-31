@@ -7,12 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/capture/capture.dart';
+import '../core/film/choices.dart' show readOn;
+import '../core/film/films.dart';
 import '../core/live.dart';
 import '../core/modes.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
+import 'film/over.dart';
+import 'film/reading_over.dart';
 import 'grid.dart';
 import 'helpers.dart';
 import 'pro/points.dart';
@@ -161,10 +165,17 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                   if (!widget.small) const ScopeLayer(),
                   if (grid != 'off') IgnorePointer(child: CustomPaint(painter: GridPainter(grid))),
                   if (level && runs) const IgnorePointer(child: _Level()),
+                  const IgnorePointer(child: BurstCount()),
+                  // A film that came out of a held shutter, in a mode that takes photos.
+                  if (!ref.watch(modeProvider).films && ref.watch(filmingProvider))
+                    const IgnorePointer(child: FilmOver()),
                   if (runs && !widget.small)
                     if (ref.watch(modeProvider).over case final over?)
                       IgnorePointer(key: ValueKey(ref.watch(modeProvider).id), child: over(context)),
                   if (runs) const LightCircle(),
+                  if (runs && !widget.small && ref.watch(finderProvider).film && ref.setting(readOn))
+                    const ReadingOver(),
+                  if (runs) const BothCorner(),
                   if (runs) const _FocusBox(),
                   if (runs) const LockWords(),
                   const IgnorePointer(child: _Blink()),

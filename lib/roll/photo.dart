@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/darkroom.dart';
+import '../core/film/plays.dart';
 import '../core/moving.dart';
 import '../core/shots.dart';
+import '../core/widgets/film_view.dart';
 import '../core/widgets/glass.dart';
 
 extension Spoken on Shot {
@@ -91,7 +95,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
     if (close == _close) return;
     _close = close;
     widget.onZoom(close);
-    if (close && _full == null && !widget.shot.moves) _develop();
+    if (close && _full == null && !widget.shot.moves && !widget.shot.isFilm) _develop();
   }
 
   Future<void> _develop() async {
@@ -129,8 +133,16 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
       label: shot.spoken,
       child: GestureDetector(
         onTap: widget.onTap,
-        onDoubleTapDown: (d) => _tap = d.localPosition,
-        onDoubleTap: _twice,
+        onDoubleTapDown: shot.isFilm ? null : (d) => _tap = d.localPosition,
+        // A film would wait a moment for the second tap before it plays.
+        onDoubleTap: shot.isFilm ? null : _twice,
+        onLongPressStart: !shot.lives
+            ? null
+            : (_) {
+                unawaited(HapticFeedback.mediumImpact());
+                unawaited(ref.read(filmPlayProvider(shot.id).notifier).once());
+              },
+        onLongPressEnd: !shot.lives ? null : (_) => unawaited(ref.read(filmPlayProvider(shot.id).notifier).stop()),
         child: InteractiveViewer(
           transformationController: _at,
           minScale: 0.5,
@@ -149,7 +161,11 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
                 tag: 'shot-${shot.id}',
                 child: AnimatedSwitcher(
                   duration: pace(context, 160),
-                  child: _full == null
+                  child: shot.isFilm
+                      ? FilmPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                      : shot.lives && _full == null
+                      ? MomentPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                      : _full == null
                       ? (shot.moves && shot.seen > 0 ? _Moving(shot) : SmallPhoto(shot, size: 720, fit: BoxFit.contain))
                       : Image.file(
                           _full!,

@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/film/films.dart';
 import '../core/looks.dart';
 import '../core/modes.dart';
 import '../core/shooter.dart';
@@ -17,6 +18,10 @@ import '../core/slots.dart';
 import '../core/waiting.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
+import 'film/film_row.dart';
+import 'shutter.dart';
+
+export 'shutter.dart';
 
 /// Last photo, camera, shutter, controls, turn around. Upright they stand in a row, on a computer in a column.
 class ShutterRow extends ConsumerWidget {
@@ -38,15 +43,22 @@ class ShutterRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final turned = ref.watch(shooterProvider.select((s) => s.capture.turned));
     final canTurn = ref.watch(shooterProvider.select((s) => s.canTurn));
+    // While it films other things stand there. The shutter stays the same one, because a finger may be on it.
+    final films = ref.watch(filmingProvider);
     return Flex(
       direction: axis,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const LastPhoto(),
-        CameraButton(axis: axis, onTap: onCameras),
-        const Shutter(),
-        GlassButton(icon: Ph.slidersHorizontal, label: 'Controls', on: controls, quarters: turned, onTap: onControls),
-        if (canTurn)
+        if (films) const FilmPause() else const LastPhoto(),
+        if (films) const SizedBox.square(dimension: 48) else CameraButton(axis: axis, onTap: onCameras),
+        Shutter(key: const ValueKey('shutter'), axis: axis),
+        if (films)
+          const FilmLock()
+        else
+          GlassButton(icon: Ph.slidersHorizontal, label: 'Controls', on: controls, quarters: turned, onTap: onControls),
+        if (films)
+          const FilmPhoto()
+        else if (canTurn)
           GlassButton(
             icon: Ph.cameraRotate,
             label: 'Turn around',
@@ -60,82 +72,9 @@ class ShutterRow extends ConsumerWidget {
   }
 }
 
-class Shutter extends ConsumerStatefulWidget {
-  const Shutter({super.key, this.size = 76});
-  final double size;
-
-  @override
-  ConsumerState<Shutter> createState() => _ShutterState();
-}
-
-class _ShutterState extends ConsumerState<Shutter> {
-  bool _down = false;
-
-  void _press() {
-    HapticFeedback.mediumImpact();
-    ref.read(shooterProvider.notifier).press();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final can = ref.watch(shooterProvider.select((s) => s.capture.runs));
-    final counting = ref.watch(shooterProvider.select((s) => s.countdown > 0));
-    final run = ref.watch(runProvider);
-    final mode = ref.watch(modeProvider);
-    // A square says that the next press ends what is on its way.
-    final stops = counting || (run.busy && run.ends);
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: can,
-      label: counting
-          ? 'Stop the timer'
-          : run.busy && !run.ends
-          ? 'Hold still'
-          : mode.says?.call(run) ?? 'Take a photo',
-      onTap: can ? _press : null,
-      child: Listener(
-        // The photo is taken when the finger lands, not when it leaves.
-        onPointerDown: can
-            ? (_) {
-                setState(() => _down = true);
-                _press();
-              }
-            : null,
-        onPointerUp: (_) => setState(() => _down = false),
-        onPointerCancel: (_) => setState(() => _down = false),
-        child: CustomPaint(
-          foregroundPainter: _RingPainter(run),
-          child: SizedBox.square(
-            dimension: widget.size,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: can ? CameraColours.ink : CameraColours.line, width: 4),
-              ),
-              child: Center(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 110),
-                  curve: Curves.easeOut,
-                  width: stops ? 28 : widget.size - (_down ? 20 : 14),
-                  height: stops ? 28 : widget.size - (_down ? 20 : 14),
-                  decoration: BoxDecoration(
-                    color: can ? CameraColours.ink : CameraColours.line,
-                    borderRadius: BorderRadius.circular(stops ? 6 : widget.size / 2),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// How far a mode is, on the rim of the shutter: a part of it for each picture, or time that runs around.
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.run);
+class ShutterRing extends CustomPainter {
+  ShutterRing(this.run);
   final ModeRun run;
 
   @override
@@ -158,7 +97,7 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.run != run;
+  bool shouldRepaint(ShutterRing old) => old.run != run;
 }
 
 /// The newest photo. The roll grows out of it.

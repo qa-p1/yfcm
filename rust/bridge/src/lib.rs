@@ -6,11 +6,13 @@ pub mod cli;
 mod cut;
 mod develop;
 pub mod feeds;
+pub mod film;
 #[allow(clippy::undocumented_unsafe_blocks, clippy::unwrap_used, clippy::expect_used)]
 mod frb_generated;
 pub mod native;
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod planes;
+pub mod reel;
 mod rooms;
 mod scope;
 #[cfg(target_os = "android")]

@@ -245,6 +245,8 @@ bool Webcam::Start(const YfcmFormat& wanted) {
   if (Ask(fd_, VIDIOC_S_FMT, &f) < 0 || Kind(f.fmt.pix.pixelformat) < 0) return false;
   // The camera may have chosen something near.
   now_ = {static_cast<uint32_t>(Kind(f.fmt.pix.pixelformat)), f.fmt.pix.width, f.fmt.pix.height, wanted.fps};
+  high = now_.high;
+  fps = now_.fps;
   line_ = f.fmt.pix.bytesperline;
   uint32_t enc = f.fmt.pix.ycbcr_enc, space = f.fmt.pix.colorspace;
   matrix_ = enc == V4L2_YCBCR_ENC_601 ? 0

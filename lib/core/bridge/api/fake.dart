@@ -15,14 +15,28 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<void> fakeStart({required int live, required List<Uint8List> scenes, required FakeShape shape}) =>
     RustLib.instance.api.crateApiFakeFakeStart(live: live, scenes: scenes, shape: shape);
 
+/// The camera of the other side, which shows another scene in a live picture of its own. Nothing ends it.
+Future<void> fakeOther({int? live, required List<Uint8List> scenes, required FakeShape shape}) =>
+    RustLib.instance.api.crateApiFakeFakeOther(live: live, scenes: scenes, shape: shape);
+
 void fakeShape({required FakeShape shape}) => RustLib.instance.api.crateApiFakeFakeShape(shape: shape);
 
 /// How the camera for tests would take a photo now.
 FakeLight? fakeLight({required FakeShape shape}) => RustLib.instance.api.crateApiFakeFakeLight(shape: shape);
 
+/// How many pictures come in a second from now on.
+void fakePace({required double fps}) => RustLib.instance.api.crateApiFakeFakePace(fps: fps);
+
+/// Pulls the lens to a place between near (0) and far (1). Without one it is as a tap on the picture left it.
+void fakeFocus({double? at}) => RustLib.instance.api.crateApiFakeFakeFocus(at: at);
+
 /// Takes a photo and writes it as a JPEG, as a phone would.
 Future<void> fakePhoto({required String path, required String taken}) =>
     RustLib.instance.api.crateApiFakeFakePhoto(path: path, taken: taken);
+
+/// A microphone that is not there: a small tune, and a knock at each full second, so that one can hear and measure whether
+/// sound and picture go together.
+Future<void> fakeSound({required bool on_}) => RustLib.instance.api.crateApiFakeFakeSound(on_: on_);
 
 Future<void> fakeStop() => RustLib.instance.api.crateApiFakeFakeStop();
 

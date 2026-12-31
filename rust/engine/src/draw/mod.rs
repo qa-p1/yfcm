@@ -18,7 +18,7 @@ use yfcm_core::{
 pub use board::Cutout;
 pub use frames::{Gate, Layout, layout};
 pub use page::{Part, Shown, film_gates, page_layer, page_picture, shown, wanted};
-pub(crate) use stamp::stamp_layer;
+pub(crate) use stamp::{recorder_layer, stamp_layer};
 pub use stickers::NAMES as STICKERS;
 
 use crate::{EngineError, Picture, Pixels};

@@ -3,10 +3,12 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/burst.dart';
 import 'api/desk.dart';
 import 'api/easel.dart';
 import 'api/export.dart';
 import 'api/fake.dart';
+import 'api/film.dart';
 import 'api/frame.dart';
 import 'api/live.dart';
 import 'api/many.dart';
@@ -14,6 +16,8 @@ import 'api/near.dart';
 import 'api/own.dart';
 import 'api/page.dart';
 import 'api/photo.dart';
+import 'api/play.dart';
+import 'api/reel.dart';
 import 'api/scope.dart';
 import 'api/sight.dart';
 import 'api/vault.dart';
@@ -71,6 +75,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Develop dco_decode_box_autoadd_develop(dynamic raw);
 
   @protected
+  EarsNow dco_decode_box_autoadd_ears_now(dynamic raw);
+
+  @protected
   EaselShape dco_decode_box_autoadd_easel_shape(dynamic raw);
 
   @protected
@@ -89,6 +96,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FakeShape dco_decode_box_autoadd_fake_shape(dynamic raw);
 
   @protected
+  FilmMade dco_decode_box_autoadd_film_made(dynamic raw);
+
+  @protected
+  FilmPlan dco_decode_box_autoadd_film_plan(dynamic raw);
+
+  @protected
+  FilmRamp dco_decode_box_autoadd_film_ramp(dynamic raw);
+
+  @protected
+  FilmStage dco_decode_box_autoadd_film_stage(dynamic raw);
+
+  @protected
   FrameShape dco_decode_box_autoadd_frame_shape(dynamic raw);
 
   @protected
@@ -104,7 +123,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MarksShape dco_decode_box_autoadd_marks_shape(dynamic raw);
 
   @protected
+  PlaysNow dco_decode_box_autoadd_plays_now(dynamic raw);
+
+  @protected
   (int, int) dco_decode_box_autoadd_record_u_32_u_32(dynamic raw);
+
+  @protected
+  ReelNow dco_decode_box_autoadd_reel_now(dynamic raw);
+
+  @protected
+  ReelOrder dco_decode_box_autoadd_reel_order(dynamic raw);
 
   @protected
   ScopeNow dco_decode_box_autoadd_scope_now(dynamic raw);
@@ -114,6 +142,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_8(dynamic raw);
 
   @protected
   Watched dco_decode_box_autoadd_watched(dynamic raw);
@@ -132,6 +163,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Develop dco_decode_develop(dynamic raw);
+
+  @protected
+  EarsNow dco_decode_ears_now(dynamic raw);
 
   @protected
   EaselFacts dco_decode_easel_facts(dynamic raw);
@@ -158,6 +192,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind dco_decode_file_kind(dynamic raw);
 
   @protected
+  FilmFacts dco_decode_film_facts(dynamic raw);
+
+  @protected
+  FilmMade dco_decode_film_made(dynamic raw);
+
+  @protected
+  FilmPlan dco_decode_film_plan(dynamic raw);
+
+  @protected
+  FilmRamp dco_decode_film_ramp(dynamic raw);
+
+  @protected
+  FilmStage dco_decode_film_stage(dynamic raw);
+
+  @protected
   FrameShape dco_decode_frame_shape(dynamic raw);
 
   @protected
@@ -177,6 +226,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<double> dco_decode_list_prim_f_32_loose(dynamic raw);
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
@@ -236,6 +288,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Develop? dco_decode_opt_box_autoadd_develop(dynamic raw);
 
   @protected
+  EarsNow? dco_decode_opt_box_autoadd_ears_now(dynamic raw);
+
+  @protected
   EaselShape? dco_decode_opt_box_autoadd_easel_shape(dynamic raw);
 
   @protected
@@ -246,6 +301,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FakeLight? dco_decode_opt_box_autoadd_fake_light(dynamic raw);
+
+  @protected
+  FilmMade? dco_decode_opt_box_autoadd_film_made(dynamic raw);
+
+  @protected
+  FilmRamp? dco_decode_opt_box_autoadd_film_ramp(dynamic raw);
+
+  @protected
+  FilmStage? dco_decode_opt_box_autoadd_film_stage(dynamic raw);
 
   @protected
   FrameShape? dco_decode_opt_box_autoadd_frame_shape(dynamic raw);
@@ -260,7 +324,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MarksShape? dco_decode_opt_box_autoadd_marks_shape(dynamic raw);
 
   @protected
+  PlaysNow? dco_decode_opt_box_autoadd_plays_now(dynamic raw);
+
+  @protected
   (int, int)? dco_decode_opt_box_autoadd_record_u_32_u_32(dynamic raw);
+
+  @protected
+  ReelNow? dco_decode_opt_box_autoadd_reel_now(dynamic raw);
 
   @protected
   ScopeNow? dco_decode_opt_box_autoadd_scope_now(dynamic raw);
@@ -270,6 +340,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
 
   @protected
   Watched? dco_decode_opt_box_autoadd_watched(dynamic raw);
@@ -282,6 +355,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PhotoHead dco_decode_photo_head(dynamic raw);
+
+  @protected
+  PlaysNow dco_decode_plays_now(dynamic raw);
 
   @protected
   PrintCut dco_decode_print_cut(dynamic raw);
@@ -299,6 +375,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   (int, int) dco_decode_record_u_32_u_32(dynamic raw);
 
   @protected
+  ReelMade dco_decode_reel_made(dynamic raw);
+
+  @protected
+  ReelNow dco_decode_reel_now(dynamic raw);
+
+  @protected
+  ReelOrder dco_decode_reel_order(dynamic raw);
+
+  @protected
+  RingMade dco_decode_ring_made(dynamic raw);
+
+  @protected
   ScopeNow dco_decode_scope_now(dynamic raw);
 
   @protected
@@ -312,6 +400,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Touched dco_decode_touched(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -377,6 +468,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Develop sse_decode_box_autoadd_develop(SseDeserializer deserializer);
 
   @protected
+  EarsNow sse_decode_box_autoadd_ears_now(SseDeserializer deserializer);
+
+  @protected
   EaselShape sse_decode_box_autoadd_easel_shape(SseDeserializer deserializer);
 
   @protected
@@ -395,6 +489,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FakeShape sse_decode_box_autoadd_fake_shape(SseDeserializer deserializer);
 
   @protected
+  FilmMade sse_decode_box_autoadd_film_made(SseDeserializer deserializer);
+
+  @protected
+  FilmPlan sse_decode_box_autoadd_film_plan(SseDeserializer deserializer);
+
+  @protected
+  FilmRamp sse_decode_box_autoadd_film_ramp(SseDeserializer deserializer);
+
+  @protected
+  FilmStage sse_decode_box_autoadd_film_stage(SseDeserializer deserializer);
+
+  @protected
   FrameShape sse_decode_box_autoadd_frame_shape(SseDeserializer deserializer);
 
   @protected
@@ -410,7 +516,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MarksShape sse_decode_box_autoadd_marks_shape(SseDeserializer deserializer);
 
   @protected
+  PlaysNow sse_decode_box_autoadd_plays_now(SseDeserializer deserializer);
+
+  @protected
   (int, int) sse_decode_box_autoadd_record_u_32_u_32(SseDeserializer deserializer);
+
+  @protected
+  ReelNow sse_decode_box_autoadd_reel_now(SseDeserializer deserializer);
+
+  @protected
+  ReelOrder sse_decode_box_autoadd_reel_order(SseDeserializer deserializer);
 
   @protected
   ScopeNow sse_decode_box_autoadd_scope_now(SseDeserializer deserializer);
@@ -420,6 +535,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_8(SseDeserializer deserializer);
 
   @protected
   Watched sse_decode_box_autoadd_watched(SseDeserializer deserializer);
@@ -438,6 +556,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Develop sse_decode_develop(SseDeserializer deserializer);
+
+  @protected
+  EarsNow sse_decode_ears_now(SseDeserializer deserializer);
 
   @protected
   EaselFacts sse_decode_easel_facts(SseDeserializer deserializer);
@@ -464,6 +585,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileKind sse_decode_file_kind(SseDeserializer deserializer);
 
   @protected
+  FilmFacts sse_decode_film_facts(SseDeserializer deserializer);
+
+  @protected
+  FilmMade sse_decode_film_made(SseDeserializer deserializer);
+
+  @protected
+  FilmPlan sse_decode_film_plan(SseDeserializer deserializer);
+
+  @protected
+  FilmRamp sse_decode_film_ramp(SseDeserializer deserializer);
+
+  @protected
+  FilmStage sse_decode_film_stage(SseDeserializer deserializer);
+
+  @protected
   FrameShape sse_decode_frame_shape(SseDeserializer deserializer);
 
   @protected
@@ -483,6 +619,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Uint8List> sse_decode_list_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<double> sse_decode_list_prim_f_32_loose(SseDeserializer deserializer);
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
@@ -542,6 +681,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Develop? sse_decode_opt_box_autoadd_develop(SseDeserializer deserializer);
 
   @protected
+  EarsNow? sse_decode_opt_box_autoadd_ears_now(SseDeserializer deserializer);
+
+  @protected
   EaselShape? sse_decode_opt_box_autoadd_easel_shape(SseDeserializer deserializer);
 
   @protected
@@ -552,6 +694,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FakeLight? sse_decode_opt_box_autoadd_fake_light(SseDeserializer deserializer);
+
+  @protected
+  FilmMade? sse_decode_opt_box_autoadd_film_made(SseDeserializer deserializer);
+
+  @protected
+  FilmRamp? sse_decode_opt_box_autoadd_film_ramp(SseDeserializer deserializer);
+
+  @protected
+  FilmStage? sse_decode_opt_box_autoadd_film_stage(SseDeserializer deserializer);
 
   @protected
   FrameShape? sse_decode_opt_box_autoadd_frame_shape(SseDeserializer deserializer);
@@ -566,7 +717,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MarksShape? sse_decode_opt_box_autoadd_marks_shape(SseDeserializer deserializer);
 
   @protected
+  PlaysNow? sse_decode_opt_box_autoadd_plays_now(SseDeserializer deserializer);
+
+  @protected
   (int, int)? sse_decode_opt_box_autoadd_record_u_32_u_32(SseDeserializer deserializer);
+
+  @protected
+  ReelNow? sse_decode_opt_box_autoadd_reel_now(SseDeserializer deserializer);
 
   @protected
   ScopeNow? sse_decode_opt_box_autoadd_scope_now(SseDeserializer deserializer);
@@ -576,6 +733,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
 
   @protected
   Watched? sse_decode_opt_box_autoadd_watched(SseDeserializer deserializer);
@@ -588,6 +748,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PhotoHead sse_decode_photo_head(SseDeserializer deserializer);
+
+  @protected
+  PlaysNow sse_decode_plays_now(SseDeserializer deserializer);
 
   @protected
   PrintCut sse_decode_print_cut(SseDeserializer deserializer);
@@ -605,6 +768,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   (int, int) sse_decode_record_u_32_u_32(SseDeserializer deserializer);
 
   @protected
+  ReelMade sse_decode_reel_made(SseDeserializer deserializer);
+
+  @protected
+  ReelNow sse_decode_reel_now(SseDeserializer deserializer);
+
+  @protected
+  ReelOrder sse_decode_reel_order(SseDeserializer deserializer);
+
+  @protected
+  RingMade sse_decode_ring_made(SseDeserializer deserializer);
+
+  @protected
   ScopeNow sse_decode_scope_now(SseDeserializer deserializer);
 
   @protected
@@ -618,6 +793,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Touched sse_decode_touched(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -686,6 +864,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_develop(Develop self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_ears_now(EarsNow self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_easel_shape(EaselShape self, SseSerializer serializer);
 
   @protected
@@ -704,6 +885,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_fake_shape(FakeShape self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_film_made(FilmMade self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_film_plan(FilmPlan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_film_ramp(FilmRamp self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_film_stage(FilmStage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_frame_shape(FrameShape self, SseSerializer serializer);
 
   @protected
@@ -719,7 +912,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_marks_shape(MarksShape self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_plays_now(PlaysNow self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_record_u_32_u_32((int, int) self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_reel_now(ReelNow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_reel_order(ReelOrder self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_scope_now(ScopeNow self, SseSerializer serializer);
@@ -729,6 +931,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_watched(Watched self, SseSerializer serializer);
@@ -747,6 +952,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_develop(Develop self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ears_now(EarsNow self, SseSerializer serializer);
 
   @protected
   void sse_encode_easel_facts(EaselFacts self, SseSerializer serializer);
@@ -773,6 +981,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_file_kind(FileKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_film_facts(FilmFacts self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_film_made(FilmMade self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_film_plan(FilmPlan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_film_ramp(FilmRamp self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_film_stage(FilmStage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_frame_shape(FrameShape self, SseSerializer serializer);
 
   @protected
@@ -792,6 +1015,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_list_prim_u_8_strict(List<Uint8List> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_32_loose(List<double> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
@@ -851,6 +1077,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_develop(Develop? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_ears_now(EarsNow? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_easel_shape(EaselShape? self, SseSerializer serializer);
 
   @protected
@@ -861,6 +1090,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_fake_light(FakeLight? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_film_made(FilmMade? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_film_ramp(FilmRamp? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_film_stage(FilmStage? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_frame_shape(FrameShape? self, SseSerializer serializer);
@@ -875,7 +1113,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_marks_shape(MarksShape? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_plays_now(PlaysNow? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_record_u_32_u_32((int, int)? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_reel_now(ReelNow? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_scope_now(ScopeNow? self, SseSerializer serializer);
@@ -885,6 +1129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_watched(Watched? self, SseSerializer serializer);
@@ -897,6 +1144,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_photo_head(PhotoHead self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plays_now(PlaysNow self, SseSerializer serializer);
 
   @protected
   void sse_encode_print_cut(PrintCut self, SseSerializer serializer);
@@ -914,6 +1164,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_record_u_32_u_32((int, int) self, SseSerializer serializer);
 
   @protected
+  void sse_encode_reel_made(ReelMade self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reel_now(ReelNow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reel_order(ReelOrder self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ring_made(RingMade self, SseSerializer serializer);
+
+  @protected
   void sse_encode_scope_now(ScopeNow self, SseSerializer serializer);
 
   @protected
@@ -927,6 +1189,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_touched(Touched self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

@@ -13,6 +13,7 @@ import '../core/capture/capture.dart';
 import '../core/capture/native.dart';
 import '../core/darkroom.dart';
 import '../core/errors.dart';
+import '../core/film/films.dart';
 import '../core/keys.dart';
 import '../core/live.dart';
 import '../core/look/extras.dart';
@@ -30,6 +31,7 @@ import '../core/shots.dart';
 import '../core/slots.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
+import 'film/over.dart';
 import 'controls.dart';
 import 'lens_bar.dart';
 import 'mode_strip.dart';
@@ -64,7 +66,8 @@ class _CameraPageState extends ConsumerState<CameraPage> {
       onResume: () => unawaited(_shooter.open()),
       onPause: () {
         ref.read(modeProvider.notifier).rest();
-        unawaited(_shooter.close());
+        // A call comes in: the film ends here and is whole, and only then the camera goes.
+        unawaited(ref.read(filmsProvider.notifier).leave().whenComplete(_shooter.close));
         unawaited(ref.read(settingsProvider.notifier).save());
       },
     );
@@ -225,15 +228,18 @@ class _CameraPageState extends ConsumerState<CameraPage> {
         child: Scaffold(
           backgroundColor: CameraColours.ground,
           body: BackdropGroup(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final side = MediaQuery.paddingOf(context);
-                final back = ref.watch(bodyViewProvider);
-                if (back != null && ref.setting(bodyViewSetting)) return _fromBehind(context, back, box.biggest, side);
-                return box.maxWidth > box.maxHeight
-                    ? _lying(context, box.biggest, side)
-                    : _upright(context, box.biggest, side);
-              },
+            child: QuietVeil(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final side = MediaQuery.paddingOf(context);
+                  final back = ref.watch(bodyViewProvider);
+                  if (back != null && ref.setting(bodyViewSetting))
+                    return _fromBehind(context, back, box.biggest, side);
+                  return box.maxWidth > box.maxHeight
+                      ? _lying(context, box.biggest, side)
+                      : _upright(context, box.biggest, side);
+                },
+              ),
             ),
           ),
         ),
@@ -518,6 +524,9 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     );
   }
 
+  /// A film goes on while somebody zooms. Other modes put pictures together that must fit.
+  bool get _zooms => ref.watch(modeProvider).films || ref.watch(filmingProvider);
+
   /// The lens buttons and above them what the mode offers. While something is on its way the lenses stay as they are.
   Widget _low() => Column(
     mainAxisSize: MainAxisSize.min,
@@ -527,9 +536,9 @@ class _CameraPageState extends ConsumerState<CameraPage> {
       const Center(child: WheelStrip()),
       if (ref.setting(wheelsSetting)) const SizedBox(height: 8),
       IgnorePointer(
-        ignoring: ref.watch(runProvider).on,
+        ignoring: ref.watch(runProvider).on && !_zooms,
         child: AnimatedOpacity(
-          opacity: ref.watch(runProvider).busy ? 0 : 1,
+          opacity: ref.watch(runProvider).busy && !_zooms ? 0 : 1,
           duration: pace(context, 200),
           child: const Center(child: LensBar()),
         ),

@@ -6,6 +6,7 @@ mod frame;
 mod glass;
 mod layers;
 mod noted;
+mod reel;
 mod second;
 mod stamp;
 mod texture;
@@ -17,6 +18,7 @@ pub use frame::{Data, Fill, Frame, Hold, Kind, Pattern, Shape, Sticker, Stroke, 
 pub use glass::{Bend, Cine, Glass, Graded, Mirrors, Prism, PrismKind, Star, Tilt, TiltKind, Tint};
 pub use layers::{Held, Join, Layers, Place, Way};
 pub use noted::Noted;
+pub use reel::{Moment, Moved, Reel, Rim};
 pub use second::Second;
 pub use stamp::{Corner, DateStamp, Line, Side, When, Written};
 pub use texture::{Digital, Edges, Grain, LeakColour, LeakPlace, Leaks, Mist, MistKind, Pixels, Tape, Texture};

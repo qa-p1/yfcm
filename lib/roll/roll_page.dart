@@ -10,9 +10,14 @@ import '../core/closet.dart';
 import '../core/keys.dart';
 import '../core/paper.dart';
 import '../core/shots.dart';
+import '../core/burst.dart';
+import '../core/film/plays.dart';
+import '../core/widgets/film_view.dart';
 import '../core/widgets/glass.dart';
 import 'actions.dart';
+import 'burst_page.dart';
 import 'make_sheet.dart';
+import 'moment_page.dart';
 import 'photo.dart';
 
 /// One photo on black ground. Sideways to the next, down to go back, two fingers together for all of them.
@@ -122,9 +127,12 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
       YfKey.details: (_) => unawaited(act.details(shot)),
       YfKey.share: (_) => unawaited(act.share([shot])),
       YfKey.versions: (_) => unawaited(context.push('/compare/${shot.id}')),
-      if (!shot.isFilm) ...{
+      if (shot.isFilm)
+        YfKey.play: (_) => unawaited(ref.read(filmPlayProvider(shot.id).notifier).toggle())
+      else ...{
         YfKey.edit: (_) => unawaited(context.push('/edit/${shot.id}')),
         YfKey.looks: (_) => unawaited(context.push('/all/${shot.id}')),
+        if (shot.lives) YfKey.play: (_) => unawaited(ref.read(filmPlayProvider(shot.id).notifier).once()),
       },
       YfKey.all: (_) => _toGrid(),
       YfKey.delete: (_) => unawaited(act.delete([shot])),
@@ -217,6 +225,16 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                 ],
               ),
               const Spacer(),
+              if (shot.burst.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: BurstBadge(shot)),
+              if (shot.lives) Padding(padding: const EdgeInsets.only(bottom: 10), child: MomentBar(shot)),
+              if (shot.isFilm)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: FilmBar(shot, key: ValueKey(shot.id)),
+                  ),
+                ),
               SizedBox(
                 height: 44,
                 child: LayoutBuilder(
@@ -259,11 +277,12 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                     on: shot.heart,
                     onTap: () => unawaited(act.heart([shot])),
                   ),
-                  GlassButton(
-                    icon: Ph.squaresFour,
-                    label: 'All looks on this photo',
-                    onTap: shot.isFilm ? null : () => unawaited(context.push('/all/${shot.id}')),
-                  ),
+                  if (!shot.isFilm)
+                    GlassButton(
+                      icon: Ph.squaresFour,
+                      label: 'All looks on this photo',
+                      onTap: () => unawaited(context.push('/all/${shot.id}')),
+                    ),
                   if (!shot.isFilm)
                     GlassButton(
                       icon: Ph.slidersHorizontal,

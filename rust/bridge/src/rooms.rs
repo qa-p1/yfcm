@@ -8,12 +8,19 @@ use std::{
     time::{Duration, Instant},
 };
 
-use yfcm_engine::{Curve, EngineError, Frame, Gpu, Live, LiveSettings, Look, Picture, Planes, Source};
+use yfcm_engine::{Curve, EngineError, Frame, Gpu, Grab, Live, LiveSettings, Look, Picture, Planes, Screen, Source};
 
-use crate::feeds::Planes2;
+use crate::{
+    api::reel::SNAP_MIX,
+    feeds::Planes2,
+    reel::{Recorder, Ring},
+};
 
 /// Where a finished still goes.
 pub type StillTo = Sender<Result<Picture, EngineError>>;
+
+/// The picture on the stage with its look, and without.
+pub type SnapTo = Sender<Result<(Grab, Option<Grab>), EngineError>>;
 
 /// A lock that goes on after a panic in another thread. What it holds is only pictures.
 pub fn hold<T: ?Sized>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -84,6 +91,13 @@ pub struct Room {
     pub watch: Mutex<Option<crate::watch::Watcher>>,
     /// Histogram and waveform, while somebody looks at them.
     pub scope: crate::scope::Scoped,
+    /// The film that is being made, and the last seconds for one that is not begun yet.
+    pub film: Mutex<Option<Recorder>>,
+    pub ring: Mutex<Option<Ring>>,
+    /// Somebody waits for the picture on the stage: the longer side of the plain one, and whether that is wanted.
+    pub snap: Mutex<Option<(u32, bool, SnapTo)>>,
+    /// Words of a recorder on the film. Its counter runs with the film.
+    pub words: Mutex<Option<Screen>>,
     #[cfg(target_os = "android")]
     pub screen: Mutex<Option<crate::screen::Screen>>,
     /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
@@ -139,8 +153,12 @@ impl Room {
         let began = Instant::now();
         *hold(&self.last) = Some(source.clone());
         let mut screen = hold(&self.screen);
-        let drawn = screen.as_mut()?.draw(&mut hold(&self.live), source, self.since());
+        let at = self.since();
+        self.counts(at);
+        let drawn = screen.as_mut()?.draw(&mut hold(&self.live), source, at);
         self.count(&drawn, began);
+        drop(screen);
+        self.filmed(&drawn, source, at);
         Some(drawn)
     }
 
@@ -164,14 +182,67 @@ impl Room {
         }
         let began = Instant::now();
         let mut back = hold(&self.back);
-        let drawn = hold(&self.live).draw(source, self.since(), &mut back);
+        let at = self.since();
+        self.counts(at);
+        let drawn = hold(&self.live).draw(source, at, &mut back);
         if matches!(drawn, Ok(true)) {
             std::mem::swap(&mut *hold(&self.front), &mut *back);
         }
         drop(back);
         self.count(&drawn, began);
         self.told(&drawn);
+        self.filmed(&drawn, source, at);
         drawn
+    }
+
+    /// Puts the words of a recorder on the stage before a picture is drawn.
+    pub fn counts(&self, at: Duration) {
+        let words = hold(&self.words).clone();
+        let words = words.map(|mut w| {
+            let film = hold(&self.film);
+            let s = film.as_ref().map_or(0.0, Recorder::seconds) as u32;
+            w.counter = format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60);
+            // The dot goes on and off once a second, and without a film it does not shine.
+            w.records = film.is_some() && at.subsec_millis() < 700;
+            w
+        });
+        hold(&self.live).set_screen(words);
+    }
+
+    /// Takes a picture along that was just drawn, when a film or a ring wants it.
+    pub fn filmed(&self, drawn: &Result<bool, EngineError>, source: &Source, at: Duration) {
+        if !matches!(drawn, Ok(true)) {
+            return;
+        }
+        if let Some(f) = hold(&self.film).as_mut() {
+            f.picture(&mut hold(&self.live), source, at);
+        }
+        let snap = hold(&self.snap).take();
+        if let Some((longest, plain, tell)) = snap {
+            let mut live = hold(&self.live);
+            let (mut a, mut b) = (Grab::default(), Grab::default());
+            let done = live.grab(SNAP_MIX, &mut a).and_then(|()| {
+                if plain {
+                    live.grab_plain(source, longest, SNAP_MIX, &mut b)?
+                }
+                Ok((a, plain.then_some(b)))
+            });
+            let _ = tell.send(done);
+        }
+        if let Some(r) = hold(&self.ring).as_mut() {
+            r.picture(&mut hold(&self.live), source, at);
+        }
+    }
+
+    /// Sound that `long` seconds ago began and ended when it came.
+    pub fn hears(&self, x: &[f32], came: Instant, long: f64) {
+        let end = came.saturating_duration_since(self.start).as_secs_f64();
+        if let Some(f) = hold(&self.film).as_mut() {
+            f.sound(x, end - long);
+        }
+        if let Some(r) = hold(&self.ring).as_mut() {
+            r.sound(x, end);
+        }
     }
 
     /// Said behind the name of the card: whether pictures are copied where they need not be.
@@ -227,6 +298,10 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         code: Arc::default(),
         watch: Mutex::default(),
         scope: Default::default(),
+        film: Mutex::default(),
+        ring: Mutex::default(),
+        words: Mutex::default(),
+        snap: Mutex::default(),
         #[cfg(target_os = "android")]
         screen: Mutex::default(),
         #[cfg(target_os = "android")]
@@ -244,8 +319,19 @@ pub fn room(id: u32) -> Option<Arc<Room>> {
     hold(&ROOMS).as_ref()?.get(&id).cloned()
 }
 
+/// All that are open.
+pub fn all() -> Vec<Arc<Room>> {
+    hold(&ROOMS).as_ref().map(|r| r.values().cloned().collect()).unwrap_or_default()
+}
+
 pub fn close(id: u32) {
-    if let Some(rooms) = hold(&ROOMS).as_mut() {
-        rooms.remove(&id);
+    let room = hold(&ROOMS).as_mut().and_then(|r| r.remove(&id));
+    if let Some(r) = room {
+        // A film that nobody ended is still a film.
+        let film = hold(&r.film).take();
+        if let Some(f) = film {
+            f.end(None);
+        }
+        hold(&r.ring).take();
     }
 }

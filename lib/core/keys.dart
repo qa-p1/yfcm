@@ -8,6 +8,7 @@ enum KeyPlace {
   everywhere('Everywhere'),
   camera('Camera'),
   photo('One photo'),
+  burst('Photos of one moment'),
   photos('All photos'),
   compare('Side by side'),
   batch('Many photos');
@@ -70,6 +71,7 @@ enum YfKey {
 
   nextPhoto(KeyPlace.photo, 'Next', [LogicalKeyboardKey.arrowRight]),
   photoBefore(KeyPlace.photo, 'Before', [LogicalKeyboardKey.arrowLeft]),
+  play(KeyPlace.photo, 'Play a film or a live photo', [LogicalKeyboardKey.space]),
   heart(KeyPlace.photo, 'Heart', [LogicalKeyboardKey.keyH]),
   details(KeyPlace.photo, 'Details', [LogicalKeyboardKey.keyI]),
   edit(KeyPlace.photo, 'Edit', [LogicalKeyboardKey.keyE]),
@@ -79,6 +81,12 @@ enum YfKey {
   delete(KeyPlace.photo, 'Into the bin', [LogicalKeyboardKey.delete, LogicalKeyboardKey.backspace]),
   all(KeyPlace.photo, 'All photos', [LogicalKeyboardKey.keyG]),
   back(KeyPlace.photo, 'Back', [LogicalKeyboardKey.escape]),
+
+  nextOfBurst(KeyPlace.burst, 'Next', [LogicalKeyboardKey.arrowRight]),
+  beforeOfBurst(KeyPlace.burst, 'Before', [LogicalKeyboardKey.arrowLeft]),
+  chooseOfBurst(KeyPlace.burst, 'Choose, or not', [LogicalKeyboardKey.space]),
+  keepOfBurst(KeyPlace.burst, 'Keep the chosen ones', [LogicalKeyboardKey.enter]),
+  backFromBurst(KeyPlace.burst, 'Back', [LogicalKeyboardKey.escape]),
 
   chooseAll(KeyPlace.photos, 'Choose all', [LogicalKeyboardKey.keyA], command: true),
   deleteChosen(KeyPlace.photos, 'Chosen ones into the bin', [LogicalKeyboardKey.delete]),

@@ -4,6 +4,8 @@ use yfcm_core::{
     parts::{Corner, DateStamp, Side, When},
 };
 
+use crate::Screen;
+
 use super::{
     Layer,
     board::{Board, Ink, blend, ink, thin},
@@ -178,6 +180,11 @@ pub fn stamp_layer(s: &DateStamp, size: (u32, u32)) -> Option<Layer> {
 
 /// What a recorder writes on its picture.
 fn tape(s: &DateStamp, d: When, tall: f32, short: f32, out: &mut Vec<Piece>) {
+    let screen = Screen { date: Some(d), counter: s.counter.clone(), battery: 3, records: true };
+    recorder(&screen, tall, short, out);
+}
+
+fn recorder(s: &Screen, tall: f32, short: f32, out: &mut Vec<Piece>) {
     let high = 0.050 * short;
     let (x, top, low) = (0.075, 0.062 * tall.max(0.75) + high, tall - 0.070 * tall.max(0.75));
     let mut say = |text: &str, at: Point, right: bool| {
@@ -185,15 +192,20 @@ fn tape(s: &DateStamp, d: When, tall: f32, short: f32, out: &mut Vec<Piece>) {
         let at = if right { [at[0] - wide * high, at[1]] } else { at };
         out.push(Piece { path: p.placed(at, high, 0.0), high, shines: false });
     };
-    let half = if d.hour < 12 { "AM" } else { "PM" };
-    let hour = (d.hour + 11) % 12 + 1;
-    say(&format!("{half} {hour:>2}:{:02}", d.minute), [x, low - high * 1.55], false);
-    say(&yfcm_core::parts::Written::Word.say(d), [x, low], false);
+    if let Some(d) = s.date {
+        let half = if d.hour < 12 { "AM" } else { "PM" };
+        let hour = (d.hour + 11) % 12 + 1;
+        say(&format!("{half} {hour:>2}:{:02}", d.minute), [x, low - high * 1.55], false);
+        say(&yfcm_core::parts::Written::Word.say(d), [x, low], false);
+    }
     let counter = if s.counter.is_empty() { "0:00:00" } else { &s.counter };
     say(&format!("SP {counter}"), [1.0 - x, low], true);
-    say("REC", [x + high * 1.05, top], false);
-    out.push(Piece { path: Path::circle([x + high * 0.36, top - high * 0.44], high * 0.31), high, shines: false });
-    // A battery that is nearly full.
+    if s.records {
+        say("REC", [x + high * 1.05, top], false);
+        out.push(Piece { path: Path::circle([x + high * 0.36, top - high * 0.44], high * 0.31), high, shines: false });
+    } else {
+        say("STBY", [x, top], false);
+    }
     let (bw, bh) = (high * 1.75, high * 0.80);
     let (l, t, k) = (1.0 - x - bw, top - bh, high * 0.09);
     let mut b = Path::rect(l, t, bw, k)
@@ -201,9 +213,28 @@ fn tape(s: &DateStamp, d: When, tall: f32, short: f32, out: &mut Vec<Piece>) {
         .with(Path::rect(l, t + k, k, bh - 2.0 * k))
         .with(Path::rect(l + bw - k, t + k, k, bh - 2.0 * k))
         .with(Path::rect(l - high * 0.14, t + bh * 0.3, high * 0.14, bh * 0.4));
-    for i in 1..4 {
+    // It empties from the side of its knob.
+    for i in 4 - i32::from(s.battery.min(4))..4 {
         let w = (bw - 5.0 * k * 1.4) / 4.0;
         b = b.with(Path::rect(l + k * 1.8 + (w + k * 1.1) * i as f32, t + k * 1.9, w, bh - k * 3.8));
     }
     out.push(Piece { path: b, high, shines: false });
+}
+
+/// The words of a recorder alone, for a film whose counter runs. The part it covers goes from 0 to 1.
+pub fn recorder_layer(s: &Screen, size: (u32, u32)) -> Option<Layer> {
+    let (w, h) = (size.0.max(16) as f32, size.1.max(16) as f32);
+    let tall = h / w;
+    let mut pieces = Vec::new();
+    recorder(s, tall, tall.min(1.0), &mut pieces);
+    let mut board = Board::new(w, [0, 0, w as usize, h as usize]);
+    for p in &pieces {
+        board.soft(&p.path.map(|q| [q[0] + p.high * 0.03, q[1] + p.high * 0.03]), p.high * 0.055, |_, _| {
+            [0.0, 0.0, 0.0, 0.62]
+        });
+        board.soft(&p.path, p.high * 0.022, |_, _| [0.94, 0.96, 0.95, 0.97]);
+    }
+    let mut out = Layer::of(&board, 1.0);
+    out.part = [0.0, 0.0, 1.0, 1.0];
+    Some(out)
 }

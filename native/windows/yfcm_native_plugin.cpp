@@ -23,6 +23,7 @@
 #include "around.h"
 #include "desk.h"
 #include "ears.h"
+#include "film.h"
 #include "main_thread.h"
 #include "opener.h"
 #include "roll_doors.h"
@@ -184,6 +185,7 @@ class YfcmNativePlugin : public flutter::Plugin {
     ears_ = std::make_unique<Ears>(registrar);
     webcam_ = std::make_unique<Webcam>([this](const Webcam::State& s) { Tell(s); });
     OpenerStart();
+    FilmStart();
   }
 
   ~YfcmNativePlugin() override {

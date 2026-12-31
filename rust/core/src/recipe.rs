@@ -6,11 +6,12 @@ use serde_json::{Map, Value};
 use crate::{
     Camera, Exif, Params,
     look::Look,
-    parts::{DateStamp, Edit, Flashed, Frame, Glass, Layers, Noted, Second, Texture, kindly},
+    parts::{DateStamp, Edit, Flashed, Frame, Glass, Layers, Noted, Reel, Second, Texture, kindly},
 };
 
-/// 2 brought glass, texture, flash, stamp and frame, 3 brought layers, edits and a second camera.
-pub const RECIPE_VERSION: u32 = 3;
+/// 2 brought glass, texture, flash, stamp and frame, 3 brought layers, edits and a second camera, 4 brought
+/// what moves in a film.
+pub const RECIPE_VERSION: u32 = 4;
 
 /// What was done to a shot. The original beside it is never changed, so this is all it takes to make the picture again.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -51,6 +52,9 @@ pub struct Recipe {
     /// What a person wrote into the data of the photo.
     #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
     pub data: Option<Noted>,
+    /// What moves in a film. It came with version 4, and a photo does not look at it.
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub reel: Option<Reel>,
     /// Everything that is thrown like dice comes from this number.
     pub seed: u32,
     /// What a newer yfcm wrote. It is kept, so opening a shot in an old one loses nothing.
@@ -96,6 +100,7 @@ impl Recipe {
             edit: None,
             layers: None,
             data: None,
+            reel: None,
             seed,
             rest: Map::new(),
         }

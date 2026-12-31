@@ -17,6 +17,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     Opener.start()
+    Films.start()
     Photos.start(registrar)
     Around.start(registrar)
     Wrist.start(registrar)

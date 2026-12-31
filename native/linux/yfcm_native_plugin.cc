@@ -17,6 +17,7 @@
 
 #include "photos.h"
 #include "desk.h"
+#include "film.h"
 #include "opener.h"
 #include "webcam.h"
 #include "yfcm.h"
@@ -334,6 +335,10 @@ void yfcm_native_plugin_register_with_registrar(FlPluginRegistrar* registrar) {
   if (plugin->dev != nullptr) g_signal_connect(plugin->dev, "changed", G_CALLBACK(on_dev), plugin);
   opener_start();
   desk_start(registrar);
+  film_start(registrar, [plugin]() -> FeedNow {
+    if (plugin->webcam == nullptr) return {};
+    return {plugin->webcam->high.load(), plugin->webcam->fps.load()};
+  });
 }
 
 int yfcm_native_command_line(int argc, char** argv) {

@@ -7,12 +7,13 @@ import '../core/look/pieces.dart';
 import '../core/looks.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
+import 'film/tools.dart';
 import 'grid.dart';
 import 'more_tools.dart';
 import 'pro/pro_tools.dart';
 
 /// The names of the tools in the top bar, for photos and for films.
-const topBarSetting = Setting<List<Object?>>('topBar', ['flash', 'timer']);
+const topBarSetting = Setting<List<Object?>>('topBar', ['flash', 'live']);
 const filmBarSetting = Setting<List<Object?>>('filmBar', ['flash', 'grid']);
 
 /// One thing that can be set on the camera page. The top bar and the controls show the same ones.
@@ -238,6 +239,7 @@ final tools = <Tool>[
     here: (s) => s.isFront,
   ),
   ...proTools,
+  ...filmTools,
   ...moreTools,
 ];
 

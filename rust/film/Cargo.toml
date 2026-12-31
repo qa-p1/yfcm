@@ -1,0 +1,16 @@
+[package]
+name = "yfcm-film"
+description = "Films as files, and their sound: writing, reading and what a tape or a projector does to a voice. No graphics."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+jpeg-encoder = { version = "0.7.1", features = ["simd"] }
+serde.workspace = true
+serde_json.workspace = true
+zune-jpeg = "0.5.19"
+
+[lints]
+workspace = true

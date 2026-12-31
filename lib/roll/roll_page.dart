@@ -10,10 +10,12 @@ import '../core/closet.dart';
 import '../core/keys.dart';
 import '../core/paper.dart';
 import '../core/shots.dart';
+import '../core/burst.dart';
 import '../core/film/plays.dart';
 import '../core/widgets/film_view.dart';
 import '../core/widgets/glass.dart';
 import 'actions.dart';
+import 'burst_page.dart';
 import 'make_sheet.dart';
 import 'photo.dart';
 
@@ -210,6 +212,7 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                 ],
               ),
               const Spacer(),
+              if (shot.burst.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: BurstBadge(shot)),
               if (shot.isFilm)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),

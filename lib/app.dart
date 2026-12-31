@@ -15,6 +15,7 @@ import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
 import 'edit/edit_page.dart';
 import 'roll/bring_in.dart';
+import 'roll/burst_page.dart';
 import 'desk/backup_page.dart';
 import 'desk/batch_page.dart';
 import 'desk/compare_page.dart';
@@ -53,6 +54,10 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(
         path: '/roll/:id',
         pageBuilder: (_, s) => _over(s, RollPage(start: s.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/burst/:id',
+        pageBuilder: (_, s) => _over(s, BurstPage(id: s.pathParameters['id']!)),
       ),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(

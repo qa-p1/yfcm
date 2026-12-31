@@ -122,7 +122,18 @@ class Both extends Notifier<BothNow> {
     final way = this.way;
     // The second one has no words and no date of its own on the first.
     final own = way == 'files' ? stage : _partOf(stage, way);
-    await _reel.stage(second.id, own, recipe);
+    await _reel.stage(
+      second.id,
+      own,
+      way == 'files'
+          ? recipe
+          : recipe?.copyWith(
+              rest: {
+                for (final e in recipe.rest.entries)
+                  if (e.key != 'stamp' && e.key != 'frame') e.key: e.value,
+              },
+            ),
+    );
     if (way == 'files' || way == 'off') return _reel.inset(live.id, second.id, null);
     final place = placeOf(way, state.corner, stage.wide / stage.high);
     // Its first picture may still be on the way.
@@ -155,9 +166,10 @@ class Both extends Notifier<BothNow> {
     if (recipe == null || second == null || !s.capture.runs) return null;
     final folder = shots.folder(at: at);
     try {
-      final beside = second.still(p.join(folder.path, '2.jpg'), longest: 2400);
-      final taken = await shooter.takeMore(p.join(folder.path, 'next'));
-      await beside;
+      // A busy device may miss the first frame. The second one is nearly the same moment.
+      Future<void> still() => second.still(p.join(folder.path, '2.jpg'), longest: 2400);
+      final beside = still().onError((_, _) => still());
+      final (taken, _) = await (shooter.takeMore(p.join(folder.path, 'next')), beside).wait;
       final name = '1${p.extension(taken.path)}';
       await File(taken.path).rename(p.join(folder.path, name));
       await Directory(p.join(folder.path, 'next')).delete(recursive: true);
@@ -175,6 +187,7 @@ class Both extends Notifier<BothNow> {
       return await _keep(folder, at, null, 'page.jpg', s.ratio, rest: {'page': 'both'});
     } on Object catch (e) {
       shooter.say(e, Trouble.photoFailed);
+      await folder.delete(recursive: true).then((_) {}, onError: (Object _) {});
       return null;
     }
   }

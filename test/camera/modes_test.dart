@@ -122,7 +122,8 @@ void main() {
     }
     expect(seen, [
       for (final m in cameraModes)
-        if (m.page == null) m.id,
+        // There is no lens here, so nothing that asks for one.
+        if (m.page == null && m.here == null) m.id,
     ]);
   });
 

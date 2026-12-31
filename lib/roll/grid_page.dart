@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,11 +14,15 @@ import '../core/widgets/glass.dart';
 import '../core/words_of_time.dart';
 import 'actions.dart';
 import 'bring_in.dart';
+import 'library_view.dart';
 import 'moments.dart';
 import 'shot_grid.dart';
 import 'sorting.dart';
 
-enum _Show { all, hearts }
+enum _Show { all, hearts, device }
+
+/// What the third part of the switch is called: a computer looks into a folder.
+final String _device = Platform.isIOS || Platform.isAndroid ? 'Phone' : 'Folder';
 
 /// All photos of yfcm. A held finger starts choosing several.
 class GridPage extends ConsumerStatefulWidget {
@@ -43,38 +48,41 @@ class _GridPageState extends ConsumerState<GridPage> {
         : roll;
     final by = ref.watch(sortProvider);
     final roomy = MediaQuery.sizeOf(context).width >= 380;
+    final buttons = [
+      if (roll.isNotEmpty)
+        GlassButton(
+          icon: Ph.magnifyingGlass,
+          label: 'Search',
+          size: 44,
+          onTap: () => unawaited(context.push('/search')),
+        ),
+      GlassButton(
+        icon: Ph.folders,
+        label: 'Collections',
+        size: 44,
+        onTap: () => unawaited(context.push('/collections')),
+      ),
+      if (roomy)
+        GlassButton(icon: Ph.plus, label: 'Bring photos in', size: 44, onTap: () => unawaited(bringIn(context, ref))),
+    ];
+    final choice = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: YfSegmented<_Show>(
+        value: _show,
+        onChanged: (v) => setState(() => _show = v),
+        values: _Show.values,
+        labels: ['All', 'Hearts', _device],
+      ),
+    );
+    if (_show == _Show.device) return LibraryView(above: choice, buttons: buttons);
     return ShotGrid(
       title: 'Photos',
       shots: shots,
       by: by,
       whole: !hearts,
-      buttons: [
-        if (roll.isNotEmpty)
-          GlassButton(
-            icon: Ph.magnifyingGlass,
-            label: 'Search',
-            size: 44,
-            onTap: () => unawaited(context.push('/search')),
-          ),
-        GlassButton(
-          icon: Ph.folders,
-          label: 'Collections',
-          size: 44,
-          onTap: () => unawaited(context.push('/collections')),
-        ),
-        if (roomy)
-          GlassButton(icon: Ph.plus, label: 'Bring photos in', size: 44, onTap: () => unawaited(bringIn(context, ref))),
-      ],
+      buttons: buttons,
       above: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-          child: YfSegmented<_Show>(
-            value: _show,
-            onChanged: (v) => setState(() => _show = v),
-            values: _Show.values,
-            labels: const ['All', 'Hearts'],
-          ),
-        ),
+        choice,
         if (!hearts) ...[if (waits > 0) _WaitCard(waits), const MomentCards()],
         if (shots.length > 1) SortRow(count: shots.length),
       ],

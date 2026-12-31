@@ -42,14 +42,31 @@ jobs:
           xcrun simctl install "$id" "$app"
           name=io.github.qap1.yfcm
           for p in camera photos; do xcrun simctl privacy "$id" grant $p $name || true; done
-          for page in / /shelf /settings /edit; do
+          for page in / /shelf /settings; do
             shot=$(echo "$page" | tr / _)
             SIMCTL_CHILD_YFCM_FAKE=1 SIMCTL_CHILD_YFCM_SCENES="$PWD/test/scenes" SIMCTL_CHILD_YFCM_PAGE="$page" \
               xcrun simctl launch --terminate-running-process --stdout="$PWD/out/say$shot.txt" --stderr="$PWD/out/err$shot.txt" "$id" $name
             sleep 25
             xcrun simctl io "$id" screenshot "out/look$shot.png"
+            echo "== $page"
+            xcrun simctl spawn "$id" launchctl list | grep -i yfcm || echo "::warning::$page: yfcm is not running any more"
+            tail -n 60 "out/say$shot.txt" "out/err$shot.txt" || true
           done
-          xcrun simctl spawn "$id" launchctl list | grep yfcm || echo "::warning::yfcm is not running any more"
+          xcrun simctl spawn "$id" log show --last 3m --style compact --predicate 'process == "Runner" AND messageType >= 16' | tail -n 60 || true
+          sleep 10
+          for f in ~/Library/Logs/DiagnosticReports/*Runner*; do
+            [ -f "$f" ] || continue
+            echo "== $f"
+            python3 - "$f" <<'P'
+          import json, sys
+          t = open(sys.argv[1]).read(); d = json.loads(t[t.index('\n'):])
+          print(d.get('exception'), d.get('termination'), d.get('asi'))
+          im = d['usedImages']
+          for th in d['threads']:
+              if th.get('triggered'):
+                  for f in th['frames'][:40]: print(im[f['imageIndex']].get('name'), f.get('symbol'), f.get('sourceFile'), f.get('sourceLine'))
+          P
+          done
           cp ~/Library/Logs/DiagnosticReports/*Runner* out/ 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v4

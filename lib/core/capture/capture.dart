@@ -143,6 +143,7 @@ class CaptureSettings {
     this.lightAt,
     this.locked = false,
     this.natural = false,
+    this.hold,
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -158,6 +159,10 @@ class CaptureSettings {
   /// Photos without the processing of the system: one lens, one moment, RAW.
   final bool natural;
 
+  /// For long light: light, colour and focus stay as they are, and each frame takes up to this many seconds. Null is up to
+  /// the device.
+  final double? hold;
+
   CaptureSettings copyWith({
     double? zoom,
     double? ev,
@@ -166,6 +171,7 @@ class CaptureSettings {
     (double, double)? Function()? lightAt,
     bool? locked,
     bool? natural,
+    double? Function()? hold,
   }) => CaptureSettings(
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
@@ -174,6 +180,7 @@ class CaptureSettings {
     lightAt: lightAt == null ? this.lightAt : lightAt(),
     locked: locked ?? this.locked,
     natural: natural ?? this.natural,
+    hold: hold == null ? this.hold : hold(),
   );
 }
 

@@ -5,12 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/long.dart';
 import '../core/looks.dart';
+import '../core/modes.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/slots.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
+import 'modes/long.dart';
 import 'more_tools.dart';
 import 'tools.dart';
 
@@ -74,8 +77,12 @@ class _State extends ConsumerWidget {
     final name = [?ref.watch(chosenProvider)?.name, ?second].join(' + ');
     final timer = settings.pick(timerSetting).toInt();
     final shape = settings.pick(shapeSetting);
+    final photo = ref.watch(modeProvider.select((m) => m.press == null));
+    // It can be switched off here, and then it stays to be switched on again.
+    final night = s.dark && s.runs && photo && (ref.watch(nightProvider) > 0 || !settings.pick(nightSetting));
     final words = [
-      if (s.dark && s.runs) 'night',
+      // When it is only dim, the merged photo of the system is night enough.
+      if (s.dark && s.runs && photo && !night) 'night',
       if (shape != 'camera') shape,
       if (timer > 0) '$timer s',
       if (s.ev.abs() >= 0.05) '${s.ev > 0 ? '+' : '−'}${s.ev.abs().toStringAsFixed(1)}',
@@ -98,6 +105,7 @@ class _State extends ConsumerWidget {
                 style: YfType.strong.copyWith(color: CameraColours.ink),
               ),
             ),
+            if (night) const NightWord(),
             for (final w in words) Text(w, style: YfType.caption.copyWith(color: CameraColours.lamp)),
           ],
         ),

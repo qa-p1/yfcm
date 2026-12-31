@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use yfcm_core::{Params, Table};
 
-use crate::{Engine, EngineError, Gpu, Light, Look, Picture, Shot, Source, View};
+use crate::{Engine, EngineError, Gpu, Light, Look, Picture, Play, Shot, Source, View, play::rows};
 
 /// How the camera that is not there is set.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,10 +19,21 @@ pub struct FakeSettings {
     pub pan: [f32; 2],
     /// Somebody stands in the scene, this far from its left side. They are four times as close as the rest.
     pub person: Option<f32>,
+    /// What goes on in front of it.
+    pub play: Play,
 }
 impl Default for FakeSettings {
     fn default() -> Self {
-        Self { scene: 0, lens: 1.0, focus: 1.0, ev: 0.0, flash: false, pan: [0.0; 2], person: None }
+        Self {
+            scene: 0,
+            lens: 1.0,
+            focus: 1.0,
+            ev: 0.0,
+            flash: false,
+            pan: [0.0; 2],
+            person: None,
+            play: Play::Nothing,
+        }
     }
 }
 
@@ -76,7 +87,13 @@ impl Fake {
         let room = 0.5 - part / 2.0;
         // While it is pulled to a side, it starts there and only shakes.
         let pulled = s.pan != [0.0; 2];
-        let calm = if pulled { 0.1 } else { 1.0 };
+        let calm = if s.play.stands() {
+            0.0
+        } else if pulled {
+            0.1
+        } else {
+            1.0
+        };
         let x = ((seconds * 0.31).sin() * 0.02 + (seconds * 1.7).sin() * 0.002) * calm + s.pan[0];
         let y = (seconds * 0.23).cos() * 0.012 * calm + s.pan[1];
         let (x, y) = (room + x.clamp(-room, room), room + y.clamp(-room, room));
@@ -103,33 +120,38 @@ impl Fake {
             let source = Source::from_screen_texture(&texture);
             self.feed = Some((texture, source));
         }
-        let (light, look) = self.look(s);
+        let (mut light, look) = self.look(s);
+        light.ev += s.play.light(seconds);
         let shot =
             Shot { size: FEED, view: Self::view(s, seconds), frame: (seconds * 30.0) as u32, ..Shot::new(1, 1, 1) };
         let Some((texture, feed)) = &self.feed else { return Err(EngineError::Lost("no feed".into())) };
         let into = texture.create_view(&Default::default());
         self.engine.paint(&light, &look, &shot, &into, wgpu::TextureFormat::Rgba8Unorm)?;
-        if let Some(at) = s.person {
-            let view = shot.view;
+        let write = |x: u32, y: u32, line: &[u8]| {
+            gpu.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                line,
+                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(line.len() as u32), rows_per_image: None },
+                wgpu::Extent3d { width: line.len() as u32 / 4, height: 1, depth_or_array_layers: 1 },
+            );
+        };
+        for at in s.person.into_iter().chain(s.play.people(seconds)) {
             for y in 0..FEED.1 {
-                let row: Vec<Option<[u8; 4]>> = (0..FEED.0).map(|x| person(&view, at, s.pan, x, y, FEED)).collect();
+                let row: Vec<Option<[u8; 4]>> =
+                    (0..FEED.0).map(|x| person(&shot.view, at, s.pan, x, y, FEED)).collect();
                 let Some(from) = row.iter().position(Option::is_some) else { continue };
                 let line: Vec<u8> = row[from..].iter().map_while(|c| *c).flatten().collect();
-                gpu.queue.write_texture(
-                    wgpu::TexelCopyTextureInfo {
-                        texture,
-                        mip_level: 0,
-                        origin: wgpu::Origin3d { x: from as u32, y, z: 0 },
-                        aspect: wgpu::TextureAspect::All,
-                    },
-                    &line,
-                    wgpu::TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some(line.len() as u32),
-                        rows_per_image: None,
-                    },
-                    wgpu::Extent3d { width: line.len() as u32 / 4, height: 1, depth_or_array_layers: 1 },
-                );
+                write(from as u32, y, &line);
+            }
+        }
+        for o in s.play.spots(seconds, FEED.1 as f32 / FEED.0 as f32) {
+            for (x, y, n) in rows(&o, FEED) {
+                write(x, y, &[o.rgb[0], o.rgb[1], o.rgb[2], 255].repeat(n as usize));
             }
         }
         Ok(feed.clone())

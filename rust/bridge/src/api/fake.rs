@@ -8,7 +8,7 @@ use std::{
 };
 
 use yfcm_core::Exif;
-use yfcm_engine::{Fake, FakeSettings, jpeg, read_hdr, save};
+use yfcm_engine::{Fake, FakeSettings, Play, jpeg, long::LongWay, read_hdr, save};
 
 use crate::{
     rooms::{self, hold},
@@ -36,6 +36,7 @@ impl From<FakeShape> for FakeSettings {
             flash: s.flash,
             pan: [0.0; 2],
             person: s.person,
+            play: Play::Nothing,
         }
     }
 }
@@ -78,6 +79,15 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
 
 /// While frames are taken out of the feed, a hand pulls this camera to the side, and somebody walks by.
 fn pulled(room: &rooms::Room, s: &mut FakeSettings) {
+    // Long light gets something to look at.
+    s.play = match hold(&room.long).as_ref().map(crate::long::Keeper::way) {
+        None | Some(LongWay::Frames) => Play::Nothing,
+        Some(LongWay::Smooth) => Play::Waves,
+        Some(LongWay::Lights) => Play::Cars,
+        Some(LongWay::Empty | LongWay::Night) => Play::Walkers,
+        Some(LongWay::Stars | LongWay::Trails) => Play::Sky,
+        Some(LongWay::Storm) => Play::Storm,
+    };
     let watch = hold(&room.watch);
     let Some(w) = watch.as_ref() else { return };
     let time = w.time(room.since());

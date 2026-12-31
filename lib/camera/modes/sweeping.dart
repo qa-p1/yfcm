@@ -7,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/bridge/api/many.dart' as rust;
 import '../../core/bridge/api/photo.dart' show Small;
-import '../../core/capture/capture.dart';
 import '../../core/errors.dart';
+import '../../core/long.dart';
 import '../../core/many.dart';
 import '../../core/modes.dart';
 import '../../core/recipe.dart';
@@ -164,7 +164,7 @@ class Sweeper extends Notifier<Sweeping> {
           ..['x'] = _short(f.along - frames.first.along)
           ..['y'] = _short(f.across - frames.first.across);
       }
-      final lens = _lens(s);
+      final lens = usualLens(s);
       return many.keep(
         folder,
         _at,
@@ -182,8 +182,6 @@ class Sweeper extends Notifier<Sweeping> {
   }
 
   static double _short(double v) => (v * 10000).round() / 10000;
-
-  static Lens? _lens(Shooting s) => s.here.where((l) => l.factor == 1).firstOrNull ?? s.here.firstOrNull;
 
   /// Not this one.
   void drop() {

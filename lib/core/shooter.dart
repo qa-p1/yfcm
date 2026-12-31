@@ -18,6 +18,7 @@ import 'darkroom.dart';
 import 'errors.dart';
 import 'live.dart';
 import 'log.dart';
+import 'long.dart';
 import 'look/extras.dart';
 import 'looks.dart';
 import 'modes.dart';
@@ -346,7 +347,17 @@ class Shooter extends Notifier<Shooting> {
       lightAt: feed(state.at),
       locked: state.locked,
       natural: _settings.pick(naturalSetting),
+      hold: _hold,
     );
+  }
+
+  double? _hold;
+
+  /// Light and focus stay as they are, with frames of up to this many seconds. Null lets the camera do what it likes.
+  void hold(double? seconds) {
+    if (seconds == _hold) return;
+    _hold = seconds;
+    _set();
   }
 
   /// From a place in the picture to the same place in the whole upright feed, which is larger.
@@ -540,6 +551,8 @@ class Shooter extends Notifier<Shooting> {
     final own = ref.read(modeProvider).press;
     if (own != null) {
       unawaited(own(ref).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+    } else if (row == 1 && (ref.read(longProvider).runs || nightNow(ref, state.capture) > 0)) {
+      unawaited(ref.read(longProvider.notifier).press(LongWay.night, (now) => nightNow(ref, now)));
     } else {
       unawaited(row > 1 ? _row(row) : shoot());
     }

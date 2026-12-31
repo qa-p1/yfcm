@@ -8,8 +8,9 @@ import 'capture.dart';
 /// A camera for machines that have none, with `YFCM_FAKE=1`. It plays the scenes of `test/scenes`, or of `YFCM_SCENES`.
 /// `YFCM_SCENE` picks one: 0 day, 1 night, 2 sea.
 class FakeCapture implements Capture {
-  FakeCapture({String? scenes, this.scene = 0})
-    : folder = scenes ?? Platform.environment['YFCM_SCENES'] ?? 'test/scenes';
+  FakeCapture({String? scenes, int? scene})
+    : scene = scene ?? int.tryParse(Platform.environment['YFCM_SCENE'] ?? '') ?? 0,
+      folder = scenes ?? Platform.environment['YFCM_SCENES'] ?? 'test/scenes';
 
   final String folder;
   final int scene;
@@ -69,7 +70,14 @@ class FakeCapture implements Capture {
     ];
     await fakeStart(live: live, scenes: scenes, shape: _shape);
     // As in a phone: the sensor lies on its side.
-    _say(CaptureState(status: CaptureStatus.running, dark: scene == 1, iso: scene == 1 ? 800 : 100, shutter: 1 / 60));
+    _say(
+      CaptureState(
+        status: CaptureStatus.running,
+        dark: scene == 1,
+        iso: scene == 1 ? 3200 : 100,
+        shutter: scene == 1 ? 1 / 24 : 1 / 60,
+      ),
+    );
   }
 
   @override

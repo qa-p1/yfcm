@@ -80,6 +80,9 @@ pub struct Room {
     pub code: Arc<Mutex<Option<String>>>,
     /// Somebody who takes frames out of the feed.
     pub watch: Mutex<Option<crate::watch::Watcher>>,
+    /// Frames that become one, and how the device stands (a quaternion), for laying them on each other.
+    pub long: Mutex<Option<crate::long::Keeper>>,
+    pub motion: Mutex<Option<[f32; 4]>>,
     #[cfg(target_os = "android")]
     pub screen: Mutex<Option<crate::screen::Screen>>,
     /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
@@ -116,7 +119,9 @@ impl Room {
         if let Some((longest, tell)) = hold(&self.still).take() {
             let _ = tell.send(hold(&self.live).still(&source, longest));
         }
-        source
+        let motion = *hold(&self.motion);
+        let joined = hold(&self.long).as_mut().and_then(|l| l.see(&source, self.since(), motion));
+        joined.unwrap_or(source)
     }
 
     /// Draws `source` onto the surface of Flutter, when there is one.
@@ -216,6 +221,8 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         seek_code: AtomicBool::new(false),
         code: Arc::default(),
         watch: Mutex::default(),
+        long: Mutex::default(),
+        motion: Mutex::default(),
         #[cfg(target_os = "android")]
         screen: Mutex::default(),
         #[cfg(target_os = "android")]

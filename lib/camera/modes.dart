@@ -2,13 +2,24 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../core/modes.dart';
 import 'modes/growing.dart';
+import 'modes/long.dart';
 import 'modes/over.dart';
 import 'modes/panels.dart';
 import 'modes/sweeping.dart';
 
-/// The modes of the camera page, in the order of the strip. Film and long exposure come in here with one entry each.
+/// The modes of the camera page, in the order of the strip. Film comes in here with one entry.
 final cameraModes = <ShootMode>[
   photoMode,
+  ShootMode(
+    id: 'long',
+    name: 'long',
+    icon: Ph.hourglassMedium,
+    press: pressLong,
+    leave: leaveLong,
+    says: (run) => run.busy ? 'End it and keep the photo' : 'Begin a long photo',
+    panel: (_) => const LongPanel(),
+    over: (_) => const LongOver(),
+  ),
   const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
   ShootMode(
     id: 'double',

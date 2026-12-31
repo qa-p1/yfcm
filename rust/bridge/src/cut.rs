@@ -52,7 +52,9 @@ pub fn open_other(path: &str, data: Vec<u8>, longest: u32, zoom: f32) -> Result<
             })
         })
     };
-    let first = if cfg!(target_vendor = "apple") { None } else { ours(&data)? };
+    // Light that yfcm joined by itself is read by yfcm, or each system would make another photo of it.
+    let own = !cfg!(target_vendor = "apple") || yfcm_engine::is_light_file(&data);
+    let first = if own { ours(&data)? } else { None };
     if let Some(Seen::Light(..)) = first {
         return first.ok_or_else(String::new);
     }

@@ -71,6 +71,7 @@ class NativeCapture implements Capture {
     'ev': s.ev,
     'flash': s.flash.name,
     'locked': s.locked,
+    'hold': s.hold,
     'focusAt': s.focusAt == null ? null : [s.focusAt!.$1, s.focusAt!.$2],
     'lightAt': s.lightAt == null ? null : [s.lightAt!.$1, s.lightAt!.$2],
   };

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/long.dart';
 import '../core/look/extras.dart';
 import '../core/look/pieces.dart';
 import '../core/looks.dart';
@@ -213,6 +214,13 @@ final tools = <Tool>[
     icon: (_) => Ph.flipHorizontal,
     choices: const {true: 'As you see it', false: 'As others do'},
     here: (s) => s.isFront,
+  ),
+  Tool(
+    id: 'night',
+    name: 'Night',
+    setting: nightSetting,
+    icon: (v) => v == true ? Ph.moon : Ph.moonStars,
+    choices: const {true: 'Auto', false: 'Off'},
   ),
   Tool(
     id: 'natural',

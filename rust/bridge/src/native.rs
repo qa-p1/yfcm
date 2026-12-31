@@ -29,6 +29,15 @@ pub unsafe extern "C" fn yfcm_live_tell(id: u32, call: Option<extern "C" fn(*mut
     }
 }
 
+/// Says how the device stands now, as a quaternion that brings its own axes (right, up, out of the screen) to those of the
+/// world. Long light lays frames on each other with it. It may come from any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn yfcm_live_motion(id: u32, x: f32, y: f32, z: f32, w: f32) {
+    if let Some(r) = room(id) {
+        *hold(&r.motion) = [x, y, z, w].iter().all(|v| v.is_finite()).then_some([x, y, z, w]);
+    }
+}
+
 /// Copies the newest live picture, four bytes for each pixel, and says how large it is. Returns how many bytes it has.
 /// Nothing is copied when `room_for` is smaller than that, so ask with 0 first.
 ///

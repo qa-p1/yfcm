@@ -148,10 +148,13 @@ fn empty(@builtin(position) at: vec4f) -> Two {
             if (o.a > 0.0) { other += o.rgb; n += 1.0; }
         }
     }
-    // Around it, where there is less noise, or alone, where its neighbours hold something else.
-    let near_a = select(9.0, min(unlike(c, before(p, false)), unlike(l, a.rgb)), a.a > 0.0);
-    let near_b = select(9.0, min(unlike(c, other / max(n, 1.0)), unlike(l, b.rgb)), b.a > 0.0);
     let same = go.a.x;
+    // Around it, where there is less noise, or alone, where its neighbours hold something else. One that is far off by
+    // itself is not the same, whatever stands around it.
+    let own_a = unlike(l, a.rgb);
+    let own_b = unlike(l, b.rgb);
+    let near_a = select(9.0, min(unlike(c, before(p, false)), own_a), a.a > 0.0 && own_a < same * 2.5);
+    let near_b = select(9.0, min(unlike(c, other / max(n, 1.0)), own_b), b.a > 0.0 && own_b < same * 2.5);
     if (a.a <= 0.0) {
         a = vec4f(l, w);
     } else if (near_a <= same && near_a <= near_b) {

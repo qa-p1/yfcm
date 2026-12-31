@@ -159,7 +159,7 @@ class _DataPageState extends ConsumerState<DataPage> {
                   liveRegion: true,
                   child: Text(
                     f == Fact.taken ? 'Write it like 2026-12-31 08:05.' : 'Write it like 22.7196, 75.8577.',
-                    style: YfType.caption.copyWith(color: p.bad),
+                    style: YfType.caption.copyWith(color: p.warn),
                   ),
                 ),
               ),
@@ -228,8 +228,10 @@ class _DataPageState extends ConsumerState<DataPage> {
                           ],
                         ),
                 ),
-                if (_recipe != null)
+                if (_recipe != null) ...[
+                  const SizedBox(height: 12),
                   YfPrimaryButton(label: 'Save', busy: _busy, onTap: wrong.isEmpty ? () => unawaited(_save()) : null),
+                ],
               ],
             ),
           ),

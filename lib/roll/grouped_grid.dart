@@ -2,7 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 /// Where headings and squares stand in one long list. It finds a place by halving, so 50 000 photos scroll as 50 do.
 class GroupedLayout extends SliverGridLayout {

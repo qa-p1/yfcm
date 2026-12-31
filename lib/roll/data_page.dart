@@ -5,7 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 import '../core/bridge/api/photo.dart' as rust;
 import '../core/darkroom.dart';

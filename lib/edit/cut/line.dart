@@ -6,7 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../../core/kit.dart';
 
 import '../../core/bridge/api/cutting.dart' as rust;
 import '../../core/film/cut.dart';

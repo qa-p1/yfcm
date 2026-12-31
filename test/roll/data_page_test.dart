@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+import 'package:yfcm/core/kit.dart';
 import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/rust.dart';

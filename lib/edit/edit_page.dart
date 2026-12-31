@@ -8,7 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 import '../core/bridge/api/depth.dart' as deep;
 import '../core/depth.dart';

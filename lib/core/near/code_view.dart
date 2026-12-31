@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../kit.dart';
 
 import '../bridge/api/near.dart';
 import '../paper.dart';

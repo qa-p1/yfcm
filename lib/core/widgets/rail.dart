@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../kit.dart';
 
 /// A slider with its name and number. It starts from its usual value, which is the middle for things that go both ways,
 /// holds on to it for a moment when a finger passes, and goes back there with two taps.

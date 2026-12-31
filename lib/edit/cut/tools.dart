@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../../core/kit.dart';
 
 import '../../core/errors.dart';
 import '../../core/film/room.dart';

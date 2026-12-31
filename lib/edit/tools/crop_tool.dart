@@ -3,7 +3,8 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../../core/kit.dart';
 
 import '../../core/bridge/api/easel.dart' as rust;
 import '../../core/easel.dart';

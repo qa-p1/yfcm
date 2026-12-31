@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 import '../core/log.dart';
 import '../core/words.dart';

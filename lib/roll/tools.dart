@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 import '../core/darkroom.dart';
 import '../core/errors.dart';

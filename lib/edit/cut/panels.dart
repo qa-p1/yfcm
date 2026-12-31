@@ -3,7 +3,8 @@ import 'dart:math';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../../core/kit.dart';
 
 import '../../core/film/cut.dart';
 import '../../core/look/extras.dart';

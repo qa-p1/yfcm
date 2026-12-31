@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
 import 'press.dart';
-import 'said.dart';
 import 'tokens.dart';
 import 'type.dart';
 
@@ -61,7 +60,7 @@ class YfSegmented<T> extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: YfText(
+                            child: Text(
                               labels[i],
                               maxLines: 1,
                               style: YfType.strong.copyWith(fontSize: 14, color: i == index ? p.ink : p.inkSoft),
@@ -156,7 +155,7 @@ class _Chip extends StatelessWidget {
             spacing: 7,
             children: [
               if (choice.icon != null) Icon(choice.icon, size: 18, color: fg),
-              YfText(choice.label, style: YfType.strong.copyWith(fontSize: 14, color: fg)),
+              Text(choice.label, style: YfType.strong.copyWith(fontSize: 14, color: fg)),
             ],
           ),
         ),
@@ -210,7 +209,7 @@ class YfTile extends StatelessWidget {
             children: [
               if (icon != null) Icon(icon, size: 26, color: onColor),
               const Spacer(),
-              if (corner != null) YfText(corner!, style: YfType.numberSmall.copyWith(color: onColor)),
+              if (corner != null) Text(corner!, style: YfType.numberSmall.copyWith(color: onColor)),
             ],
           ),
           Expanded(
@@ -221,7 +220,7 @@ class YfTile extends StatelessWidget {
                 final line = MediaQuery.textScalerOf(context).scale(style.fontSize!) * 1.15;
                 return Align(
                   alignment: AlignmentDirectional.bottomStart,
-                  child: YfText(
+                  child: Text(
                     label,
                     maxLines: detail != null || box.maxHeight < line * 2 ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
@@ -232,7 +231,7 @@ class YfTile extends StatelessWidget {
             ),
           ),
           if (detail != null)
-            YfText(
+            Text(
               detail!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

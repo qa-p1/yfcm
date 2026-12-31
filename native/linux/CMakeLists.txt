@@ -8,6 +8,8 @@ include("../cargokit/cmake/cargokit.cmake")
 
 add_library(${PLUGIN_NAME} SHARED "yfcm_native_plugin.cc" "photos.cc" "webcam.cc" "hands.cc" "desk.cc" "opener.cc" "film.cc")
 apply_standard_settings(${PLUGIN_NAME})
+# The settings of an app of Flutter say 14.
+target_compile_features(${PLUGIN_NAME} PRIVATE cxx_std_17)
 set_target_properties(${PLUGIN_NAME} PROPERTIES
   CXX_VISIBILITY_PRESET hidden
   # The Rust library lies beside this one. Otherwise it would be looked for in the folder of the build, which only the

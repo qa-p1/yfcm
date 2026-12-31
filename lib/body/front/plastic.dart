@@ -1,4 +1,4 @@
-import 'package:yf_kit/yf_kit.dart' show PhFill;
+import '../../core/kit.dart' show PhFill;
 
 import '../kit.dart';
 

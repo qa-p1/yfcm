@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
-import 'said.dart';
 import 'tokens.dart';
 import 'type.dart';
 
@@ -53,7 +52,7 @@ class _YfWordmarkState extends State<YfWordmark> with SingleTickerProviderStateM
     final p = context.yf;
     final dot = widget.size * 0.28;
     return Semantics(
-      label: YfWords.of(widget.name),
+      label: widget.name,
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,

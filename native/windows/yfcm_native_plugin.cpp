@@ -102,7 +102,7 @@ const EncodableValue* In(const EncodableValue* args, const char* key) {
 }
 int64_t Whole(const EncodableValue* v, int64_t usual) {
   if (v == nullptr) return usual;
-  if (const auto* small = std::get_if<int32_t>(v)) return *small;
+  if (const auto* narrow = std::get_if<int32_t>(v)) return *narrow;
   if (const auto* large = std::get_if<int64_t>(v)) return *large;
   return usual;
 }

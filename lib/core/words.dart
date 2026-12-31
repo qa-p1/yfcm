@@ -5,7 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:yf_kit/yf_kit.dart' show YfWords;
+
+import 'kit.dart' show YfWords;
 
 import 'log.dart';
 import 'settings.dart';

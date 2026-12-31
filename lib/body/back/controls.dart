@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' show IconData;
-import 'package:yf_kit/yf_kit.dart' show PhBold, PhFill;
+
+import '../../core/kit.dart' show PhBold, PhFill;
 
 import '../kit.dart';
 

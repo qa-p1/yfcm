@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+import 'package:yfcm/core/kit.dart';
 import 'package:yfcm/core/rust.dart';
 import 'package:yfcm/desk/door.dart';
 import 'package:yfcm/core/capture/shake.dart';

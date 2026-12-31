@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
 import 'press.dart';
-import 'said.dart';
 import 'tokens.dart';
 import 'type.dart';
 
@@ -48,9 +47,9 @@ class YfPrimaryButton extends StatelessWidget {
                 const SizedBox(width: 10),
               ],
               Expanded(
-                child: YfText(label, style: YfType.strong.copyWith(color: fg, fontSize: 16)),
+                child: Text(label, style: YfType.strong.copyWith(color: fg, fontSize: 16)),
               ),
-              if (trailing != null) YfText(trailing!, style: YfType.numberSmall.copyWith(color: fg, fontSize: 14)),
+              if (trailing != null) Text(trailing!, style: YfType.numberSmall.copyWith(color: fg, fontSize: 14)),
             ],
           ),
         ),
@@ -108,7 +107,7 @@ class YfQuietButton extends StatelessWidget {
             children: [
               if (icon != null) ...[Icon(icon, size: 18, color: fg), const SizedBox(width: 8)],
               Flexible(
-                child: YfText(
+                child: Text(
                   label,
                   textAlign: TextAlign.center,
                   style: YfType.strong.copyWith(color: fg),
@@ -148,7 +147,7 @@ class YfIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.yf;
     return Tooltip(
-      message: YfWords.say(label),
+      message: label,
       excludeFromSemantics: true,
       child: YfPress(
         onTap: onTap,

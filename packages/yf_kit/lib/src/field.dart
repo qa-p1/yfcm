@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
-import 'said.dart';
 import 'tokens.dart';
 import 'type.dart';
 
@@ -55,7 +54,7 @@ class YfField extends StatelessWidget {
       keyboardType: keyboard ?? (lines > 1 ? TextInputType.multiline : null),
       style: YfType.body.copyWith(color: p.ink),
       decoration: InputDecoration(
-        hintText: YfWords.of(hint),
+        hintText: hint,
         fillColor: onPage ? p.surface : p.raised,
         constraints: const BoxConstraints(minHeight: YfSize.primary),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),

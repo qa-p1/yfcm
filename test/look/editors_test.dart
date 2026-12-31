@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+import 'package:yfcm/core/kit.dart';
 import 'package:yfcm/camera/tools.dart';
 import 'package:yfcm/core/cameras.dart';
 import 'package:yfcm/core/files/pick.dart';

@@ -1,4 +1,4 @@
-import 'package:yf_kit/yf_kit.dart';
+import '../../core/kit.dart';
 
 import '../../core/film/choices.dart';
 import '../../core/shooter.dart';

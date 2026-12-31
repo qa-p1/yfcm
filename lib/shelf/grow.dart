@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 /// Where the shelf stands: over the whole page on a phone, as a panel on the left where there is room beside it.
 Rect shelfRoom(Size page) =>

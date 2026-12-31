@@ -2,7 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../kit.dart';
 
 /// The spring of yfcm: what a finger let go of goes on with the same speed and settles.
 final spring = SpringDescription.withDampingRatio(mass: 1, stiffness: 195, ratio: 20.9 / 27.93);

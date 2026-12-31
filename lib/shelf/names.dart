@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 /// Asks for a name. Null when the person did not give one.
 Future<String?> askName(BuildContext context, {required String title, String now = '', String hint = 'Name'}) =>

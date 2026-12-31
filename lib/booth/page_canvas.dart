@@ -6,7 +6,8 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:yf_kit/yf_kit.dart';
+
+import '../core/kit.dart';
 
 import '../core/bridge/api/page.dart' as rust;
 import '../core/log.dart';

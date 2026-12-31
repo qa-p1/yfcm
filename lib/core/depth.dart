@@ -6,7 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter/widgets.dart' show IconData;
-import 'package:yf_kit/yf_kit.dart' show Ph;
+
+import 'kit.dart' show Ph;
 
 import 'bridge/api/depth.dart' as rust;
 import 'files/places.dart';

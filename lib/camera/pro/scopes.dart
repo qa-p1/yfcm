@@ -4,7 +4,8 @@ import 'dart:ui' show PointMode;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+
+import '../../core/kit.dart';
 
 import '../../core/bridge/api/scope.dart' as rust;
 import '../../core/pro/by_hand.dart';

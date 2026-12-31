@@ -22,7 +22,7 @@ import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/shooter.dart';
 import 'package:yfcm/core/shots.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:yf_kit/yf_kit.dart';
+import 'package:yfcm/core/kit.dart';
 
 import '../help/app.dart';
 

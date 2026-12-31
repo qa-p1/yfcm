@@ -596,7 +596,10 @@ mod tests {
         for name in ["shots/2026/12/a/original.jpg", "shots/2026/12/b/original.dng", "frames/f\u{fc}r mich.png"] {
             assert_eq!(h.get(name), other.get(name), "{name}");
         }
-        assert_eq!(other.get("cache/x").or(other.get("coming/x")).or(other.get("index.json")).or(other.get("settings.json")), None);
+        assert_eq!(
+            other.get("cache/x").or(other.get("coming/x")).or(other.get("index.json")).or(other.get("settings.json")),
+            None
+        );
         assert_eq!(settings(&zip).unwrap().as_deref(), Some("{\"camera\":\"ruby\"}"));
     }
 

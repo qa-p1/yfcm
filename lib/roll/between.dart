@@ -10,7 +10,6 @@ import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/places.dart';
 import '../core/files/whole.dart';
-import '../core/log.dart';
 import '../core/near/near.dart';
 import '../core/shots.dart';
 

@@ -22,6 +22,9 @@ import 'shots.dart';
 /// What the device knew of depth, as it wrote it, and the picture of depth that the engine reads: upright as the person saw
 /// the photo, near is white. Both lie beside the original and never leave yfcm.
 const depthRaw = 'depth-raw.png';
+
+/// What the device knew, as it stays when a person corrects it.
+const depthBase = 'depth-base.png';
 const depthFile = 'depth.png';
 
 /// The steps of a lens, from the widest to the smallest opening.
@@ -214,6 +217,7 @@ Future<void> readyDepth(Shot shot, Places places) async {
   try {
     if (raw.existsSync()) {
       await rust.depthTurned(from: raw.path, to: to, quarters: 0, mirror: mirror);
+      await File(to).copy(p.join(shot.folder, depthBase));
       await raw.delete();
       return;
     }

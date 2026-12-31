@@ -35,6 +35,8 @@ final class CameraSession: NSObject {
   private var fixed = false
   private var zoom = 1.0
   private var flash = "off"
+  /// How far away things are comes with each photo, for a portrait.
+  private var wantsDepth = false
 
   // Written on `frames`, read on `paint`.
   private let slot = NSLock()
@@ -132,6 +134,7 @@ final class CameraSession: NSObject {
     zoom = args["zoom"] as? Double ?? zoom
     flash = args["flash"] as? String ?? flash
     ev = args["ev"] as? Double ?? ev
+    wantsDepth = args["depth"] as? Bool ?? wantsDepth
     for name in ["focusAt", "lightAt", "locked", "ev"] {
       if let said = args[name] { places[name] = said }
     }
@@ -451,6 +454,7 @@ final class CameraSession: NSObject {
       let (settings, deep) = hand.settings(photos, d, raw: raw)
       let mode: AVCaptureDevice.FlashMode = flash == "on" ? .on : flash == "auto" ? .auto : .off
       if d.hasFlash, photos.supportedFlashModes.contains(mode) { settings.flashMode = mode }
+      DepthFile.ask(photos, settings, session, wanted: wantsDepth)
       let shot = Shot(folder: URL(fileURLWithPath: folder), quarters: aim(d), deep: deep) { [weak self] files, why in
         self?.queue.async { self?.shots[settings.uniqueID] = nil }
         DispatchQueue.main.async { done(files, why) }
@@ -614,6 +618,7 @@ private final class Shot: NSObject, AVCapturePhotoCaptureDelegate {
       why = error?.localizedDescription ?? "no data"
       return
     }
+    if !photo.isRawPhoto { DepthFile.write(photo, folder) }
     if deep, photo.isRawPhoto, let whole = DeepPhoto.write(data, folder) {
       files["path"] = whole
       return

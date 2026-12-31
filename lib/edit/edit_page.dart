@@ -555,7 +555,7 @@ class _EditPageState extends ConsumerState<EditPage> {
     final marks = _marksOf(d);
     // Without a camera that knows, the oval goes where the finger is.
     final oval = marks?['oval'] as List?;
-    if (d['file'] == null || oval != null) {
+    if (d['file'] == null || (oval != null && !_measured(s))) {
       final o = oval ?? _noMarks['oval']!;
       final to = {
         ...?marks,
@@ -588,6 +588,9 @@ class _EditPageState extends ConsumerState<EditPage> {
   /// The device wrote down how far away things were, or a first picture of it was made.
   bool _knows(WorkState s) => File(path.join(s.shot.folder, depthFile)).existsSync();
 
+  /// The first picture of it came from the device, not from marks.
+  bool _measured(WorkState s) => File(path.join(s.shot.folder, depthBase)).existsSync();
+
   /// Makes the picture of depth out of what the camera knew and what the person marked. Each has a file of its own, so
   /// that every step can be taken back.
   Future<void> _deepen(String what, Part to, Part? marks) async {
@@ -606,13 +609,15 @@ class _EditPageState extends ConsumerState<EditPage> {
     }
     setState(() => _deepening = true);
     try {
+      final measured = _measured(s);
+      base ??= measured ? homeName(places, path.join(s.shot.folder, depthBase)) : null;
       base ??= s.now.depth?['marks'] == null && _knows(s) ? homeName(places, first) : null;
       if (base == null) {
         final person = path.join(s.shot.folder, 'person.png');
         if (await findPerson(s.shot, person) != null) base = homeName(places, person);
       }
       final said = {...(marks ?? _noMarks)};
-      if (base != null && marks?['oval'] == null) said.remove('oval');
+      if (measured || (base != null && marks?['oval'] == null)) said.remove('oval');
       final name = _knows(s) ? 'depth-${DateTime.now().millisecondsSinceEpoch}.png' : depthFile;
       final file = path.join(s.shot.folder, name);
       await deep.easelDepth(

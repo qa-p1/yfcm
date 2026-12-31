@@ -4,7 +4,7 @@ import SwiftUI
 /// The camera of the Lock Screen: a live picture with the colours of the camera used last, and a shutter. The photos go to the
 /// app, which develops them with everything that belongs to that camera. Nothing older than this session is shown here.
 @main
-struct YfcmCapture: LockedCameraCaptureExtension {
+struct YfcmCaptureExtension: LockedCameraCaptureExtension {
   var body: some LockedCameraCaptureExtensionScene {
     LockedCameraCaptureUIScene { session in LockedView(session: session) }
   }

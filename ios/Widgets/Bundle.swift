@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct YfcmWidgets: WidgetBundle {
+struct YfcmWidgetBundle: WidgetBundle {
   var body: some Widget {
     LastPhotoWidget()
     MemoryWidget()

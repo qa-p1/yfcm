@@ -35,6 +35,10 @@
         <package android:name="io.github.qap1.yfvp" />
         <package android:name="io.github.qap1.yfgo" />
         <package android:name="io.github.qap1.yfme" />
+    <!-- The part of Android that understands speech on the phone. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <application>

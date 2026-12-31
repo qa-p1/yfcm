@@ -111,6 +111,15 @@ class GlanceKeeper {
     _soon = Timer(const Duration(seconds: 4), () => unawaited(now()));
   }
 
+  /// The menu behind the icon of a computer: favourites, then pages.
+  static List<List<String>> menu(Glance g) => [
+    for (final c in g.cameras) [c.name, 'yfcm://camera/${Uri.encodeComponent(c.id)}'],
+    ['Take a photo'.t, 'yfcm://shoot'],
+    ['All photos'.t, 'yfcm://roll'],
+    ['Photo booth'.t, 'yfcm://booth'],
+    ['Steal a look'.t, 'yfcm://steal'],
+  ];
+
   Future<void> now() async {
     if (_busy) return later();
     final g = Glance.of(
@@ -123,6 +132,12 @@ class GlanceKeeper {
     if (mark == _mark) return;
     _busy = true;
     try {
+      if (Platform.isWindows || Platform.isMacOS) {
+        // Computers have no widgets of yfcm, only that menu.
+        await door.invokeMethod<void>('menu', menu(g));
+        _mark = mark;
+        return;
+      }
       await write(g, DateTime.now());
       _mark = mark;
       await door.invokeMethod<void>('glance', folder.path);

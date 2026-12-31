@@ -68,7 +68,10 @@ final class Desk: NSObject, FlutterStreamHandler {
   }
 
   @objc private func open(_ n: Notification) {
-    let paths = (n.object as? [URL] ?? []).filter(\.isFileURL).map(\.path)
+    // Files, and links like yfcm://camera/ruby.
+    let paths = (n.object as? [URL] ?? []).compactMap { url in
+      url.isFileURL ? url.path : url.scheme?.lowercased() == "yfcm" ? url.absoluteString : nil
+    }
     if paths.isEmpty { return }
     if let sink { sink(["files": paths]) } else { before += paths }
   }

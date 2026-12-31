@@ -19,6 +19,8 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     FlutterEventChannel(name: "yfcm/states", binaryMessenger: registrar.messenger).setStreamHandler(me)
     Photos.start(registrar.messenger)
     RollDoors.open(registrar.messenger)
+    Senses.start(registrar.messenger)
+    FlutterMethodChannel(name: "yfcm/around", binaryMessenger: registrar.messenger).setMethodCallHandler { Around.handle($0, $1) }
     let desk = me.desk
     FlutterMethodChannel(name: "yfcm/desk", binaryMessenger: registrar.messenger).setMethodCallHandler { desk.handle($0, $1) }
     FlutterEventChannel(name: "yfcm/desk/events", binaryMessenger: registrar.messenger).setStreamHandler(desk)

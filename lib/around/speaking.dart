@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/errand.dart';
 import '../core/settings.dart';
 import '../core/words.dart';
+import 'errand/after.dart';
 import 'glance.dart';
 import 'remote/watch.dart';
 
@@ -33,8 +35,11 @@ class _SpeakingState extends ConsumerState<Speaking> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // Linux has nothing that shows it: the entries behind its icon stand in a file that never changes.
+    // An errand sees only a part of what is here, so it must not tell the widgets about it.
+    if (ref.read(errandProvider).closed) return;
     if (!Platform.isLinux) ref.read(glanceProvider);
     if (Platform.isIOS) ref.read(watchProvider);
+    if (Platform.isAndroid) ref.read(afterErrandProvider);
   }
 
   @override

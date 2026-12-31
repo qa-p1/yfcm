@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import 'errand.dart';
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
@@ -165,6 +166,7 @@ class Shot {
 /// All shots, the newest first. The folders are the truth; `index.json` only makes the start quick.
 class Shots extends Notifier<List<Shot>> {
   Timer? _soon;
+  var _only = false;
   Future<void> _last = Future.value();
   final _ready = Completer<void>();
 
@@ -177,6 +179,11 @@ class Shots extends Notifier<List<Shot>> {
   @override
   List<Shot> build() {
     ref.onDispose(() => _soon?.cancel());
+    // Only what is taken from now on. The app itself finds it on the disk afterwards.
+    if (_only = ref.read(errandProvider).closed) {
+      if (!_ready.isCompleted) _ready.complete();
+      return [];
+    }
     var first = <Shot>[];
     try {
       if (_index.existsSync()) {
@@ -238,7 +245,7 @@ class Shots extends Notifier<List<Shot>> {
   }
 
   /// Looks at the folders once more, after a backup was brought back.
-  Future<void> again() => _compare();
+  Future<void> again() async => _only ? null : _compare();
 
   /// Reads a folder that the index does not know: from its own file, or from what lies in it.
   Future<Shot?> _look(Directory f) async {
@@ -374,6 +381,8 @@ class Shots extends Notifier<List<Shot>> {
 
   Future<void> save() {
     _soon?.cancel();
+    // The list belongs to the app that knows all shots.
+    if (_only) return _last;
     final root = _places.shots.path;
     final j = {for (final s in state) p.split(p.relative(s.folder, from: root)).join('/'): s.write()};
     return _last = _last

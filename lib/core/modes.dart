@@ -4,6 +4,7 @@ import 'package:yf_kit/yf_kit.dart';
 
 import 'cameras.dart';
 import 'looks.dart';
+import 'errand.dart';
 import 'shooter.dart';
 
 /// One way to shoot. A new one is one entry in the list that `main.dart` gives to [modesProvider], and nothing else.
@@ -68,10 +69,10 @@ final modesProvider = Provider<List<ShootMode>>((ref) => const [photoMode]);
 /// Those that this device can do now.
 final modesHereProvider = Provider<List<ShootMode>>((ref) {
   ref.watch(shooterProvider.select((s) => (s.side, s.lenses)));
-  final now = ref.read(shooterProvider);
+  final now = ref.read(shooterProvider), errand = ref.watch(errandProvider);
   return [
     for (final m in ref.watch(modesProvider))
-      if (m.here?.call(now) ?? true) m,
+      if (errand.shoots(m.id, page: m.page != null) && (m.here?.call(now) ?? true)) m,
   ];
 });
 

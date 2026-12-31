@@ -46,6 +46,17 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.qap1.yfcm.link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>yfcm</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -68,6 +79,10 @@
 	<string>To write into your photos where you took them. The place stays on this Mac.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>To write into your photos where you took them. The place stays on this Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>For the sound of your films, and for the word that shoots when you turn it on. It stays on this Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To hear the word that shoots. It is understood on this Mac and nothing is sent.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>yfcm adds your finished photos to your library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

@@ -260,6 +260,7 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
   /// Small on purpose: hand the frame over and return.
   func captureOutput(_: AVCaptureOutput, didOutput sample: CMSampleBuffer, from _: AVCaptureConnection) {
     guard let buffer = CMSampleBufferGetImageBuffer(sample) else { return }
+    Senses.see(buffer)
     slot.lock()
     next = buffer
     let idle = !painting

@@ -6,7 +6,7 @@ cargo fmt --manifest-path rust/Cargo.toml --all --check
 dart format --set-exit-if-changed lib test tool > /dev/null || { echo 'dart format lib test tool'; exit 1; }
 for f in native/ios/Classes/yfcm.h native/macos/Classes/yfcm.h; do cmp native/yfcm.h "$f"; done
 # The same files for both systems of Apple.
-for f in Pictures RollDoors PrivateDoor Sight PlaceDoor Friends; do
+for f in Pictures RollDoors PrivateDoor Sight PlaceDoor Friends Senses; do
   cmp "native/ios/Classes/$f.swift" "native/macos/Classes/$f.swift"
 done
 # The extensions of the iPhone app stand in its project.

@@ -271,6 +271,7 @@ final class CameraSession: NSObject {
       watched.append(
         held.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.initial, .new]) { [weak self] c, _ in
           let by = Int(c.videoRotationAngleForHorizonLevelCapture) / 90 - 1
+          Senses.angle = Int(c.videoRotationAngleForHorizonLevelCapture)
           self?.send(["turned": ((d.position == .front ? by : -by) + 4) % 4])
         })
     }
@@ -459,6 +460,7 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
   /// Small on purpose: hand the frame over and return.
   func captureOutput(_: AVCaptureOutput, didOutput sample: CMSampleBuffer, from _: AVCaptureConnection) {
     guard let buffer = CMSampleBufferGetImageBuffer(sample) else { return }
+    Senses.see(buffer)
     slot.lock()
     next = (buffer, false)
     let idle = !painting

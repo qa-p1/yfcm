@@ -4,9 +4,23 @@ What the part for the system, settings and other devices left behind, and what t
 
 ## Done, seen, open
 
-Done and seen on Linux: the channel, settings, links, languages (ground), the remote with two instances.
-Written, first compiled in the final build: the iPhone side of widgets and menus (`Around.swift`, `Extras.swift`, `Intents.swift`).
-Open: targets of the iPhone project, widgets, controls and Lock Screen camera, all of Android, links and menus of Windows and macOS, watch, smile and wave, voice, camera of the day.
+Seen in the running app on Linux: settings, links, the remote with two instances, the camera over the lock and the photo for another app (`YFCM_ERRAND=locked` or `one-photo`), the signs and settings for smile, hand and word with made up senses (`YFCM_SENSES=smile:3,hand:8,word:14`), the camera of the day on the shelf.
+
+Written and not seen, because it needs a device: everything in Swift, Kotlin and C++ for Windows. The Kotlin was compiled against the public API of Android 16, the C++ was checked with mingw against the headers of Flutter and Windows, the Swift was only read and its syntax parsed. `docs/device-tests.md` has the steps.
+
+Open: nothing of the task. The words of the native parts (names of widgets, shortcuts, the camera of the Lock Screen, the watch) are English until languages come.
+
+## What is where
+
+- `lib/around/settings_page.dart` and `settings.dart`; each folder names its own settings, `lib/main.dart` joins them.
+- `lib/core/links.dart` reads a link, `lib/around/follow.dart` follows it. Widgets, tiles, shortcuts, menus and other apps all send the same links. `docs/automation.md` lists them.
+- `lib/around/glance.dart` writes the folder `glance` for widgets four seconds after something changed, and the menu of a computer. Android reads it in `Widgets.kt`, iPhones in `ios/Widgets/Glance.swift`.
+- `ios/`: `Shared` is built into the app and its extensions, `Widgets` has widgets and controls, `Capture` the camera of the Lock Screen, `Watch` the app for the watch, `Runner/Intents.swift` the shortcuts. A new Swift file in one of these folders goes into the project with `python3 tool/ios_targets.py`.
+- `android/app/src/main/kotlin`: `Outside.kt` (over the lock, for other apps), `Widgets.kt`, `ChooseCameraActivity.kt`, `CameraTile.kt`. In `native/android`: `Around.kt`, `Senses.kt`, and the words for automation in `Photos.kt`.
+- `lib/core/errand.dart` says why yfcm was opened. In an errand `Shots` begins empty and writes no index, and the router sends every other page to `/since` or `/closed`. A new page is closed there by itself.
+- `lib/around/remote/` is the remote. A watch is one more `RemoteLine` (`watch.dart`, `Wrist.swift`).
+- `lib/around/hands_free/`: `senses.dart` is what the device sees and hears, `Judge` in `hands_free.dart` decides, `sign.dart` shows it. It works only while the page of the camera is on top.
+- `native/windows/around.cpp` and `ears.cpp`, `native/macos/Classes/Around.swift`, `Senses.swift` (the same file as on iPhones).
 
 ## The channel between two devices
 

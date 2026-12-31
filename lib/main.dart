@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'around/follow.dart';
+import 'around/hands_free/sign.dart';
 import 'around/remote/host.dart' show remotePurpose;
 import 'around/remote/remote_page.dart' show RemoteSign;
 import 'around/settings.dart';
@@ -23,6 +24,7 @@ import 'booth/tools.dart';
 import 'camera/modes.dart';
 import 'camera/settings.dart';
 import 'core/bridge/api/desk.dart' show isPhoto;
+import 'core/errand.dart';
 import 'core/files/places.dart';
 import 'core/links.dart';
 import 'core/log.dart';
@@ -64,11 +66,14 @@ Future<void> main(List<String> words) async {
   Rust.home = places.data.path;
   final settings = await Settings.read(places);
   await speakFirst(settings);
+  // Seen without a phone: YFCM_ERRAND=locked, or one-photo.
+  final errand = Errand.of([...words, if (kDebugMode) '--${Platform.environment['YFCM_ERRAND']}']);
   runApp(
     ProviderScope(
       overrides: [
         placesProvider.overrideWithValue(places),
         settingsProvider.overrideWith(() => Settings(settings)),
+        errandProvider.overrideWithValue(errand),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
         // `size` is its height here, and its width is what the shape gives.
         bodyPngProvider.overrideWithValue(bodyPng),
@@ -81,7 +86,7 @@ Future<void> main(List<String> words) async {
         ),
         modesProvider.overrideWithValue(cameraModes),
         shotToolsProvider.overrideWith((ref) => [...rollTools(ref), ...boothTools(ref)]),
-        partyProvider.overrideWith((ref) => Party.of(ref.watch(settingsProvider)) != null),
+        partyProvider.overrideWith((ref) => !errand.closed && Party.of(ref.watch(settingsProvider)) != null),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
         yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),
         bodyPartsProvider.overrideWithValue((
@@ -91,10 +96,11 @@ Future<void> main(List<String> words) async {
         stealFromProvider.overrideWithValue(stealFrom),
         followLinkProvider.overrideWith(followLink),
         nearPagesProvider.overrideWithValue(const {remotePurpose: '/remote', photosPurpose: '/near'}),
-        cameraSignsProvider.overrideWithValue(const [RemoteSign()]),
+        cameraSignsProvider.overrideWithValue(const [RemoteSign(), HandsFreeSign()]),
         openLinkProvider.overrideWithValue(openLookLink),
         settingEntriesProvider.overrideWithValue([
           ...cameraSettings(),
+          ...handsFreeSettings(),
           ...rollSettings(),
           ...boothSettings(),
           ...deskSettings(),
@@ -114,7 +120,7 @@ Future<void> main(List<String> words) async {
           ]),
         ],
       ],
-      child: const YfcmApp(),
+      child: YfcmApp(errand: errand),
     ),
   );
 }

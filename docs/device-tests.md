@@ -201,3 +201,58 @@ Needs a printer with paper of 10 by 15 cm. `PaperDoor.swift` and `PaperDoor.kt` 
 **The yf apps.** With yfgo installed: Share, Show in yfgo, on all five systems. It opens at the place. With yfvp on Android, Mac, Windows or Linux: a film opens there. With yfme: a new note holds the photo. Without them the rows are not there.
 
 **Backup from a phone.** Collections, Backup, save one: the sheet of the system opens with the ZIP. Bring it back on a computer.
+## Around the app: iPhone (SYS)
+
+The IPA holds widgets, controls and the camera of the Lock Screen, but they only work in a copy that a person signed with their
+own Apple account in Xcode. In LiveContainer there are none, and everything else works.
+
+**Signing it yourself**
+
+1. `python3 tool/ios_targets.py --id com.yourname.yfcm`, because a name can belong to one account only. With `--watch` the app for the watch is packed in too. Do not commit the result.
+2. `flutter build ios --config-only`, then open `ios/Runner.xcworkspace` in Xcode. For Runner, YfcmWidgets and YfcmCapture choose your team under Signing. Xcode makes the group `group.com.yourname.yfcm`, which carries the photos to the widgets.
+3. Run it on the iPhone. A free account signs for seven days.
+
+**In every copy**
+
+1. Settings, yfcm: open "What yfcm may use". Each row says what is allowed, and a tap opens the page of the system.
+2. Hold the icon of yfcm: four favourites. One opens that camera, also when yfcm was closed. In LiveContainer the icon is the one of LiveContainer, and nothing is there.
+3. In a note, tap `yfcm://camera/ruby` and `yfcm://shoot`.
+4. Shortcuts: "Develop a photo" with a photo and a camera, then "Save to photos". The photo has the look. "Take a photo", "Steal a look", "Film", "Open a camera" do what they say, also with "Hey Siri, take a photo with yfcm".
+
+**In a signed copy**
+
+1. Add the widgets Last photo, A memory, Favourite cameras and One camera. Take a photo: Last photo changes within some seconds. A tap opens that photo or camera. Colours of the photo stay in the tinted home screen of iOS 18. On iOS 16 and 17 no widget says "Please adopt containerBackground".
+2. A copy without the group says "This copy of yfcm cannot show photos here", and shows no wrong photo.
+3. Control Center, add a control, yfcm: with the phone locked it opens the small camera at once, with the colours of the camera used last. Take three photos upright and lying, with both cameras and the volume button. Unlock with the button at the left: all three are in the roll with that camera. Nothing from before was ever seen.
+4. The same control on the Lock Screen and on the Action button. With the phone open it opens yfcm.
+
+**Watch**
+
+1. Build with `--watch`, or run the scheme YfcmWatch on the watch. Open yfcm on both. The picture moves on the watch, shutter, timer, crown and cameras work, and with watchOS 11 two taps of thumb and finger shoot.
+2. Close yfcm on the iPhone: the watch says to open it. Open it: the picture comes back by itself.
+
+## Around the app: Android (SYS)
+
+1. Hold the icon: up to four favourites with their drawings.
+2. Add the four widgets, small and large. Take a photo, make a heart. They change after some seconds. One camera asks which, and later changes through its own menu. Look at Android 8 and 14.
+3. Quick settings, edit, add yfcm. Open and locked.
+4. Settings of the phone, "camera with two presses of the power key", choose yfcm as the camera where the phone asks. Lock with a code and press twice: the camera is there, the last photo is empty. Take two photos, tap the small picture: only these two. Open the controls, settings: it asks for the code. Give it: yfcm opens, the two photos are in the roll. Do it again, do not unlock, and let the screen go dark: the next time nothing is there from before.
+5. The same while yfcm itself stood open on the roll before the phone was locked. The roll is never seen.
+6. `adb shell am start -a io.github.qap1.yfcm.action.SHOOT --es camera ruby`, and the other words of `docs/automation.md` from Tasker or Automate, with a photo for DEVELOP and STEAL.
+7. An app that asks for a photo (on Android 8 to 10 any mail program; later only one that lets you choose the camera app): take one, "Another one", take one more, "Use this photo". The app has it with the look. Go back without one: the app says that there is none.
+8. Settings, "What yfcm may use": right before the first question, after yes and after no.
+
+## Around the app: computers (SYS)
+
+1. **Windows:** after the installer `start yfcm://camera/ruby` in a terminal opens it, also while yfcm runs, and brings the window to the front. Unpack the ZIP on a computer without the installer, start it once, try the link. Right click on the icon in the task bar: favourites and four pages, each works.
+2. **Mac:** `open yfcm://shoot`. Hold the icon in the Dock: favourites and four pages.
+3. **Linux:** `xdg-open yfcm://booth` after the deb was installed, and right click on the icon.
+4. **Windows and Mac:** Settings, About: a link opens the browser. "What yfcm may use" is right.
+
+## Smile, hand and word (SYS)
+
+1. iPhone and Mac: Settings, Smile. Two people, one smiles: nothing. Both smile: one photo and not a row of them. Try it upright, lying, with both cameras and with glasses.
+2. Raised hand: an open hand from two and from four metres: three seconds, then the photo. A fist, a hand that waves by, hair: nothing. The numbers stand in `raised` in `Senses.swift` and in `Judge` in `hands_free.dart`.
+3. A word: "cheese" from two metres in a quiet and in a loud room, then two minutes of talk without it. Count the photos that nobody wanted. In flight mode too. Music of the phone goes on.
+4. Android 13 or newer with speech of the phone installed, and Windows with a microphone: the same for the word. Listen for a beep: when a phone beeps each time it begins, write it down.
+5. Leave the camera page: the green or orange dot of the system for the microphone goes away.

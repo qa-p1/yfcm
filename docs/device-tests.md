@@ -10,7 +10,7 @@ On a phone with Android 8 or newer. Best on two: a good one with several lenses 
 
 1. Install the APK anew and open it. The question for the camera comes at once, and no other question. Allow it: the picture is there, upright, not stretched, colours right (red is red, blue is blue), nothing mirrored with the back camera.
 2. Close the app and open it again. Count from the tap to the picture: under 1.5 seconds.
-3. `adb shell dumpsys package io.github.qap1.yfcm | grep permission` lists CAMERA and RECORD_AUDIO, and no INTERNET.
+3. `adb shell dumpsys package io.github.qap1.yfcm | grep permission` lists CAMERA, RECORD_AUDIO and INTERNET, which Android asks for the way to another device in the same room, and no ACCESS_NETWORK_STATE.
 4. Clear the data of the app, open it, refuse the camera. A sentence and a way to the settings are there, and the question does not come back by itself. Allow it in the settings and return: the picture comes.
 
 **Picture**

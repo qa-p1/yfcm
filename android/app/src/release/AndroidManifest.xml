@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- yfcm never connects to anything by itself. No library may bring the right to do so along. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Android has one right for every socket, also for one to a device in the same room. yfcm uses it only for that:
+         lib/core/near speaks to private addresses alone, and only after the person opened that page. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 </manifest>

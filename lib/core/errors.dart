@@ -13,7 +13,12 @@ enum Trouble {
   photosRefused('yfcm may not add to your photos.', 'It is safe in the roll of yfcm.'),
   shareFailed('This could not be shared.', 'Try again.'),
   printFailed('This could not be printed.', 'Share the PDF, or try again.'),
-  openFailed('This file could not be opened.', 'Try another one.');
+  openFailed('This file could not be opened.', 'Try another one.'),
+  nearNobody('The other device was not found.', 'Both need the same Wi-Fi, and its page must be open.'),
+  nearWrongCode('That is not its code.', 'Look at the other device and try again.'),
+  nearOther('The other device waits for something else.', 'Open the same page on both.'),
+  nearGone('The other device is gone.', 'Connect again.'),
+  nearFailed('The devices could not talk to each other.', 'Try again.');
 
   const Trouble(this.what, this.out);
   final String what;

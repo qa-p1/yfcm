@@ -20,8 +20,16 @@ final class Rust {
     Error.throwWithStackTrace(e is YfTrouble ? e : YfTrouble(Trouble.noCard, e), s);
   });
 
+  static Future<void>? _loaded;
+
+  /// Only the library, for what needs no graphics card.
+  static Future<void> loaded() => _loaded ??= RustLib.init(externalLibrary: _library()).onError((Object e, s) {
+    _loaded = null;
+    Error.throwWithStackTrace(e, s);
+  });
+
   static Future<void> _load() async {
-    await RustLib.init(externalLibrary: _library());
+    await loaded();
     if (home case final h?) await setHome(path: h);
     Log.say('card', await warmUp());
   }

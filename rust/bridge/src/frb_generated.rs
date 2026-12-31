@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2039866174;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2053505047;
 
 // Section: executor
 
@@ -706,6 +706,37 @@ fn wire__crate__api__many__moving_frames_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::api::many::moving_frames(api_d, api_folder)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__page__page_frames_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "page_frames",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_page = <String>::sse_decode(&mut deserializer);
+            let api_folder = <String>::sse_decode(&mut deserializer);
+            let api_wide = <u32>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::page::page_frames(api_page, api_folder, api_wide, api_to)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1666,19 +1697,20 @@ fn pde_ffi_dispatcher_primary_impl(
         21 => wire__crate__api__many__making_of_impl(port, ptr, rust_vec_len, data_len),
         22 => wire__crate__api__many__moving_impl(port, ptr, rust_vec_len, data_len),
         23 => wire__crate__api__many__moving_frames_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__page__page_frames_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1694,8 +1726,8 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__api__fake__fake_shape_impl(ptr, rust_vec_len, data_len),
         14 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
         17 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

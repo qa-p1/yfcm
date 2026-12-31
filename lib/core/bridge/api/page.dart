@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'photo.dart';
 
-// These functions are ignored because they are not marked as `pub`: `cell_photo`, `photos`
+// These functions are ignored because they are not marked as `pub`: `cell_photo`, `moments`, `photos`
 
 /// What lies under the photos of a page, or with `over` what lies on them, for a preview. The photo that a soft ground is
 /// made of is read from `folder`.
@@ -37,7 +37,16 @@ Future<Made> pageMake({
   taken: taken,
 );
 
-/// Writes a page whose photos move as a GIF, `pace` pictures in a second, there and back unless `round`.
+/// Writes the same as JPEG files into `to`, for a film. Returns them in their order.
+Future<List<String>> pageFrames({
+  required String page,
+  required String folder,
+  required int wide,
+  required String to,
+}) => RustLib.instance.api.crateApiPagePageFrames(page: page, folder: folder, wide: wide, to: to);
+
+/// Writes a page whose photos move as a GIF, `pace` pictures in a second, there and back unless `round`. Each photo
+/// begins again when its own pictures are over.
 Future<Made> pageMoving({
   required String page,
   required String folder,

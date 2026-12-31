@@ -59,6 +59,18 @@ double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
   return lying ? wide * k : 1 / (wide * k);
 }
 
+/// What a mode or a page asks of the finder, whatever else is chosen: a shape, and no paper or date on the picture.
+typedef Finder = ({double? shape, bool plain});
+
+class FinderWish extends Notifier<Finder> {
+  static const none = (shape: null, plain: false);
+  @override
+  Finder build() => none;
+  void ask({double? shape, bool plain = false}) => state = (shape: shape, plain: plain);
+}
+
+final finderProvider = NotifierProvider<FinderWish, Finder>(FinderWish.new);
+
 final captureProvider = Provider<Capture>((ref) {
   if (FakeCapture.wanted) return FakeCapture();
   final c = NativeCapture();
@@ -186,6 +198,7 @@ class Shooter extends Notifier<Shooting> {
       _clock?.cancel();
     });
     ref.listen(chosenProvider, (_, _) => _relook());
+    ref.listen(finderProvider, (_, _) => _relook());
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
       if (const [
@@ -238,7 +251,7 @@ class Shooter extends Notifier<Shooting> {
     }
     if (state.live == null) {
       final c = ref.read(chosenProvider) ?? all.first;
-      state = state.copyWith(ratio: shapeOf(c, _settings, lying: state.lying));
+      state = state.copyWith(ratio: _ratio(c));
       final live = await LivePicture.open(_shape(), _recipe(c));
       state = state.copyWith(live: () => live);
     }
@@ -300,7 +313,18 @@ class Shooter extends Notifier<Shooting> {
 
   // ---- the look
 
-  Recipe _recipe(Camera c, {DateTime? at}) => recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes);
+  Recipe _recipe(Camera c, {DateTime? at}) {
+    final r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes);
+    if (!ref.read(finderProvider).plain) return r;
+    return r.copyWith(
+      rest: {
+        for (final e in r.rest.entries)
+          if (e.key != Extra.frame.name && e.key != Extra.stamp.name) e.key: e.value,
+      },
+    );
+  }
+
+  double _ratio(Camera c) => ref.read(finderProvider).shape ?? shapeOf(c, _settings, lying: state.lying);
 
   /// The lamp lights the next shot for sure, so the flash of the camera shows on it.
   bool get flashes => state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash);
@@ -344,7 +368,7 @@ class Shooter extends Notifier<Shooting> {
   void _relook() {
     final c = ref.read(chosenProvider);
     if (c == null) return;
-    final ratio = shapeOf(c, _settings, lying: state.lying);
+    final ratio = _ratio(c);
     final other = ratio != state.ratio;
     if (other) state = state.copyWith(ratio: ratio);
     if (state.live != null) unawaited(_show(c));

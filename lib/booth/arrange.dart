@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'layouts.dart';
+import 'marks.dart';
 import 'page_doc.dart';
 
 /// Lays the windows of a page out anew, after its layout, its gaps or its number of photos changed. Photos stay in their
@@ -9,7 +10,7 @@ import 'page_doc.dart';
 PageDoc arranged(PageDoc d) => switch (d.kind) {
   PageKind.strip => _strip(d),
   PageKind.collage => d.free ? d : _collage(d),
-  PageKind.contact => _contact(d),
+  PageKind.contact => remarked(_contact(d)),
   PageKind.story => d,
 };
 
@@ -306,7 +307,7 @@ PageDoc _contact(PageDoc d) {
     }
   }
   // Few photos do not need a large sheet.
-  final need = tall(n), high = const [0.8, 1.0, 1.25].firstWhere((h) => h >= need, orElse: () => need);
+  final need = tall(n), high = const [0.5, 0.65, 0.8, 1.0, 1.25].firstWhere((h) => h >= need, orElse: () => need);
   final unit = (1 - 2 * margin) / (n * (gate + film.$2));
   final films = <Part>[], cells = <Part>[];
   for (var i = 0, row = 0; i < photos.length; i += n, row++) {

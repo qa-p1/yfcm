@@ -52,3 +52,6 @@ class ShotTool {
 
 /// What the roll offers behind its button "Make".
 final shotToolsProvider = Provider<List<ShotTool>>((ref) => const []);
+
+/// The device stands at a party as a booth and is locked. Then the app opens there.
+final partyProvider = Provider<bool>((ref) => false);

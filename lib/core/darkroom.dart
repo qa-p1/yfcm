@@ -120,6 +120,7 @@ class Darkroom extends Notifier<DarkroomState> {
         final shot = ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
         if (shot == null || shot.isFilm) continue;
         try {
+          if (small && shot.isPage && shot.seen == 0) await _glance(shot);
           await readyPage(shot);
           await (small ? _view(shot) : _finish(shot));
         } on Object catch (e) {
@@ -162,6 +163,14 @@ class Darkroom extends Notifier<DarkroomState> {
       );
     }
     return File(part).rename(out.path);
+  }
+
+  /// A new page is seen at once, and sharp a moment later.
+  Future<void> _glance(Shot shot) async {
+    await sketchPage(shot, '${shot.viewPath}.part');
+    await File('${shot.viewPath}.part').rename(shot.viewPath);
+    if (shot.moves) return;
+    if (ref.mounted) await ref.read(shotsProvider.notifier).change(shot.id, (s) => s.copyWith(seen: s.seen + 1));
   }
 
   Future<void> _view(Shot shot) async {

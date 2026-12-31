@@ -20,6 +20,7 @@ import '../core/looks.dart';
 import '../core/modes.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
+import '../core/slots.dart' show partyProvider;
 import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'controls.dart';
@@ -62,6 +63,8 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_shooter.open());
       unawaited(ref.read(darkroomProvider.notifier).resume());
+      // A party goes on after somebody closed the app.
+      if (ref.read(partyProvider)) unawaited(context.push('/booth'));
     });
   }
 

@@ -10,6 +10,7 @@ import '../core/paper.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
 import 'actions.dart';
+import 'make_sheet.dart';
 import 'photo.dart';
 
 enum _Show { all, hearts, bin }
@@ -235,7 +236,20 @@ class _GridPageState extends ConsumerState<GridPage> {
                 GlassButton(icon: Ph.trash, label: 'Delete for good', onTap: () => unawaited(_forGood(picked))),
               ]
             : [
-                GlassButton(icon: Ph.export, label: 'Share', onTap: () => unawaited(act.share(picked))),
+                GlassButton(
+                  icon: Ph.export,
+                  label: 'Share',
+                  onTap: () => unawaited(
+                    // The first one that was taken comes first.
+                    openMake(
+                      context,
+                      ref,
+                      picked.reversed.toList(),
+                      title: 'Share or make',
+                      share: () => act.share(picked),
+                    ),
+                  ),
+                ),
                 GlassButton(icon: Ph.heart, label: 'Heart', onTap: () => unawaited(act.heart(picked))),
                 GlassButton(
                   icon: Ph.trash,

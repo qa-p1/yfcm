@@ -50,7 +50,7 @@ void main() {
     final page = await app.read(pagesProvider).keep(collage(shots.take(2).toList()));
     await app.read(darkroomProvider.notifier).idle();
     final now = app.read(shotsProvider).firstWhere((s) => s.id == page.id);
-    expect((now.isPage, now.moves, now.saved, now.seen, now.camera), (true, false, true, 1, 'collage'));
+    expect((now.isPage, now.moves, now.saved, now.seen, now.camera), (true, false, true, 2, 'collage'));
     expect(now.ratio, closeTo(0.8, 0.01));
     expect(handed, ['yfcm-${page.id}.jpg']);
     final names = Directory(page.folder).listSync().map((f) => p.basename(f.path)).toSet();
@@ -74,7 +74,7 @@ void main() {
     await app.read(darkroomProvider.notifier).idle();
     expect(app.read(shotsProvider), hasLength(before));
     final now = app.read(shotsProvider).firstWhere((s) => s.id == page.id);
-    expect((now.seen, now.saved), (2, true));
+    expect((now.seen, now.saved), (3, true));
     expect(File(p.join(page.folder, 'photo-1.jpg')).existsSync(), isFalse);
     expect(File(p.join(page.folder, 'photo-2.jpg')).existsSync(), isTrue);
     expect(File(now.originalPath).existsSync(), isTrue);

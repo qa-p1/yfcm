@@ -56,9 +56,9 @@ const _written = <int, List<String>>{
     'print 0.36,0.32,0.5,-5; 0.64,0.68,0.5,4',
   ],
   3: [
+    'AA/BC',
     'A/B/C',
     'ABC',
-    'AA/BC',
     'AB/CC',
     'AB/AC',
     'AB/CB',
@@ -102,8 +102,8 @@ const _written = <int, List<String>>{
     'print 0.3,0.27,0.42,-5; 0.7,0.3,0.42,4; 0.29,0.72,0.42,3; 0.71,0.74,0.42,-4',
   ],
   5: [
-    'AABB/CCDD/.EE.',
     'AA/BC/DE',
+    'AABB/CCDD/.EE.',
     'AB/CD/EE',
     'AAABBB/CCDDEE',
     'AABBCC/DDDEEE',

@@ -106,7 +106,8 @@ fn beside(a: &Grey, b: &Grey) -> Option<(Similar, f32, f32)> {
 /// Whether the camera turned or went by, and how wide its lens is. Some neighbours are enough to tell.
 fn lens_of(greys: &[Grey], said: f32) -> f32 {
     let long = greys[0].wide.max(greys[0].high) as f32;
-    let guesses: Vec<f32> = if said > 0.0 { vec![said, 0.0, said * 0.84, said * 1.19] } else { vec![0.0, 0.6, 0.75, 0.95, 1.3, 2.0] };
+    let guesses: Vec<f32> =
+        if said > 0.0 { vec![said, 0.0, said * 0.84, said * 1.19] } else { vec![0.0, 0.6, 0.75, 0.95, 1.3, 2.0] };
     let pairs: Vec<usize> = match greys.len() - 1 {
         n if n <= 4 => (0..n).collect(),
         n => (0..4).map(|i| (i * 2 + 1) * n / 8).collect(),

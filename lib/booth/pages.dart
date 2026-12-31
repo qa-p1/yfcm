@@ -44,7 +44,7 @@ class Pages {
         for (final e in old.entries)
           if (e.key != 'moves') e.key: e.value,
         'page': doc.kind.name,
-        if (moves) ...{'moves': true, 'round': true},
+        if (moves) ...{'moves': true, 'round': true, 'pace': doc.made['pace'] ?? 8},
       };
       if (into != null) {
         await writeWhole(into.pageFile, utf8.encode(doc.write()));

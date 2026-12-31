@@ -61,6 +61,7 @@ final cameraModes = <ShootMode>[
     says: (run) => run.busy ? 'End the wide picture' : 'Begin a wide picture',
     panel: (_) => const WidePanel(),
     over: (_) => const WideOver(),
+    whole: true,
   ),
   ShootMode(
     id: 'clone',
@@ -82,4 +83,5 @@ final cameraModes = <ShootMode>[
     panel: (_) => const SlitPanel(),
     over: (_) => const SlitOver(),
   ),
+  const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
 ];

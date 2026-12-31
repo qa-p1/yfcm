@@ -282,7 +282,10 @@ mod tests {
             cells: n.iter().map(|n| Cell { files: vec!["1.jpg".into(); *n], ..Cell::default() }).collect(),
             ..Page::default()
         };
-        assert_eq!([page(&[]), page(&[1, 0, 1]), page(&[4, 6, 1]), page(&[14, 6]), page(&[40])].map(|p| p.frames()), [1, 1, 12, 14, 24]);
+        assert_eq!(
+            [page(&[]), page(&[1, 0, 1]), page(&[4, 6, 1]), page(&[14, 6]), page(&[40])].map(|p| p.frames()),
+            [1, 1, 12, 14, 24]
+        );
     }
 
     #[test]

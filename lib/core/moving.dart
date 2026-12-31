@@ -42,15 +42,20 @@ Future<void> readyPage(Shot shot) async {
 
 final _pages = <String, Future<void>>{};
 
-Future<void> _makePage(Shot shot) async {
+/// The same page, small and quick.
+Future<void> sketchPage(Shot shot, String to) => _makePage(shot, to: to, longest: 800);
+
+Future<void> _makePage(Shot shot, {String? to, int longest = 0}) async {
   final page = await shot.pageFile.readAsString();
   final made = (jsonDecode(page) as Map<String, dynamic>)['made'] as Map<String, dynamic>?;
   await Rust.ready();
   await rust.pageMake(
     page: page,
     folder: shot.folder,
-    wide: ((made?['wide'] as num?) ?? 2400).toInt(),
-    to: shot.originalPath,
+    wide: longest > 0
+        ? (longest * (shot.ratio < 1 ? shot.ratio : 1)).round()
+        : ((made?['wide'] as num?) ?? 2400).toInt(),
+    to: to ?? shot.originalPath,
     quality: 95,
     taken: shot.taken.toIso8601String().substring(0, 19).replaceAll('-', ':').replaceAll('T', ' '),
   );

@@ -12,6 +12,7 @@ enum Trouble {
   saveFailed('The photo could not be saved.', 'Try again.'),
   photosRefused('yfcm may not add to your photos.', 'It is safe in the roll of yfcm.'),
   shareFailed('This could not be shared.', 'Try again.'),
+  printFailed('This could not be printed.', 'Share the PDF, or try again.'),
   openFailed('This file could not be opened.', 'Try another one.');
 
   const Trouble(this.what, this.out);

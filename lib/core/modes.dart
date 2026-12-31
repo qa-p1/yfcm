@@ -21,6 +21,7 @@ class ShootMode {
     this.panel,
     this.over,
     this.page,
+    this.whole = false,
   });
 
   final String id;
@@ -53,6 +54,9 @@ class ShootMode {
 
   /// A page of its own in place of the camera page.
   final String? page;
+
+  /// The finder shows all that the lens sees, whatever shape is chosen.
+  final bool whole;
 }
 
 /// One photo with each press, as ever.
@@ -138,6 +142,8 @@ class ModeChoice extends Notifier<ShootMode> {
     state.leave?.call(ref);
     ref.read(runProvider.notifier).end();
     state = m;
+    final lying = ref.read(shooterProvider).lying;
+    ref.read(finderProvider.notifier).ask(shape: !m.whole ? null : (lying ? 4 / 3 : 3 / 4));
   }
 
   void use(ShootMode m) {

@@ -8,13 +8,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'body/picture.dart';
+import 'booth/stand.dart' show Party;
+import 'booth/tools.dart';
 import 'camera/modes.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
 import 'core/modes.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
-import 'core/slots.dart' show bodyPictureProvider, framesPageProvider;
+import 'core/slots.dart' show bodyPictureProvider, framesPageProvider, partyProvider, shotToolsProvider;
 import 'shelf/frames_page.dart';
 
 Future<void> main() async {
@@ -42,6 +44,8 @@ Future<void> main() async {
         settingsProvider.overrideWith(() => Settings(settings)),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
         modesProvider.overrideWithValue(cameraModes),
+        shotToolsProvider.overrideWith(boothTools),
+        partyProvider.overrideWith((ref) => Party.of(ref.watch(settingsProvider)) != null),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
       ],
       child: const YfcmApp(),

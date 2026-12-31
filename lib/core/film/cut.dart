@@ -119,6 +119,19 @@ class Cut {
   Join get open => _join(all['open']);
   Join get close => _join(all['close']);
 
+  /// The moment whose picture stands for the film. Null is up to yfcm.
+  double? get cover => (all['cover'] as num?)?.toDouble();
+
+  /// Nothing was cut away or changed: the file is what is seen.
+  bool get isAll {
+    final e = pieces.first;
+    return pieces.length == 1 &&
+        music.isEmpty &&
+        ratio == 0 &&
+        const {'id', 'film', 'from', 'to'}.containsAll(e.all.keys) &&
+        e.from == 0;
+  }
+
   /// The next number for a piece or a tune.
   int get next => [0, for (final e in pieces) e.id, for (final e in music) e.id].reduce((a, b) => a > b ? a : b) + 1;
 

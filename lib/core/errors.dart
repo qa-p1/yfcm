@@ -13,7 +13,11 @@ enum Trouble {
   photosRefused('yfcm may not add to your photos.', 'It is safe in the roll of yfcm.'),
   shareFailed('This could not be shared.', 'Try again.'),
   printFailed('This could not be printed.', 'Share the PDF, or try again.'),
-  openFailed('This file could not be opened.', 'Try another one.');
+  openFailed('This file could not be opened.', 'Try another one.'),
+  filmStrange('This device cannot open films of this kind.', 'The film itself is safe.'),
+  musicStrange('This device cannot play music of this kind.', 'Try MP3, WAV, FLAC or M4A.'),
+  exportFailed('The film could not be made.', 'Try again.'),
+  exportStopped('It was stopped.', 'Nothing was made.');
 
   const Trouble(this.what, this.out);
   final String what;

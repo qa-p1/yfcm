@@ -9,6 +9,8 @@ import 'bridge/api/photo.dart' as rust;
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
+import 'film/cut.dart' show CutShot;
+import 'film/room.dart';
 import 'log.dart';
 import 'moving.dart';
 import 'recipe.dart';
@@ -47,7 +49,7 @@ final handOverProvider = Provider<HandOver>((ref) {
       for (var n = 2; to.existsSync(); n++) {
         to = File(p.join(folder.path, '${p.withoutExtension(name)}-$n${p.extension(name)}'));
       }
-      await writeWhole(to, await file.readAsBytes());
+      await copyWhole(file, to);
     };
   }
   const door = MethodChannel('yfcm/capture');
@@ -130,8 +132,12 @@ class Darkroom extends Notifier<DarkroomState> {
         final small = _small.isNotEmpty;
         final id = (small ? _small : _full).removeAt(0);
         final shot = ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
-        if (shot == null || shot.isFilm) continue;
+        if (shot == null) continue;
         try {
+          if (shot.isFilm) {
+            await (small ? _filmView(shot) : _filmFinish(shot));
+            continue;
+          }
           if (small && shot.isPage && shot.seen == 0) await _glance(shot);
           await readyPage(shot);
           await (small ? _view(shot) : _finish(shot));
@@ -156,11 +162,11 @@ class Darkroom extends Notifier<DarkroomState> {
 
   /// The finished photo in full size, for sharing or a close look. It stays in the cache until the system needs the room.
   Future<File> finished(Shot shot) async {
+    if (shot.isFilm) return ref.read(filmRoomProvider).finished(shot);
     final out = File(
       p.join(ref.read(placesProvider).cache.path, 'ready', '${shot.seen}-${shot.rest['cooked'] ?? 0}', nameOf(shot)),
     );
     if (out.existsSync()) return out;
-    if (shot.isFilm) return File(shot.originalPath);
     await out.parent.create(recursive: true);
     await Rust.ready();
     await readyPage(shot);
@@ -175,6 +181,20 @@ class Darkroom extends Notifier<DarkroomState> {
       );
     }
     return File(part).rename(out.path);
+  }
+
+  /// A film that nothing stands for yet gets its picture.
+  Future<void> _filmView(Shot shot) async {
+    if (shot.seen == 0) await ref.read(filmRoomProvider).view(shot.id);
+  }
+
+  /// A film goes to the photos of the system as it was filmed. Making a cut one takes long, so that is up to the person.
+  Future<void> _filmFinish(Shot shot) async {
+    if (shot.saved || shot.isCut || !ref.read(settingsProvider).pick(saveFinished)) return;
+    if (ref.read(waitsProvider).contains(shot.id)) return;
+    final f = await ref.read(filmRoomProvider).finished(shot);
+    await ref.read(handOverProvider)(f, 'yfcm-${shot.id}${p.extension(f.path)}');
+    if (ref.mounted) await ref.read(shotsProvider.notifier).change(shot.id, (s) => s.copyWith(saved: true));
   }
 
   /// A new page is seen at once, and sharp a moment later.

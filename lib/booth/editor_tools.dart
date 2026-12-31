@@ -666,21 +666,23 @@ class _LayoutToolState extends State<_LayoutTool> {
         onTap: (v) => setState(() => _look = v),
       ),
       EditorTools._wrap([
+        ...tools._freeChip(),
+        if (d.filled < 16) DoChip(Ph.plus, 'Photos', () => unawaited(widget.desk.addPhotos())),
+      ]),
+      EditorTools._wrap([
         for (final l in layouts)
           if (l.count == n)
             LayoutThumb(
               l,
               ratio: d.ratio,
-              on: !d.free && l.id == now?.id,
+              on: l.id == now?.id && (!d.free || l.panes.first.shape == 'print'),
               onTap: () {
                 setState(() => _look = null);
-                widget.desk.put(arranged(d.make('free', null).make('layout', l.id)), step: true);
+                final next = arranged(d.make('free', null).make('layout', l.id));
+                // Prints that lie about are there to be pushed around.
+                widget.desk.put(l.panes.first.shape == 'print' ? freed(next) : next, step: true);
               },
             ),
-      ]),
-      EditorTools._wrap([
-        ...tools._freeChip(),
-        if (d.filled < 16) DoChip(Ph.plus, 'Photos', () => unawaited(widget.desk.addPhotos())),
       ]),
       if (d.aside.isNotEmpty)
         Text(

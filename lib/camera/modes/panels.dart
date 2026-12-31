@@ -82,16 +82,6 @@ class _Grows extends ConsumerWidget {
     final run = ref.watch(runProvider);
     final growing = ref.read(growingProvider.notifier);
     return ModeBar(
-      children: [
-        Semantics(
-          liveRegion: true,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text('${run.have} of ${run.want}', style: YfType.strong.copyWith(color: CameraColours.ink)),
-          ),
-        ),
-        ...more,
-      ],
       last: [
         const ModeLine(),
         ModeWord(
@@ -108,6 +98,16 @@ class _Grows extends ConsumerWidget {
           on: true,
           onTap: () => unawaited(growing.finish()),
         ),
+      ],
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text('${run.have} of ${run.want}', style: YfType.strong.copyWith(color: CameraColours.ink)),
+          ),
+        ),
+        ...more,
       ],
     );
   }

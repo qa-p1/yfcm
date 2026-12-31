@@ -92,6 +92,7 @@ class _KeypadState extends State<Keypad> with SingleTickerProviderStateMixin {
               style: YfType.body.copyWith(color: p.inkSoft),
             ),
           Semantics(
+            container: true,
             label: '${_typed.length} of 4 digits',
             liveRegion: true,
             child: AnimatedBuilder(

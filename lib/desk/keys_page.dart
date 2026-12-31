@@ -78,7 +78,7 @@ class _Place extends StatelessWidget {
                     Expanded(
                       child: Text(k.words, style: YfType.body.copyWith(color: p.inkSoft)),
                     ),
-                    KeyCaps(k),
+                    Flexible(child: KeyCaps(k)),
                   ],
                 ),
               ),
@@ -97,21 +97,26 @@ class KeyCaps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.yf;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      alignment: WrapAlignment.end,
       spacing: 4,
+      runSpacing: 4,
       children: [
         for (final c in of.caps)
           Container(
             constraints: const BoxConstraints(minWidth: 28),
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: p.raised,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: p.line),
             ),
-            child: Text(c, style: YfType.caption.copyWith(color: p.ink)),
+            // As narrow as its word.
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(c, style: YfType.caption.copyWith(color: p.ink)),
+            ),
           ),
       ],
     );

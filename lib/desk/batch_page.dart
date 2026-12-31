@@ -91,18 +91,9 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                   builder: (context, box) {
                     final wide = box.maxWidth >= 760;
                     final look = _Look(photo: shown?.path);
-                    final photos = Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 12,
-                      children: [
-                        const _Watching(),
-                        Expanded(
-                          child: items.isEmpty
-                              ? const _Nothing()
-                              : _Photos(shown: shown?.path, onShow: (path) => setState(() => _shown = path)),
-                        ),
-                      ],
-                    );
+                    final photos = items.isEmpty
+                        ? const _Nothing()
+                        : _Photos(shown: shown?.path, onShow: (path) => setState(() => _shown = path));
                     if (wide) {
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,18 +127,21 @@ class _Nothing extends ConsumerWidget {
   const _Nothing();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
-    padding: const EdgeInsets.symmetric(vertical: 24),
-    child: YfEmpty(
-      icon: Ph.stack,
-      title: 'Drop photos or folders',
-      detail: 'They all get the look on this page, one after the other. The files themselves stay as they are.',
-      action: YfPrimaryButton(
-        label: 'Choose a folder',
-        icon: Ph.folderOpen,
-        onTap: () => unawaited(ref.read(filesProvider).askFolder()),
+  Widget build(BuildContext context, WidgetRef ref) => ListView(
+    children: [
+      const _Watching(),
+      const SizedBox(height: 36),
+      YfEmpty(
+        icon: Ph.stack,
+        title: 'Drop photos or folders',
+        detail: 'They all get the look on this page, one after the other. The files themselves stay as they are.',
+        action: YfPrimaryButton(
+          label: 'Choose a folder',
+          icon: Ph.folderOpen,
+          onTap: () => unawaited(ref.read(filesProvider).askFolder()),
+        ),
       ),
-    ),
+    ],
   );
 }
 
@@ -167,6 +161,10 @@ class _Photos extends ConsumerWidget {
     final c = context.yf;
     return CustomScrollView(
       slivers: [
+        const SliverPadding(
+          padding: EdgeInsets.only(bottom: 12),
+          sliver: SliverToBoxAdapter(child: _Watching()),
+        ),
         if (wrong.isNotEmpty)
           SliverPadding(
             padding: const EdgeInsets.only(bottom: 12),

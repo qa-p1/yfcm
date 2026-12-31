@@ -60,7 +60,10 @@ class StartPage extends ConsumerWidget {
                             child: YfPrimaryButton(
                               label: 'Open photos',
                               icon: Ph.folderOpen,
-                              trailing: YfKey.open.caps.join(' '),
+                              // Large words need the room themselves.
+                              trailing: MediaQuery.textScalerOf(context).scale(10) > 12
+                                  ? null
+                                  : YfKey.open.caps.join(' '),
                               onTap: () => unawaited(ref.read(filesProvider).ask()),
                             ),
                           ),
@@ -87,7 +90,9 @@ class StartPage extends ConsumerWidget {
                   spacing: 8,
                   children: [
                     const KeyCaps(YfKey.help),
-                    Text('shows all keys', style: YfType.caption.copyWith(color: p.inkFaint)),
+                    Flexible(
+                      child: Text('shows all keys', style: YfType.caption.copyWith(color: p.inkFaint)),
+                    ),
                   ],
                 ),
               ),

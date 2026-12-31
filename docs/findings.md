@@ -34,3 +34,17 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - When passes follow the last step of the engine, its dither is turned off. With it, colours of a small palette flipped to their neighbour.
 - One shader with eighteen places that read the light took 11 seconds to compile on a software card. With one loop over a list it takes 0.4.
 - Own frames and cut-outs come in as PNG through `file_selector` (BSD). yfcm does not cut a person out of a photo by itself yet, so frame-8 takes a PNG that is cut out already.
+
+## Computers
+
+- Linux: V4L2 is spoken directly, so no GStreamer or PipeWire has to be there. A camera that only PipeWire knows, like one in a sandboxed package, is not found.
+- A photo with a webcam is the frame of the press in the size of the live picture. Only when the camera has pictures that are at least 1.4 times as large does it change its format for the shot, because that takes half a second.
+- The sizes that webcams promise are often not kept. `yfcm_best_format` wants 24 frames in a second first and size second, and takes JPEG over raw frames where the cable is too slow for them.
+- DNG is read by our own code in `rust/engine/src/files/raw.rs`: plain and lossless JPEG data, tiles and strips, Bayer patterns. Other RAW files give their built-in picture on Linux. RAW decoders with a free licence that suits (MIT, Apache) and more cameras were not found; the known ones are LGPL or GPL. Windows and macOS decode RAW themselves.
+- HEIF, WebP and TIFF on Linux go through gdk-pixbuf, which asks for loaders of the system. Where one is missing, yfcm says that it does not know the file.
+- The command `yfcm` is the app itself on Linux: it reads the words before GTK is touched, so it works without a screen. Windows cannot do both in one program, so `yfcm.com` stands beside `yfcm.exe`, and a console finds it first. On a Mac the app lives in the sandbox and may not read files that are only named, so a small helper, `yfcm.app/Contents/Helpers/yfcm`, loads the same library outside of it.
+- A part of the screen (desk-5) is cut out by the system itself: through the desktop portal on Linux, where there is one, and with the snipping tool on Windows. A sandboxed Mac app may not start one, so the button is not there on a Mac. A picture that the person cut out themselves can be dropped.
+- A backup is a ZIP without compression, because photos do not get smaller. Any program opens it, a stopped one goes on where it was, and every file is read back and compared by its sum. Bringing back adds what is missing and never replaces or deletes. The settings of before are kept beside.
+- A Mac gives an app no hand on the light of a camera, so there is no slider for it. The engine makes the zoom on all three systems.
+- appimagetool has no fixed version. `linux/pack.sh` writes its sum into the log. When somebody has checked one, it can be compared there.
+- The mac files are signed for one machine only ("ad hoc"), as there is no paid account. The first start needs a right click and "Open", or the button in the settings under Privacy and Security.

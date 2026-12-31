@@ -39,7 +39,7 @@ impl Play {
         if self != Self::Walkers {
             return Vec::new();
         }
-        (0..3u8).map(|i| 0.22 + 0.56 * (seconds * (0.10 + 0.03 * f32::from(i)) + f32::from(i) / 3.0).fract()).collect()
+        (0..3u8).map(|i| 0.22 + 0.56 * (seconds * (0.12 + 0.04 * f32::from(i)) + f32::from(i) / 3.0).fract()).collect()
     }
 
     /// The phone stands on something, as one does it for these.

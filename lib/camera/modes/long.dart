@@ -316,6 +316,28 @@ class _PolePainter extends CustomPainter {
   bool shouldRepaint(_PolePainter old) => old.at != at;
 }
 
+/// What helps the hand while a photo of the night is joined in the usual mode.
+class NightOver extends ConsumerWidget {
+  const NightOver({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(longProvider);
+    if (l.way != LongWay.night) return const SizedBox();
+    final (text, lit) = switch (l.now) {
+      final n? when n.lost => ('Hold it as you did at the start', true),
+      final n? when n.quick => ('A little calmer', true),
+      _ => ('Hold still', false),
+    };
+    return IgnorePointer(
+      child: Align(
+        alignment: const Alignment(0, -0.82),
+        child: Hint(text, lit: lit),
+      ),
+    );
+  }
+}
+
 /// The time that a photo of the night takes, in the top bar. A tap switches it off, and another one on again.
 class NightWord extends ConsumerWidget {
   const NightWord({super.key});

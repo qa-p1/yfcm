@@ -15,6 +15,7 @@ import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'grid.dart';
 import 'helpers.dart';
+import 'modes/long.dart';
 import 'prints.dart';
 
 /// The live picture with everything that lies on it, and what fingers do on it.
@@ -137,6 +138,7 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                   if (runs && !widget.small)
                     if (ref.watch(modeProvider).over case final over?)
                       IgnorePointer(key: ValueKey(ref.watch(modeProvider).id), child: over(context)),
+                  if (runs && !widget.small) const NightOver(),
                   if (runs) const _FocusBox(),
                   const IgnorePointer(child: _Blink()),
                   const IgnorePointer(child: _Countdown()),

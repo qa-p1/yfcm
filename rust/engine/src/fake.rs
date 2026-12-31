@@ -89,6 +89,9 @@ impl Fake {
         let pulled = s.pan != [0.0; 2];
         let calm = if s.play.stands() {
             0.0
+        } else if s.play == Play::Walkers {
+            // It slides over a flat scene where a hand would turn, and that fits only for small ways.
+            0.25
         } else if pulled {
             0.1
         } else {
@@ -140,10 +143,12 @@ impl Fake {
                 wgpu::Extent3d { width: line.len() as u32 / 4, height: 1, depth_or_array_layers: 1 },
             );
         };
-        for at in s.person.into_iter().chain(s.play.people(seconds)) {
+        // Those who only walk by are further away.
+        let by = s.play.people(seconds).into_iter().map(|at| (at, 0.4));
+        for (at, big) in s.person.map(|at| (at, 1.0)).into_iter().chain(by) {
             for y in 0..FEED.1 {
                 let row: Vec<Option<[u8; 4]>> =
-                    (0..FEED.0).map(|x| person(&shot.view, at, s.pan, x, y, FEED)).collect();
+                    (0..FEED.0).map(|x| person(&shot.view, at, big, s.pan, x, y, FEED)).collect();
                 let Some(from) = row.iter().position(Option::is_some) else { continue };
                 let line: Vec<u8> = row[from..].iter().map_while(|c| *c).flatten().collect();
                 write(from as u32, y, &line);
@@ -164,7 +169,7 @@ impl Fake {
         let mut p = self.engine.develop(&light, &look, &shot)?;
         if let (Some(at), crate::Pixels::Eight(px)) = (s.person, &mut p.pixels) {
             for (i, o) in (0u32..).zip(px.as_chunks_mut::<4>().0) {
-                if let Some(c) = person(&shot.view, at, s.pan, i % PHOTO.0, i / PHOTO.0, PHOTO) {
+                if let Some(c) = person(&shot.view, at, 1.0, s.pan, i % PHOTO.0, i / PHOTO.0, PHOTO) {
                     *o = c;
                 }
             }
@@ -174,10 +179,10 @@ impl Fake {
 }
 
 /// Somebody with a head, a striped shirt and trousers, or nothing at this pixel.
-fn person(view: &View, at: f32, pan: [f32; 2], x: u32, y: u32, size: (u32, u32)) -> Option<[u8; 4]> {
+fn person(view: &View, at: f32, big: f32, pan: [f32; 2], x: u32, y: u32, size: (u32, u32)) -> Option<[u8; 4]> {
     let p = view.at((x as f32 + 0.5) / size.0 as f32, (y as f32 + 0.5) / size.1 as f32);
     // Close things go by faster.
-    let (u, v) = (p.0 - at + pan[0] * 3.0, p.1 - 0.52);
+    let (u, v) = ((p.0 - at + pan[0] * 3.0) / big, (p.1 - 0.69) / big + 0.17);
     let part = |r: [u8; 3]| Some([r[0], r[1], r[2], 255]);
     if (u / 0.018).powi(2) + ((v + 0.125) / 0.03).powi(2) < 1.0 {
         return part(if v < -0.137 { [58, 40, 32] } else { [206, 158, 128] });

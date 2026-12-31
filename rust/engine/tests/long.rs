@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use yfcm_engine::{
-    Engine, Source, f16,
+    Engine, Fake, FakeSettings, Play, Source, f16,
     join::Photo,
     long::{Long, LongPlan, LongWay, matrix},
 };
@@ -306,4 +306,25 @@ fn it_ends_by_the_clock_and_keeps_what_is_there() {
     }
     assert_eq!(l.now.turn, 6);
     assert!(apart(&l.photo().unwrap(), |_| [0.4; 3], |_| true) < 0.01);
+}
+
+/// The camera made of scenes is seen by people who build this, so what it plays has to work as on a phone.
+#[test]
+fn the_camera_made_of_scenes_is_followed_too() {
+    let e = Engine::new().unwrap();
+    let (w, h, light) = common::scene("day");
+    let mut fake = Fake::new(e.gpu.clone(), &[(w, h, light.to_vec())]).unwrap();
+    for (play, way) in [(Play::Walkers, LongWay::Empty), (Play::Waves, LongWay::Smooth)] {
+        let mut l = Long::new(e.gpu.clone(), LongPlan { way, seconds: 60.0, focal: 0.75 }).unwrap();
+        let mut lost = 0;
+        for i in 0..24 {
+            let t = i as f32 * 0.3;
+            let s = FakeSettings { play, ..FakeSettings::default() };
+            let f = fake.frame(&s, t + 3.0).unwrap();
+            l.see(&f, Duration::from_secs_f32(t), None).unwrap();
+            lost += u32::from(l.now.lost);
+        }
+        show(if way == LongWay::Empty { "fake-empty" } else { "fake-smooth" }, &l.photo().unwrap());
+        assert!(lost < 3, "{way:?}: {lost} of 24 were not found, {:?}", l.now);
+    }
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import 'around/about_page.dart';
+import 'around/errand/errand_pages.dart';
 import 'around/remote/remote_page.dart';
 import 'around/settings_page.dart';
 import 'around/speaking.dart';
@@ -17,6 +18,7 @@ import 'booth/print_page.dart';
 import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
+import 'core/errand.dart';
 import 'core/words.dart';
 import 'edit/edit_page.dart';
 import 'roll/bring_in.dart';
@@ -41,7 +43,8 @@ import 'steal/steal_page.dart';
 
 /// The whole app. The camera page is the first page and always dark; the rest follows the system.
 class YfcmApp extends StatefulWidget {
-  const YfcmApp({super.key});
+  const YfcmApp({super.key, this.errand = Errand.none});
+  final Errand errand;
 
   @override
   State<YfcmApp> createState() => _YfcmAppState();
@@ -52,7 +55,10 @@ class _YfcmAppState extends State<YfcmApp> {
   late final _router = GoRouter(
     // Pictures of a page are taken without a finger that goes there.
     initialLocation: kDebugMode ? Platform.environment['YFCM_PAGE'] ?? '/' : '/',
+    redirect: (_, s) => widget.errand.way(s.uri),
     routes: [
+      GoRoute(path: '/since', pageBuilder: (_, s) => _over(s, const SincePage())),
+      GoRoute(path: '/closed', pageBuilder: (_, s) => _over(s, const ClosedPage())),
       GoRoute(path: '/', builder: (_, _) => const CameraPage()),
       GoRoute(path: '/numbers', builder: (_, _) => const NumbersPage()),
       GoRoute(
@@ -175,7 +181,9 @@ class _YfcmAppState extends State<YfcmApp> {
     darkTheme: yfTheme(YfBrand.yfcm.dark),
     routerConfig: _router,
     scaffoldMessengerKey: _words,
-    builder: (_, child) => isDesk
+    builder: (_, child) => widget.errand.closed
+        ? ErrandGuard(router: _router, child: child!)
+        : isDesk
         ? DeskShell(router: _router, words: _words, child: child!)
         : HandedDoor(
             router: _router,

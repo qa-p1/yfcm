@@ -115,6 +115,12 @@ impl Fake {
         (0.16 / grey).log2().clamp(-3.0, 3.0)
     }
 
+    /// The same for the meter, in steps of ISO times seconds. A night is far darker than a dim room.
+    fn dim(&self, s: &FakeSettings) -> f32 {
+        let m = self.missing(s);
+        m * 2.5 + (m - 1.0).max(0.0) * 3.0
+    }
+
     /// The light of one place alone.
     fn grey_at(&self, scene: usize, s: &FakeSettings, [x, y, r]: [f32; 3]) -> f32 {
         let view = Self::view(s, 0.0);
@@ -132,7 +138,7 @@ impl Fake {
     /// The light that the camera uses. What was not set by hand makes up for what was.
     pub fn meter(&self, s: &FakeSettings) -> Metered {
         // A usual picture of a scene needs this much of ISO times seconds.
-        let need = 0.25 * 2f32.powf(self.missing(s) * 2.5 + s.ev - if s.flash { 2.0 } else { 0.0 });
+        let need = 0.25 * 2f32.powf(self.dim(s) + s.ev - if s.flash { 2.0 } else { 0.0 });
         let iso = |v: f32| v.clamp(FAKE_ISO[0], FAKE_ISO[1]);
         let shutter = |v: f32| v.clamp(FAKE_SHUTTER[0], FAKE_SHUTTER[1]);
         let (i, t) = match (s.hand.iso.map(iso), s.hand.shutter.map(shutter)) {

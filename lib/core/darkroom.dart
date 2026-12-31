@@ -267,7 +267,7 @@ class Darkroom extends Notifier<DarkroomState> {
     if (shot.saved || shot.isCut || !ref.read(settingsProvider).pick(saveFinished)) return;
     if (ref.read(waitsProvider).contains(shot.id)) return;
     final f = await finished(shot);
-    await ref.read(handOverProvider)(f, nameOf(shot));
+    await ref.read(handOverProvider)(f, 'yfcm-${shot.id}${p.extension(f.path)}');
     if (ref.mounted) await ref.read(shotsProvider.notifier).change(shot.id, (s) => s.copyWith(saved: true));
   }
 

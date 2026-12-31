@@ -40,7 +40,22 @@ impl Camera {
         let shape = LiveShape { wide, high, quarters: 0, mirror: false, zoom: 1.0, seed: 3, fps, film: true };
         let live = live_open(shape, recipe.clone()).unwrap();
         let day = std::fs::read(root.join("test/scenes/day.hdr")).unwrap();
-        let shape = FakeShape { scene: 0, lens: 1.0, focus: 1.0, ev: 0.0, flash: false, person: None };
+        let shape = FakeShape {
+            scene: 0,
+            lens: 1.0,
+            focus: 1.0,
+            ev: 0.0,
+            flash: false,
+            person: None,
+            iso: None,
+            shutter: None,
+            near: None,
+            kelvin: None,
+            tint: None,
+            spot: None,
+            large: None,
+            depth: None,
+        };
         fake_start(live, vec![day], shape).unwrap();
         fake_sound(true);
         let stage = FilmStage { wide: size.0, high: size.1, turned: 0, front: false };

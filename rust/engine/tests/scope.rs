@@ -206,7 +206,7 @@ fn a_camera_set_by_hand_shows_what_was_set() {
     assert!(dark[1] < usual[1] * 0.8 && (m.off + 2.0).abs() < 0.01, "{dark:?} {usual:?} {m:?}");
     // With one of them held the other makes up for it, and the noise shows.
     let (same, noisy, m) = see(Hand { iso: Some(6400.0), ..Hand::default() }, 1);
-    let (night, calm, _) = see(Hand { iso: Some(100.0), ..Hand::default() }, 1);
+    let (night, calm, _) = see(Hand { iso: Some(200.0), ..Hand::default() }, 1);
     assert!((same[1] - night[1]).abs() < 12.0, "{same:?} {night:?}");
     assert!(noisy > calm * 1.3 && m.iso == 6400.0, "{noisy} {calm}");
     // White of a lamp in daylight is blue, white of shade is warm.

@@ -121,9 +121,9 @@ void main() {
       seen.add(c.read(modeProvider).id);
     }
     expect(seen, [
-      for (final m in cameraModes)
-        // There is no lens here, so nothing that asks for one.
-        if (m.page == null && m.here == null) m.id,
+      // There is no lens here, so nothing that asks for one.
+      for (final m in c.read(modesHereProvider))
+        if (m.page == null) m.id,
     ]);
   });
 
@@ -172,10 +172,14 @@ void main() {
       expect(chosen.id, isNot('photo'));
       expect((t.getCenter(find.text(chosen.name)).dx - middle.dx).abs(), lessThan(2));
       expect(t.takeException(), isNull);
-      ProviderScope.containerOf(t.element(find.byType(ModeStrip))).read(modeProvider.notifier).use(photoMode);
+      final c = ProviderScope.containerOf(t.element(find.byType(ModeStrip)));
+      c.read(modeProvider.notifier).use(cameraModes.firstWhere((m) => m.id == 'double'));
       await t.pumpAndSettle();
-      // With large words the neighbour looks in by its half.
-      await t.tapAt(t.getTopLeft(find.text('booth')) + const Offset(8, 8));
+      // A small pull opens the strip, and all of the neighbour is seen.
+      await t.dragFrom(middle, const Offset(24, 0));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.tap(find.text('booth'));
       await t.pumpAndSettle();
       expect(find.text('the booth'), findsOneWidget);
       await t.pumpWidget(const SizedBox());

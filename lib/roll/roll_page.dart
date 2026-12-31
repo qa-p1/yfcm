@@ -283,12 +283,6 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                       label: 'All looks on this photo',
                       onTap: () => unawaited(context.push('/all/${shot.id}')),
                     ),
-                  if (!shot.isFilm)
-                    GlassButton(
-                      icon: Ph.squaresFour,
-                      label: 'All looks on this photo',
-                      onTap: () => unawaited(context.push('/all/${shot.id}')),
-                    ),
                   GlassButton(
                     icon: shot.isFilm ? Ph.scissors : Ph.slidersHorizontal,
                     label: 'Edit',

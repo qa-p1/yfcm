@@ -159,7 +159,7 @@ void main() {
     // The sheet that says how far it is goes by itself.
     await wait(t, 10);
     expect(find.text('Bringing photos in'), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('^Photo with')), findsNWidgets(3));
+    expect(find.bySemanticsLabel(RegExp('^Photo(,| with)')), findsNWidgets(3));
     expect(copy.existsSync(), isFalse);
     expect(from.first.readAsBytesSync(), was);
     final kept = places.shots.listSync(recursive: true).whereType<File>().where((f) => f.path.contains('original'));

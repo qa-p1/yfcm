@@ -21,6 +21,7 @@ import 'desk/compare_page.dart';
 import 'desk/door.dart';
 import 'desk/keys_page.dart';
 import 'desk/shell.dart';
+import 'roll/data_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/arrange.dart';
@@ -54,6 +55,7 @@ class _YfcmAppState extends State<YfcmApp> {
         path: '/roll/:id',
         pageBuilder: (_, s) => _over(s, RollPage(start: s.pathParameters['id']!)),
       ),
+      GoRoute(path: '/data/:id', pageBuilder: (_, s) => _over(s, DataPage(s.pathParameters['id']!))),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(
         path: '/edit/:id',

@@ -21,6 +21,7 @@ import 'log.dart';
 import 'look/extras.dart';
 import 'looks.dart';
 import 'modes.dart';
+import 'noted.dart';
 import 'pro/by_hand.dart';
 import 'pro/steady.dart';
 import 'recipe.dart';
@@ -405,7 +406,8 @@ class Shooter extends Notifier<Shooting> {
   // ---- the look
 
   Recipe _recipe(Camera c, {DateTime? at}) {
-    final r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+    var r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+    if (signed(_settings) case final own?) r = r.copyWith(rest: {...r.rest, 'data': own});
     if (!ref.read(finderProvider).plain) return r;
     return r.copyWith(
       rest: {

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/darkroom.dart';
+import '../core/errors.dart';
 import '../core/files/whole.dart';
 import '../core/log.dart';
 import '../core/recipe.dart';
@@ -22,7 +23,14 @@ class EditStep {
 
 @immutable
 class WorkState {
-  const WorkState({required this.shot, required this.steps, required this.at, required this.now, this.moving = false});
+  const WorkState({
+    required this.shot,
+    required this.steps,
+    required this.at,
+    required this.now,
+    this.moving = false,
+    this.trouble,
+  });
   final Shot shot;
 
   /// From the photo as it was taken to the last thing that was done. Those after [at] were taken back.
@@ -33,15 +41,19 @@ class WorkState {
   final Recipe now;
   final bool moving;
 
+  /// The last step could not be kept on the disk.
+  final YfTrouble? trouble;
+
   bool get canUndo => at > 0 || moving;
   bool get canRedo => at < steps.length - 1 && !moving;
 
-  WorkState copyWith({List<EditStep>? steps, int? at, Recipe? now, bool? moving}) => WorkState(
+  WorkState copyWith({List<EditStep>? steps, int? at, Recipe? now, bool? moving, YfTrouble? trouble}) => WorkState(
     shot: shot,
     steps: steps ?? this.steps,
     at: at ?? this.at,
     now: now ?? this.now,
     moving: moving ?? this.moving,
+    trouble: trouble,
   );
 }
 
@@ -163,9 +175,14 @@ class Work extends Notifier<WorkState?> {
           await writeWhole(_file(s.shot), bytes);
           await writeWhole(s.shot.recipeFile, utf8.encode(s.now.write()));
         })
-        .onError((e, _) {
-          Log.say('history', e);
+        .onError((Object e, _) {
+          _failed(e);
         });
+  }
+
+  void _failed(Object e) {
+    final t = e is YfTrouble ? e : YfTrouble(isFull(e) ? Trouble.diskFull : Trouble.saveFailed, e);
+    if (ref.mounted) state = state?.copyWith(trouble: t);
   }
 
   /// Everything is on the disk.
@@ -182,8 +199,12 @@ class Work extends Notifier<WorkState?> {
     final room = ref.read(darkroomProvider.notifier);
     await _last;
     final shot = shots.now(s.shot.id) ?? s.shot;
-    await shots.cook(shot, s.now);
-    room.develop(shot.id);
+    try {
+      await shots.cook(shot, s.now);
+      room.develop(shot.id);
+    } on Object catch (e) {
+      _failed(e);
+    }
   }
 }
 

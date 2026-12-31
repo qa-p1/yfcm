@@ -1,4 +1,6 @@
 //! Finished pictures put together: into a shape for another app without cutting anything off, or two beside each other.
+use half::f16;
+
 use crate::{Picture, Pixels};
 
 /// What fills the room around a picture.
@@ -15,6 +17,17 @@ fn bytes(p: &Picture) -> Vec<u8> {
         Pixels::Deep(v) => v.iter().map(|v| (v.to_f32().clamp(0.0, 1.0) * 255.0 + 0.5) as u8).collect(),
     }
 }
+fn fine(v: &[u8]) -> Vec<f16> {
+    v.iter().map(|v| f16::from_f32(f32::from(*v) / 255.0)).collect()
+}
+
+/// Lays rows of `own`, `wide` pixels each, into `out` with rows of `line` pixels.
+fn lay<T: Copy>(out: &mut [T], line: usize, own: &[T], wide: usize, (x, y): (usize, usize)) {
+    for (i, row) in own.chunks_exact(wide * 4).enumerate() {
+        let at = ((y + i) * line + x) * 4;
+        out[at..at + row.len()].copy_from_slice(row);
+    }
+}
 
 /// The whole picture in the middle of a shape of width to height `ratio`. `rim` is what is free on the nearer sides, in
 /// parts of the longer side of the picture.
@@ -24,18 +37,24 @@ pub fn inside(p: &Picture, ratio: f32, rim: f32, around: Around) -> Picture {
     let (iw, ih) = (w + edge, h + edge);
     let (wide, high) = if iw / ih < ratio { (ih * ratio, ih) } else { (iw, iw / ratio) };
     let (wide, high) = ((wide.round() as u32).max(p.wide), (high.round() as u32).max(p.high));
-    let own = bytes(p);
-    let line = wide as usize * 4;
     let mut out = match around {
         Around::Colour([r, g, b]) => [r, g, b, 255].repeat((wide * high) as usize),
         Around::Blur => blurred(p, wide, high),
     };
-    let (x, y) = (((wide - p.wide) / 2) as usize * 4, ((high - p.high) / 2) as usize);
-    for (i, row) in own.chunks_exact(p.wide as usize * 4).enumerate() {
-        let at = (y + i) * line + x;
-        out[at..at + row.len()].copy_from_slice(row);
-    }
-    Picture { wide, high, pixels: Pixels::Eight(out) }
+    let at = (((wide - p.wide) / 2) as usize, ((high - p.high) / 2) as usize);
+    let pixels = match &p.pixels {
+        Pixels::Eight(own) => {
+            lay(&mut out, wide as usize, own, p.wide as usize, at);
+            Pixels::Eight(out)
+        }
+        // The rim needs no more than 8 bits, the picture keeps all it has.
+        Pixels::Deep(own) => {
+            let mut out = fine(&out);
+            lay(&mut out, wide as usize, own, p.wide as usize, at);
+            Pixels::Deep(out)
+        }
+    };
+    Picture { wide, high, pixels }
 }
 
 /// The picture so large that it fills a shape, very soft and a little darker.
@@ -101,34 +120,54 @@ pub fn pair(before: &Picture, after: &Picture, across: bool, half: bool) -> Opti
     if (before.wide, before.high) != (after.wide, after.high) {
         return None;
     }
-    let (w, h) = (before.wide as usize, before.high as usize);
-    let (a, b) = (bytes(before), bytes(after));
+    let size = (before.wide as usize, before.high as usize);
+    let ((wide, high), pixels) = match (&before.pixels, &after.pixels) {
+        (Pixels::Deep(a), Pixels::Deep(b)) => {
+            let (size, out) = joined(size, a, b, f16::ONE, across, half);
+            (size, Pixels::Deep(out))
+        }
+        _ => {
+            let (size, out) = joined(size, &bytes(before), &bytes(after), 255, across, half);
+            (size, Pixels::Eight(out))
+        }
+    };
+    Some(Picture { wide: wide as u32, high: high as u32, pixels })
+}
+
+fn joined<T: Copy>(
+    (w, h): (usize, usize),
+    a: &[T],
+    b: &[T],
+    white: T,
+    across: bool,
+    half: bool,
+) -> ((usize, usize), Vec<T>) {
     let line = (w.max(h) / 400).max(2);
-    let white = |n: usize| std::iter::repeat_n(255u8, n * 4);
-    let rows = |v: &[u8], y: usize, x0: usize, x1: usize| v[(y * w + x0) * 4..(y * w + x1) * 4].to_vec();
+    let white = |n: usize| std::iter::repeat_n(white, n * 4);
+    let rows = |v: &[T], y: usize, x0: usize, x1: usize| v[(y * w + x0) * 4..(y * w + x1) * 4].to_vec();
     let mut out = Vec::new();
-    let (wide, high) = if half {
+    let size = if half {
         let m = w / 2;
         for y in 0..h {
-            out.extend(rows(&a, y, 0, m - line / 2));
+            out.extend(rows(a, y, 0, m - line / 2));
             out.extend(white(line));
-            out.extend(rows(&b, y, m - line / 2 + line, w));
+            out.extend(rows(b, y, m - line / 2 + line, w));
         }
         (w, h)
     } else if across {
         for y in 0..h {
-            out.extend(rows(&a, y, 0, w));
+            out.extend(rows(a, y, 0, w));
             out.extend(white(line * 3));
-            out.extend(rows(&b, y, 0, w));
+            out.extend(rows(b, y, 0, w));
         }
         (2 * w + line * 3, h)
     } else {
-        out.extend(&a);
+        out.extend(a);
         out.extend(white(w * line * 3));
-        out.extend(&b);
+        out.extend(b);
         (w, 2 * h + line * 3)
     };
-    Some(Picture { wide: wide as u32, high: high as u32, pixels: Pixels::Eight(out) })
+    (size, out)
 }
 
 #[cfg(test)]
@@ -149,6 +188,18 @@ mod tests {
         assert_eq!((q.wide, q.high), (330, 587));
         assert_eq!(q.at(165, 290), p.at(0, 0));
         assert!((q.at(5, 5)[0] - 0.88 * 200.0 / 255.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn sixteen_bits_stay_sixteen() {
+        let v = f16::from_f32(0.500_5);
+        let p = Picture { wide: 40, high: 20, pixels: Pixels::Deep(vec![v; 40 * 20 * 4]) };
+        let q = inside(&p, 1.0, 0.0, Around::Colour([255; 3]));
+        assert_eq!((q.at(20, 20), q.at(1, 1)), ([v.to_f32(); 3], [1.0; 3]));
+        let q = pair(&p, &q, true, false);
+        assert!(q.is_none());
+        let q = pair(&p, &p, true, false).unwrap();
+        assert_eq!((q.at(1, 1), q.at(41, 1)), ([v.to_f32(); 3], [1.0; 3]));
     }
 
     #[test]

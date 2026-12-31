@@ -74,7 +74,7 @@ On an iPhone, a Mac and an Android phone, unless a step names one.
 
 1. Photos, plus, Photo library. No question for a permission comes. Choose 30 photos at once, among them a RAW, a portrait and one that is only in the cloud. All arrive, or a sentence names those that did not.
 2. Copy a photo in another app, then plus, Clipboard. On iOS the system may ask once.
-3. In the files app hold a photo, a DNG, a `.cube` and a `.yfcm`, choose Open in or Share, then yfcm. Try it with yfcm closed and with yfcm open. Photos go into the roll, the others ask whether to keep the camera.
+3. In the files app hold a photo, a DNG, a `.cube` and a `.yfcm`, choose Open in or Share, then yfcm. Try it with yfcm closed and with yfcm open. For photos it asks whether to bring them into the roll or steal the look. The others are among your own cameras, and a sentence says so.
 4. Look at the photo library afterwards: nothing in it has changed.
 5. Android: do step 3 from two different file managers, with one photo and with several.
 

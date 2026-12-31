@@ -127,19 +127,23 @@ fn main_colours(all: &[[f32; 3]]) -> Vec<u8> {
 /// Takes the look of one to six photos.
 pub fn steal_look(paths: Vec<String>) -> Result<Stolen, String> {
     let began = std::time::Instant::now();
-    let each: Vec<Option<(Vec<[f32; 3]>, Traits)>> = std::thread::scope(|s| {
-        let jobs: Vec<_> = paths
-            .iter()
-            .take(6)
-            .map(|p| {
-                s.spawn(move || {
+    // Six photos of 48 million pixels at once would be more memory than a phone gives, so large files go in pairs.
+    let large = |p: &String| std::fs::metadata(p).is_ok_and(|m| m.len() > 4 << 20);
+    let paths = &paths[..paths.len().min(6)];
+    let together = if paths.iter().any(large) { 2 } else { 6 };
+    let each: Vec<Option<(Vec<[f32; 3]>, Traits)>> = paths
+        .chunks(together)
+        .flat_map(|some| {
+            std::thread::scope(|s| {
+                let one = |p: &String| {
                     let p = opened(p)?;
                     Some((p.small(), measure_by(p.wide, p.high, |i| p.at(i))))
-                })
+                };
+                let jobs: Vec<_> = some.iter().map(|p| s.spawn(move || one(p))).collect();
+                jobs.into_iter().map(|j| j.join().unwrap_or(None)).collect::<Vec<_>>()
             })
-            .collect();
-        jobs.into_iter().map(|j| j.join().unwrap_or(None)).collect()
-    });
+        })
+        .collect();
     let (mut pixels, mut traits) = (Vec::new(), Vec::new());
     for (p, t) in each.into_iter().flatten() {
         pixels.extend(p);
@@ -237,6 +241,7 @@ pub struct CubeFile {
 /// What cannot be read is left out; the second number says how many that were.
 pub fn cubes_in(paths: Vec<String>) -> Result<(Vec<CubeFile>, u32), String> {
     let mut found: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut wrong = 0;
     let is_cube = |n: &str| n.to_lowercase().ends_with(".cube");
     let mut folders = Vec::new();
     let mut files: Vec<std::path::PathBuf> = Vec::new();
@@ -260,16 +265,22 @@ pub fn cubes_in(paths: Vec<String>) -> Result<(Vec<CubeFile>, u32), String> {
     }
     files.sort();
     for p in &files {
-        let Ok(data) = std::fs::read(p) else { continue };
+        let Ok(data) = std::fs::read(p) else {
+            wrong += 1;
+            continue;
+        };
         let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
         if data.starts_with(b"PK") {
-            found.extend(unzip(&data, is_cube).unwrap_or_default());
+            match unzip(&data, is_cube) {
+                Some(tables) => found.extend(tables),
+                None => wrong += 1,
+            }
         } else {
             found.push((name, data));
         }
     }
     let home = crate::rooms::home();
-    let (mut out, mut wrong) = (Vec::new(), 0);
+    let mut out = Vec::new();
     for (name, data) in found {
         let Ok((title, table)) = read_cube(&String::from_utf8_lossy(&data)) else {
             wrong += 1;

@@ -15,6 +15,7 @@ import '../core/cameras.dart';
 import '../core/darkroom.dart';
 import '../core/easel.dart';
 import '../core/edits.dart';
+import '../core/errors.dart';
 import '../core/files/places.dart';
 import '../core/log.dart';
 import '../core/look/editors.dart';
@@ -188,6 +189,9 @@ class _EditPageState extends ConsumerState<EditPage> {
   Widget build(BuildContext context) {
     final s = ref.watch(workProvider(widget.id));
     ref.listen(targetProvider, (_, _) => setState(() {}));
+    ref.listen(workProvider(widget.id).select((s) => s?.trouble), (_, t) {
+      if (t != null) showYfToast(context, '${t.trouble.what} ${t.trouble.out}');
+    });
     return Theme(
       data: yfTheme(YfBrand.yfcm.dark),
       child: Builder(
@@ -798,8 +802,12 @@ class _EditPageState extends ConsumerState<EditPage> {
       case 'paste':
         _paste();
       case 'keep':
-        final name = await showKeep(context, ref, s.now);
-        if (name != null && context.mounted) showYfToast(context, '$name is among your cameras.');
+        try {
+          final name = await showKeep(context, ref, s.now);
+          if (name != null && context.mounted) showYfToast(context, '$name is among your cameras.');
+        } on YfTrouble catch (e) {
+          if (context.mounted) showYfToast(context, '${e.trouble.what} ${e.trouble.out}');
+        }
       case 'over':
         _work.step('Started over', s.steps.first.recipe);
     }

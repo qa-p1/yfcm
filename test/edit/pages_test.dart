@@ -133,13 +133,16 @@ void main() {
     await t.runAsync(() => setHome(path: places.data.path));
     final from = [File('assets/samples/canal.jpg').absolute, File('assets/samples/meadow.jpg').absolute];
     final bad = File('${places.cache.path}/bad.jpg')..writeAsStringSync('no photo');
+    // As the picker of a phone hands it over: a copy that is ours.
+    final copy = File('${places.cache.path}/in/1/coffee.jpg')..createSync(recursive: true);
+    copy.writeAsBytesSync(File('assets/samples/coffee.jpg').readAsBytesSync());
     final was = from.first.readAsBytesSync();
     await t.pumpWidget(
       inApp(
         const GridPage(),
         places: places,
         overrides: [
-          pickPhotosProvider.overrideWithValue((_, {most = 0}) async => [...from, bad]),
+          pickPhotosProvider.overrideWithValue((_, {most = 0}) async => [...from, copy, bad]),
         ],
         others: {'/roll/:id': (s) => RollPage(start: s.pathParameters['id']!)},
       ),
@@ -148,15 +151,19 @@ void main() {
     await t.tap(find.bySemanticsLabel('Bring photos in'));
     await wait(t, 4);
     await t.tap(find.text('Files'));
-    final said = find.text('2 photos are in your roll. 1 could not be opened.');
+    final said = find.text('3 photos are in your roll. 1 could not be opened.');
     for (var i = 0; i < 60 && said.evaluate().isEmpty; i++) {
       await wait(t, 3);
     }
     expect(said, findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('^Photo with')), findsNWidgets(2));
+    // The sheet that says how far it is goes by itself.
+    await wait(t, 10);
+    expect(find.text('Bringing photos in'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Photo with')), findsNWidgets(3));
+    expect(copy.existsSync(), isFalse);
     expect(from.first.readAsBytesSync(), was);
     final kept = places.shots.listSync(recursive: true).whereType<File>().where((f) => f.path.contains('original'));
-    expect(kept.length, 2);
+    expect(kept.length, 3);
     await t.pump(const Duration(seconds: 3));
     await t.pumpWidget(const SizedBox());
     await wait(t, 20);

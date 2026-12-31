@@ -18,6 +18,7 @@ import '../recipe.dart';
 import '../rust.dart';
 import '../shots.dart';
 import 'places.dart';
+import 'whole.dart';
 
 const _door = MethodChannel('yfcm/photos');
 
@@ -154,15 +155,26 @@ class Importer {
         await shots.add(shot);
         _ref.read(darkroomProvider.notifier).develop(shot.id);
         out.add(shot);
+        // What the system had copied for us is in the roll now. A file of the person is never touched.
+        if (p.isWithin(p.join(_ref.read(placesProvider).cache.path, 'in'), f.path)) unawaited(_drop(f));
       } on Object catch (e) {
         Log.say('import', e);
         wrong++;
         if (folder != null) unawaited(folder.delete(recursive: true).then((_) {}, onError: (Object _) {}));
-        if (e is YfTrouble && e.trouble == Trouble.diskFull) rethrow;
+        // The next ones will not fit either.
+        if (isFull(e) || (e is YfTrouble && e.trouble == Trouble.diskFull)) throw YfTrouble(Trouble.diskFull, e);
       }
       done?.call(i + 1);
     }
     return (out, wrong);
+  }
+
+  static Future<void> _drop(File copy) async {
+    try {
+      await copy.delete();
+    } on Object catch (e) {
+      Log.say('copy', e);
+    }
   }
 
   /// A portrait photo of a phone knows how deep it is, and a soft lamp can use that.

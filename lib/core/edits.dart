@@ -108,13 +108,23 @@ extension Edited on Recipe {
     }
     for (final part in parts) {
       for (final k in part.edit) {
-        r = r.withEdit(k, from.edit[k]);
+        r = r.withEdit(k, part == EditPart.local ? _placesFor(from.edit[k]) : from.edit[k]);
       }
       for (final k in part.rest) {
         r = r.withRest(k, from.rest[k]);
       }
     }
     return r;
+  }
+
+  /// Where the sky or a person is was found in one photo and is wrong in every other.
+  static Object? _placesFor(Object? places) {
+    if (places is! List) return null;
+    final out = [
+      for (final p in places)
+        if (p is! Map || p['file'] == null) p,
+    ];
+    return out.isEmpty ? null : out;
   }
 
   /// The parts that say anything here.

@@ -79,12 +79,11 @@ Future<String?> showKeep(BuildContext context, WidgetRef ref, Recipe recipe) asy
       ],
     ),
   );
-  final said = name.text.trim();
+  final typed = name.text.trim();
   name.dispose();
   if (yes != true) return null;
-  await ref
-      .read(ownCamerasProvider.notifier)
-      .add(cameraOf(recipe, name: said.isEmpty ? 'My camera' : said, from: from));
+  final said = typed.isEmpty ? 'My camera' : typed;
+  await ref.read(ownCamerasProvider.notifier).add(cameraOf(recipe, name: said, from: from));
   return said;
 }
 

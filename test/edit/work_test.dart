@@ -8,6 +8,7 @@ import 'package:yfcm/core/albums.dart';
 import 'package:yfcm/core/cameras.dart';
 import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/edits.dart';
+import 'package:yfcm/core/errors.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/looks.dart';
 import 'package:yfcm/core/recipe.dart';
@@ -130,6 +131,33 @@ void main() {
     expect(room.asked.toSet().length, 3);
     await copy.putBack(was);
     expect((await all.first.recipe()).write(), was[all.first]!.write());
+  });
+
+  test('a step that finds no room says so, and the next one is kept again', () async {
+    final c = open(), id = c.read(shotsProvider).first.id;
+    final w = await work(c, id);
+    // Something stands where the file should go.
+    final wall = Directory('${c.read(shotsProvider).first.folder}/history.json')..createSync();
+    File('${wall.path}/x').createSync();
+    w.step('Exposure', c.read(workProvider(id))!.now.withEdit('light', {'ev': 1.0}));
+    await w.kept;
+    expect(c.read(workProvider(id))!.trouble?.trouble, Trouble.saveFailed);
+    wall.deleteSync(recursive: true);
+    w.step('Exposure', c.read(workProvider(id))!.now.withEdit('light', {'ev': 2.0}));
+    await w.kept;
+    expect(c.read(workProvider(id))!.trouble, isNull);
+    expect(File(wall.path).existsSync(), isTrue);
+  });
+
+  test('a sky that was found in one photo is not pasted onto another', () {
+    final from = Recipe.of(camera('ruby')).withEdit('local', [
+      {'kind': 'sky', 'file': 'shots/a/place-sky.png'},
+      {'kind': 'circle', 'x': 0.5},
+    ]);
+    final to = Recipe.of(camera('neon')).pasted(from, {EditPart.local});
+    expect(to.edit['local'], [
+      {'kind': 'circle', 'x': 0.5},
+    ]);
   });
 
   test('another camera takes its own paper along and leaves what was chosen', () {

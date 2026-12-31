@@ -28,7 +28,7 @@ What each task of this group left behind, and what the next person must know. Ev
 - `lib/core/own_cameras.dart` keeps cameras of the person, one small JSON file each, and `camerasProvider` adds them to the 88.
 - `lib/steal/steal_page.dart` at `/steal`: one to six photos in, what was taken out, with a slider for each. `theft.dart` is its state. `builder_page.dart` at `/build` has every number of the engine, `numbers.dart` says what they are called. `scan_page.dart` at `/scan` reads codes from the live picture and from photos.
 - `yours_page.dart` is given to the shelf through `yoursPageProvider`. It takes the scroll controller of the sheet.
-- `give.dart` sends a camera on as a file, a link, a code or a table. `receive.dart` takes any of them in and always asks before a camera is kept. `door.dart` does the same for what another app or the command line hands over.
+- `give.dart` sends a camera on as a file, a link, a code or a table. `receive.dart` takes any of them in. It asks before it keeps a camera from a link or a code, and says what came out of files. `door.dart` does the same for what another app or the command line hands over.
 - `lib/core/albums.dart` has the open album, and the camera it remembers when it was asked to.
 
 ## Seen

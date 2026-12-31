@@ -23,7 +23,7 @@ class Easel extends ChangeNotifier {
 
   rust.EaselFacts? _facts;
   Future<rust.EaselFacts>? _opening;
-  int? _whole;
+  Future<int>? _whole;
   bool _over = false;
 
   ui.Image? _image;
@@ -109,11 +109,8 @@ class Easel extends ChangeNotifier {
   /// Every pixel, for a very close look.
   Future<ui.Image> full(Recipe recipe) async {
     await open();
-    _whole ??= (await rust.easelOpen(d: develop, enough: 0)).id;
-    final id = _whole!;
-    final image = await imageOf(await rust.easelDraw(id: id, recipe: recipe.write(), longest: 8000));
-    if (_over) unawaited(rust.easelClose(id: id));
-    return image;
+    final id = await (_whole ??= rust.easelOpen(d: develop, enough: 0).then((f) => f.id));
+    return imageOf(await rust.easelDraw(id: id, recipe: recipe.write(), longest: 8000));
   }
 
   rust.EaselShape? shape(Recipe recipe) =>
@@ -124,7 +121,7 @@ class Easel extends ChangeNotifier {
     _over = true;
     _finer?.cancel();
     if (_facts != null) unawaited(rust.easelClose(id: _facts!.id));
-    if (_whole != null) unawaited(rust.easelClose(id: _whole!));
+    unawaited(_whole?.then((id) => rust.easelClose(id: id), onError: (Object _) {}));
     _image?.dispose();
     super.dispose();
   }

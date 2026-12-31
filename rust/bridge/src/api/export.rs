@@ -55,9 +55,9 @@ fn data_of(mut exif: Exif, a: &ExportAs, camera: &str) -> Option<Exif> {
 pub fn export_photo(d: Develop, to: String, how: ExportAs) -> Result<Made, String> {
     let began = Instant::now();
     let said = |e: yfcm_engine::EngineError| e.to_string();
-    let deep = matches!(how.kind, FileKind::Png16 | FileKind::Tiff16) && how.before.is_none() && how.shape <= 0.0;
+    let deep = matches!(how.kind, FileKind::Png16 | FileKind::Tiff16);
     let before = match &how.before {
-        Some(recipe) => Some(make(&Develop { recipe: recipe.clone(), ..d.clone() }, false, |p, _, _| Ok(p))?),
+        Some(recipe) => Some(make(&Develop { recipe: recipe.clone(), ..d.clone() }, deep, |p, _, _| Ok(p))?),
         None => None,
     };
     make(&d, deep, |p, exif, recipe| {

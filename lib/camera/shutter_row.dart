@@ -51,7 +51,7 @@ class ShutterRow extends ConsumerWidget {
       children: [
         if (films) const FilmPause() else const LastPhoto(),
         if (films) const SizedBox.square(dimension: 48) else CameraButton(axis: axis, onTap: onCameras),
-        Shutter(axis: axis),
+        Shutter(key: const ValueKey('shutter'), axis: axis),
         if (films)
           const FilmLock()
         else

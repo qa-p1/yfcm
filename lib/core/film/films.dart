@@ -322,7 +322,9 @@ class Films extends Notifier<FilmNow> {
         lapse: lapse,
       );
       _seen = false;
-      ref.read(runProvider.notifier).put(const ModeRun(busy: true));
+      ref.read(runProvider.notifier)
+        ..put(const ModeRun(busy: true))
+        ..stop = end;
       _tick();
     } on Object catch (e) {
       state = state.copyWith(on: false);

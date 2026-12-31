@@ -27,7 +27,7 @@ final filmModes = <ShootMode>[
   ),
   ShootMode(
     id: 'lapse',
-    name: 'time lapse',
+    name: 'lapse',
     icon: Ph.clockCountdown,
     films: true,
     press: _press,

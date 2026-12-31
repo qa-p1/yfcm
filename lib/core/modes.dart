@@ -103,9 +103,20 @@ class ModeRun {
 class ModeRuns extends Notifier<ModeRun> {
   @override
   ModeRun build() => const ModeRun();
+
+  /// Ends what is on its way when that did not begin with the shutter of the mode, like a film that came out of a photo.
+  Future<void> Function()? stop;
+
   void put(ModeRun now) => state = now;
-  void end() => state = const ModeRun();
+  void end() {
+    stop = null;
+    state = const ModeRun();
+  }
 }
+
+/// The hands of a mode. What it does may listen to the camera and to the choice of the mode, so neither of them may read it
+/// by itself, or they would wait for each other.
+final modeHandsProvider = Provider<Ref>((ref) => ref);
 
 final runProvider = NotifierProvider<ModeRuns, ModeRun>(ModeRuns.new);
 
@@ -143,7 +154,7 @@ class ModeChoice extends Notifier<ShootMode> {
 
   void _put(ShootMode m) {
     if (m.id == state.id) return;
-    state.leave?.call(ref);
+    state.leave?.call(ref.read(modeHandsProvider));
     ref.read(runProvider.notifier).end();
     state = m;
     final lying = ref.read(shooterProvider).lying;
@@ -169,7 +180,7 @@ class ModeChoice extends Notifier<ShootMode> {
 
   /// The camera page goes to the back: what was begun is ended.
   void rest() {
-    state.leave?.call(ref);
+    state.leave?.call(ref.read(modeHandsProvider));
     ref.read(runProvider.notifier).end();
   }
 }

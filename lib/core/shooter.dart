@@ -558,9 +558,10 @@ class Shooter extends Notifier<Shooting> {
 
   /// What the shutter does in the mode that is on.
   void _go(int row) {
-    final own = ref.read(modeProvider).press;
+    final stop = ref.read(runProvider.notifier).stop;
+    final own = stop == null ? ref.read(modeProvider).press : (_) => stop();
     if (own != null) {
-      unawaited(own(ref).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+      unawaited(own(ref.read(modeHandsProvider)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
     } else {
       unawaited(row > 1 ? _row(row) : shoot());
     }

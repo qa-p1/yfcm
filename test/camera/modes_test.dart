@@ -113,6 +113,8 @@ void main() {
   test('a step goes along the strip, past pages, and ends at its ends', () async {
     final c = await start(plain);
     final modes = c.read(modeProvider.notifier);
+    // Film stands to the left of photo, and nothing before it.
+    expect(modes.step(-1)?.id, 'video');
     expect(modes.step(-1), isNull);
     final seen = [c.read(modeProvider).id];
     while (modes.step(1) != null) {
@@ -148,7 +150,7 @@ void main() {
   testWidgets('a tap chooses, a pull shows more and chooses, a page opens only by a tap', (t) async {
     for (final (size, words) in const [(Size(320, 640), 1.6), (Size(390, 844), 1.0), (Size(1280, 800), 1.0)]) {
       asPhone(t, size: size, words: words);
-      await t.pumpWidget(strip());
+      await t.pumpWidget(strip(modes: [...cameraModes.where((m) => !m.films)]));
       await t.pumpAndSettle();
       expect(t.getSize(find.byType(ModeStrip)).height, 44);
       for (final e in find.descendant(of: find.byType(ModeStrip), matching: find.byType(Tap)).evaluate()) {

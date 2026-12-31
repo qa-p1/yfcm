@@ -9,8 +9,10 @@ import 'modes/sweeping.dart';
 
 /// The modes of the camera page, in the order of the strip. A new one comes in here with one entry.
 final cameraModes = <ShootMode>[
+  // Film and photo stand beside each other, as in the camera app of a phone. The app starts with a photo.
+  filmModes.first,
   photoMode,
-  ...filmModes,
+  ...filmModes.skip(1),
   const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
   ShootMode(
     id: 'double',

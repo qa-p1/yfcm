@@ -1,0 +1,270 @@
+// Films, the shutter that is held, and bursts, without an engine.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:yfcm/camera/modes.dart';
+import 'package:yfcm/camera/shutter_row.dart';
+import 'package:yfcm/core/burst.dart';
+import 'package:yfcm/core/capture/hands.dart';
+import 'package:yfcm/core/capture/shake.dart';
+import 'package:yfcm/core/darkroom.dart';
+import 'package:yfcm/core/errors.dart';
+import 'package:yfcm/core/files/places.dart';
+import 'package:yfcm/core/film/films.dart';
+import 'package:yfcm/core/film/reel.dart';
+import 'package:yfcm/core/live.dart';
+import 'package:yfcm/core/modes.dart';
+import 'package:yfcm/core/shooter.dart';
+import 'package:yfcm/core/shots.dart';
+
+import '../help/app.dart';
+import '../help/camera.dart';
+import '../help/film.dart';
+import '../help/shelf.dart';
+
+class _Quiet extends Darkroom {
+  @override
+  void develop(String id) {}
+}
+
+void main() {
+  late ProviderContainer ref;
+  late Places places;
+  late TestReel reel;
+  late TestHands hands;
+  late TestCamera camera;
+
+  Future<void> open(WidgetTester t, {Map<String, Object?> settings = const {}, String mode = 'photo'}) async {
+    asPhone(t);
+    places = tempPlaces();
+    reel = TestReel();
+    hands = TestHands();
+    camera = TestCamera();
+    await t.pumpWidget(
+      inApp(
+        Builder(
+          builder: (context) {
+            ref = ProviderScope.containerOf(context);
+            return Material(
+              type: MaterialType.transparency,
+              child: Center(child: ShutterRow(onControls: () {}, controls: false)),
+            );
+          },
+        ),
+        places: places,
+        settings: {'camera': 'ruby', ...settings},
+        overrides: [
+          ...shelfOverrides(camera: camera),
+          darkroomProvider.overrideWith(_Quiet.new),
+          shakeProvider.overrideWithValue(const Stream.empty()),
+          openLiveProvider.overrideWithValue((_, recipe) async => TestLive()),
+          modesProvider.overrideWithValue(cameraModes),
+          reelProvider.overrideWithValue(reel),
+          handsProvider.overrideWithValue(hands),
+          judgeProvider.overrideWithValue((paths) async => [for (final (i, _) in paths.indexed) i == 2 ? 1 : 0.2]),
+        ],
+      ),
+    );
+    await onDisk(t);
+    ref
+      ..listen(shooterProvider, (_, _) {})
+      ..listen(filmsProvider, (_, _) {});
+    unawaited(ref.read(shooterProvider.notifier).open());
+    await onDisk(t);
+    if (mode != 'photo') {
+      ref.read(modeProvider.notifier).use(cameraModes.firstWhere((m) => m.id == mode));
+      await onDisk(t);
+    }
+  }
+
+  /// Real files are written while time goes by.
+  Future<void> wait(WidgetTester t, [int ms = 100]) async {
+    for (var i = 0; i < ms / 10; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 3)));
+      await t.pump(const Duration(milliseconds: 10));
+    }
+  }
+
+  Future<void> rest(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  }
+
+  List<Shot> roll() => ref.read(shotsProvider);
+
+  testWidgets('the red button begins and ends a film, and it lies in the roll with its look beside it', (t) async {
+    await open(t, mode: 'video');
+    expect(reel.staged, isNotNull);
+    expect(reel.staged!.high / reel.staged!.wide, closeTo(16 / 9, 0.01));
+    await t.tap(find.bySemanticsLabel('Film'));
+    await wait(t);
+    expect(ref.read(filmingProvider), isTrue);
+    expect(reel.orders.single.plan.fps, 30);
+    expect(reel.orders.single.plan.rate, 48000);
+    await t.tap(find.bySemanticsLabel('Pause'));
+    await wait(t);
+    expect(reel.pauses, [true]);
+    await t.tap(find.bySemanticsLabel('Go on'));
+    await wait(t);
+    expect(reel.pauses, [true, false]);
+    // A photo in the middle of it.
+    await t.tap(find.bySemanticsLabel('Take a photo'));
+    await wait(t, 200);
+    expect(roll().single.isFilm, isFalse);
+    await t.tap(find.bySemanticsLabel('Stop filming'));
+    await wait(t, 300);
+    final film = roll().firstWhere((s) => s.isFilm);
+    expect(film.original, 'original.mp4');
+    expect(film.rest['looked'], 'film.mp4');
+    expect(film.rest['seconds'], 2.5);
+    expect(ref.read(filmingProvider), isFalse);
+    // The film was the shot, so no photo was taken by the camera.
+    expect(camera.taken, 0);
+    await rest(t);
+  });
+
+  testWidgets('without its plain film the one with the look is the original, and the recipe says so', (t) async {
+    await open(t, mode: 'video', settings: {'filmKeep': false});
+    await t.tap(find.bySemanticsLabel('Film'));
+    await wait(t);
+    await t.tap(find.bySemanticsLabel('Stop filming'));
+    await wait(t, 300);
+    expect(reel.orders.single.plain, isEmpty);
+    final film = roll().single;
+    expect((film.original, film.rest['looked']), ('original.mp4', null));
+    expect((await t.runAsync(film.recipe))!.rest['baked'], true);
+    await rest(t);
+  });
+
+  testWidgets('without a microphone it films in silence and says so', (t) async {
+    await open(t, mode: 'video');
+    hands.heard = Heard.refused;
+    ref.read(filmsProvider.notifier);
+    ref.read(modeProvider.notifier).step(1);
+    ref.read(modeProvider.notifier).step(-1);
+    await wait(t);
+    await t.tap(find.bySemanticsLabel('Film'));
+    await wait(t);
+    expect(reel.orders.single.plan.rate, 0);
+    expect(ref.read(shooterProvider).trouble, Trouble.earsRefused);
+    // Only the press asks. Choosing the mode does not.
+    expect(hands.asked.last, isTrue);
+    expect(hands.asked.first, isFalse);
+    await t.tap(find.bySemanticsLabel('Stop filming'));
+    await wait(t, 300);
+    await rest(t);
+  });
+
+  testWidgets('a full disk ends the film, and it is kept', (t) async {
+    await open(t, mode: 'video');
+    await t.tap(find.bySemanticsLabel('Film'));
+    await wait(t);
+    reel
+      ..seconds = 4
+      ..trouble = 'full';
+    await wait(t, 600);
+    expect(ref.read(filmingProvider), isFalse);
+    expect(ref.read(shooterProvider).trouble, Trouble.filmFull);
+    expect(roll().single.isFilm, isTrue);
+    await rest(t);
+  });
+
+  testWidgets('a tap takes a photo; held, it films as long as the finger stays and the photo is not kept', (t) async {
+    await open(t);
+    final shutter = t.getCenter(find.byType(Shutter));
+    await t.tapAt(shutter);
+    await wait(t, 200);
+    expect(roll().single.isFilm, isFalse);
+    final g = await t.startGesture(shutter);
+    await wait(t, 600);
+    expect(ref.read(filmingProvider), isTrue);
+    expect(ref.read(modeProvider).id, 'photo');
+    await g.up();
+    await wait(t, 400);
+    expect(ref.read(filmingProvider), isFalse);
+    expect(roll().where((s) => s.isFilm && s.gone == null), hasLength(1));
+    expect(roll().where((s) => !s.isFilm && s.gone == null), hasLength(1));
+    await rest(t);
+  });
+
+  testWidgets('slid to the right it goes on without the finger, until the next press', (t) async {
+    await open(t);
+    final shutter = t.getCenter(find.byType(Shutter));
+    final g = await t.startGesture(shutter);
+    await wait(t, 600);
+    await g.moveBy(const Offset(40, 0));
+    await wait(t);
+    await g.moveBy(const Offset(40, 0));
+    await wait(t);
+    await g.up();
+    await wait(t, 300);
+    expect(ref.read(filmingProvider), isTrue);
+    await t.tapAt(shutter);
+    await wait(t, 400);
+    expect(ref.read(filmingProvider), isFalse);
+    expect(roll().where((s) => s.isFilm), hasLength(1));
+    await rest(t);
+  });
+
+  testWidgets('slid to the left it takes photos until the finger goes, and suggests the best', (t) async {
+    await open(t);
+    final g = await t.startGesture(t.getCenter(find.byType(Shutter)));
+    await wait(t, 60);
+    await g.moveBy(const Offset(-40, 0));
+    await wait(t, 300);
+    expect(ref.read(burstProvider), greaterThan(2));
+    await g.up();
+    await wait(t, 500);
+    expect(ref.read(burstProvider), isNull);
+    final burst = roll().singleWhere((s) => s.gone == null);
+    expect(burst.burst.length, greaterThan(2));
+    expect(burst.best.first, burst.burst[2]);
+    expect(burst.original, burst.burst[2]);
+    for (final n in burst.burst) {
+      expect(File(p.join(burst.folder, n)).existsSync(), isTrue);
+    }
+    expect(camera.told.any((s) => s.quick), isTrue);
+    expect(camera.told.last.quick, isFalse);
+    final kept = await t.runAsync(() => ref.read(burstProvider.notifier).keep(burst, burst.burst.take(2), rest: false));
+    expect(kept, hasLength(2));
+    await wait(t);
+    expect(roll().where((s) => s.gone == null), hasLength(2));
+    await rest(t);
+  });
+
+  testWidgets('the last seconds are kept while the mode is on, and one press makes a film of them', (t) async {
+    await open(t, mode: 'before', settings: {'holdUp': 10});
+    expect(reel.rings.last, 10);
+    await t.tap(find.bySemanticsLabel('Keep the last seconds'));
+    await wait(t, 300);
+    expect(reel.saves.single.before, 10);
+    expect(roll().single.isFilm, isTrue);
+    ref.read(modeProvider.notifier).use(photoMode);
+    await wait(t);
+    expect(reel.rings.last, 0);
+    expect(reel.staged, isNull);
+    await rest(t);
+  });
+
+  testWidgets('a time lapse has no sound and says how quick it is', (t) async {
+    await open(t, mode: 'lapse', settings: {'lapseTimes': 60});
+    await t.tap(find.bySemanticsLabel('Begin a time lapse'));
+    await wait(t);
+    expect((reel.orders.single.lapse, reel.orders.single.plan.rate), (60, 0));
+    await t.tap(find.bySemanticsLabel('End the time lapse'));
+    await wait(t, 300);
+    expect(roll().single.rest['lapse'], 60);
+    await rest(t);
+  });
+
+  test('the best of a burst are far from each other and nearly as good', () {
+    final names = [for (var i = 0; i < 24; i++) '$i'];
+    final how = [for (var i = 0; i < 24; i++) i == 5 || i == 6 || i == 20 ? 0.9 + i / 1000 : 0.1];
+    expect(pickBest(names, how), ['20', '6']);
+    expect(pickBest(['a'], [0]), ['a']);
+  });
+}

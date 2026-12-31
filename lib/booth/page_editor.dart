@@ -204,7 +204,12 @@ class _PageEditorState extends ConsumerState<PageEditor> implements PageDesk {
   Future<void> addPhotos({int? into}) async {
     final d = doc;
     final room = d.kind == PageKind.contact ? 60 : (into != null ? 1 : max(1, 16 - d.filled));
-    final got = await pickShots(context, title: into != null ? 'A photo for this place' : 'More photos', most: room);
+    final got = await pickShots(
+      context,
+      title: into != null ? 'A photo for this place' : 'More photos',
+      most: room,
+      films: true,
+    );
     if (got.isEmpty || !mounted) return;
     if (into != null) {
       put(doc.cell(into, (c) => {...windowOf(c), ...photoFrom(got.first)}), step: true);

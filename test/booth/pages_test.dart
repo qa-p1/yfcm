@@ -9,14 +9,17 @@ import 'package:yfcm/booth/arrange.dart';
 import 'package:yfcm/booth/page_doc.dart';
 import 'package:yfcm/booth/pages.dart';
 import 'package:yfcm/booth/templates.dart';
+import 'package:yfcm/core/bridge/api/cutting.dart' as cut;
 import 'package:yfcm/core/bridge/api/page.dart' as rust;
 import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/files/places.dart';
+import 'package:yfcm/core/film/room.dart';
 import 'package:yfcm/core/moving.dart';
 import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/shots.dart';
 
 import '../help/app.dart';
+import '../help/film.dart';
 
 void main() {
   late Places places;
@@ -135,5 +138,33 @@ void main() {
     expect(now.moves, isTrue);
     expect(handed.last, 'yfcm-${page.id}.gif');
     expect(File(now.movingPath).readAsBytesSync().take(3), 'GIF'.codeUnits);
+  });
+
+  test('a film plays on a page, and the page is shared as a film with its sound', () async {
+    // The film is the only shot of its day.
+    final id = await filmInRoll(places, seconds: 1);
+    app.dispose();
+    app = start();
+    await app.read(shotsProvider.notifier).again();
+    final shots = await roll();
+    final film = shots.firstWhere((s) => s.id == id);
+    await app.read(filmRoomProvider).view(id);
+    final still = shots.firstWhere((s) => !s.isFilm);
+    final page = await app.read(pagesProvider).keep(collage([film, still]));
+    await app.read(darkroomProvider.notifier).idle();
+    final now = app.read(shotsProvider).firstWhere((s) => s.id == page.id);
+    expect((now.plays, now.moves, now.saved), (true, true, true));
+    final names = Directory(page.folder).listSync().map((f) => p.basename(f.path)).toSet();
+    expect(names, containsAll(['photo-1.jpg', 'photo-1-film.mov', 'view.gif']));
+    expect(handed, ['yfcm-${page.id}.mov']);
+    final out = await app.read(darkroomProvider.notifier).finished(now);
+    final said = await cut.filmSaid(path: out.path);
+    expect((said.sound, said.high), (true, 1920));
+    expect(said.seconds, closeTo(1, 0.1));
+    // On paper it is a picture.
+    final sheet = await app
+        .read(pagesProvider)
+        .keep(freshPage(PageKind.contact, [photoFrom(film), photoFrom(still)], seed: 4, date: 'today'));
+    expect(app.read(shotsProvider).firstWhere((s) => s.id == sheet.id).plays, isFalse);
   });
 }

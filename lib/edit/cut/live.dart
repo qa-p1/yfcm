@@ -15,35 +15,6 @@ import 'work.dart';
 /// A live photo is so long, and its photo stands in the middle.
 const liveLong = 3.0;
 
-/// The part of a cut film from one moment to another, as a cut of its own.
-Cut partOf(Cut cut, double from, double to) {
-  var c = cut;
-  // Behind first, so that the times before it stay.
-  for (final (t, behind) in [(to, true), (from, false)]) {
-    if (rust.cutSplit(doc: c.write(), t: t) case final split?) c = Cut.read(split);
-    final spans = rust.cutLine(doc: c.write()).spans;
-    final keep = {
-      for (final s in spans)
-        if (behind ? s.begins + s.lead < t - 0.03 : s.begins + s.long > t + 0.03) s.piece,
-    };
-    if (keep.isEmpty) continue;
-    c = c.withPieces([
-      for (final (i, e) in c.pieces.indexed)
-        if (keep.contains(i)) e,
-    ]);
-  }
-  if (from > 0.03) c = c.withPiece(0, (e) => e.withJoin(const (kind: JoinKind.cut, long: 0.5)));
-  return c
-      .withEnd(
-        open: from > 0.03 ? const (kind: JoinKind.cut, long: 0.5) : null,
-        close: const (kind: JoinKind.cut, long: 0.5),
-      )
-      .withMusic([
-        for (final m in c.music)
-          if (m.at < to) m.at >= from ? m.put('at', m.at - from) : m.put('at', 0.0).put('from', m.from + from - m.at),
-      ]);
-}
-
 /// Two files that belong together for an iPhone. Others get one file.
 bool get _two => Platform.isIOS || Platform.isMacOS;
 

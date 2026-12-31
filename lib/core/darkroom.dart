@@ -163,6 +163,7 @@ class Darkroom extends Notifier<DarkroomState> {
   /// The finished photo in full size, for sharing or a close look. It stays in the cache until the system needs the room.
   Future<File> finished(Shot shot) async {
     if (shot.isFilm) return ref.read(filmRoomProvider).finished(shot);
+    if (shot.plays) return ref.read(filmRoomProvider).page(shot);
     final out = File(
       p.join(ref.read(placesProvider).cache.path, 'ready', '${shot.seen}-${shot.rest['cooked'] ?? 0}', nameOf(shot)),
     );
@@ -192,7 +193,7 @@ class Darkroom extends Notifier<DarkroomState> {
   Future<void> _filmFinish(Shot shot) async {
     if (shot.saved || shot.isCut || !ref.read(settingsProvider).pick(saveFinished)) return;
     if (ref.read(waitsProvider).contains(shot.id)) return;
-    final f = await ref.read(filmRoomProvider).finished(shot);
+    final f = await finished(shot);
     await ref.read(handOverProvider)(f, 'yfcm-${shot.id}${p.extension(f.path)}');
     if (ref.mounted) await ref.read(shotsProvider.notifier).change(shot.id, (s) => s.copyWith(saved: true));
   }
@@ -220,6 +221,7 @@ class Darkroom extends Notifier<DarkroomState> {
   }
 
   Future<void> _finish(Shot shot) async {
+    if (shot.plays) return _filmFinish(shot);
     if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
     // The finished picture lies beside the original. Only the photos of the system would show it too early.
     if (ref.read(waitsProvider).contains(shot.id)) return;

@@ -53,7 +53,10 @@ class PageDoc {
   int get filled => cells.where(hasPhoto).length;
 
   /// Some of its photos are several pictures.
-  bool get moves => kind != PageKind.contact && cells.any((c) => ((c['files'] as List?)?.length ?? 0) > 1);
+  bool get moves => kind != PageKind.contact && (plays || cells.any((c) => ((c['files'] as List?)?.length ?? 0) > 1));
+
+  /// Films play on it. Paper cannot do that, so a contact sheet shows a picture of each.
+  bool get plays => kind != PageKind.contact && cells.any((c) => c['film'] != null);
 
   PageDoc with_(String key, Object? value) => PageDoc(json.with_(key, value));
   PageDoc make(String key, Object? value) => with_('made', made.with_(key, value));
@@ -67,7 +70,7 @@ class PageDoc {
 bool hasPhoto(Part c) => c['shot'] != null || ((c['files'] as List?)?.isNotEmpty ?? false);
 
 /// What belongs to the photo (`own` is its shape, `view` a smaller one for the screen) and goes with it from window to window. All else belongs to the window.
-const photoWords = {'shot', 'files', 'recipe', 'view', 'own', 'zoom', 'shift'};
+const photoWords = {'shot', 'files', 'film', 'recipe', 'view', 'own', 'zoom', 'shift'};
 
 Part photoOf(Part cell) => {
   for (final e in cell.entries)

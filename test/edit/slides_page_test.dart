@@ -69,7 +69,11 @@ void main() {
   testWidgets('a film with sound comes into the roll', (t) async {
     asPhone(t);
     late File tune;
-    final c = await page(t, 2, overrides: [pickMusicProvider.overrideWithValue(() async => tune)]);
+    final c = await page(
+      t,
+      2,
+      overrides: [pickMusicProvider.overrideWithValue(() async => tune), slidesLongestProvider.overrideWithValue(300)],
+    );
     final folder = Directory(c.read(shotsProvider).first.folder).parent.path;
     tune = (await t.runAsync(() => smallFilm('$folder/tune.mov', seconds: 1)))!;
     await t.ensureVisible(find.text('Add music'));
@@ -87,7 +91,7 @@ void main() {
     final job = c.read(filmJobsProvider).single;
     expect(job.trouble, isNull);
     final said = (await t.runAsync(() => rust.filmSaid(path: job.file.path)))!;
-    expect((said.wide, said.high, said.sound), (1920, 1280, true));
+    expect((said.wide, said.high, said.sound), (300, 200, true));
     expect(said.seconds, closeTo(3, 0.1));
     expect(c.read(shotsProvider).where((s) => s.isFilm), hasLength(1));
     expect(find.text('Slide show ready'), findsOneWidget);

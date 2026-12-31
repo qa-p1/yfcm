@@ -24,6 +24,9 @@ const filmEndings = ['mov', 'mp4', 'm4v', 'mkv', 'webm', '3gp', 'avi'];
 
 bool isFilmFile(String path) => filmEndings.contains(p.extension(path).toLowerCase().replaceFirst('.', ''));
 
+/// A page with films plays no longer than this. `LONGEST` in `rust/bridge/src/cutting/leaf.rs`.
+const pageLongest = 60.0;
+
 /// How a film becomes a file.
 rust.CutPack cutPack({
   String kind = FilmKind.usual,
@@ -100,12 +103,7 @@ class FilmRoom {
       ),
     );
     if (to.existsSync()) return to;
-    final jobs = _ref.read(filmJobsProvider.notifier);
-    final job = await jobs.start('Film', to, (to) => export(shot, to, cutPack(taken: shot.taken)), quiet: true);
-    final done = await jobs.wait(job.id);
-    if (done == null) throw YfTrouble(Trouble.exportStopped);
-    if (done.trouble case final t?) throw YfTrouble(t, 'export');
-    return done.file;
+    return _wait(to, 'Film', (to) => export(shot, to, cutPack(taken: shot.taken)));
   }
 
   /// What plays in the roll: the cut and how it is developed. The file that was filmed with its look costs less than
@@ -126,6 +124,55 @@ class FilmRoom {
     if (name is! String) return null;
     final own = File(p.join(shot.folder, name));
     return own.existsSync() ? own : null;
+  }
+
+  /// Writes the film of a shot, or of a live photo, small enough for a window of a page. No longer than a page plays.
+  Future<File> small(Shot shot, String to) async {
+    var cut = shot.isFilm ? await cutOf(shot) : await firstCut(shot);
+    if (rust.cutLine(doc: cut.write()).long > pageLongest) cut = partOf(cut, 0, pageLongest);
+    final base = filmBase(await shot.recipe());
+    return _wait(
+      File('$to.${await FilmWriter.ending()}'),
+      'Film for the page',
+      (to) => rust.cutExport(
+        folder: shot.folder,
+        doc: cut.write(),
+        recipe: base.write(),
+        to: to,
+        pack: cutPack(longest: 1280, taken: shot.taken),
+      ),
+    );
+  }
+
+  /// A page with films as a film with their sound.
+  Future<File> page(Shot shot) async {
+    final to = File(
+      p.join(
+        _ref.read(placesProvider).cache.path,
+        'ready',
+        '${shot.seen}-${shot.rest['cooked'] ?? 0}',
+        'yfcm-${shot.id}.${await FilmWriter.ending()}',
+      ),
+    );
+    return to.existsSync() ? to : _wait(to, 'Film', (to) => exportPage(shot, to));
+  }
+
+  /// Begins to write a page whose photos move.
+  Future<int> exportPage(Shot shot, String to) async => rust.pageExport(
+    page: await File(p.join(shot.folder, 'page.json')).readAsString(),
+    folder: shot.folder,
+    to: to,
+    pace: ((shot.rest['pace'] as num?) ?? 8).toDouble(),
+    round: shot.rest['round'] == true,
+    pack: cutPack(longest: 1920, taken: shot.taken),
+  );
+
+  Future<File> _wait(File to, String name, Future<int> Function(String to) begin) async {
+    final jobs = _ref.read(filmJobsProvider.notifier);
+    final done = await jobs.wait((await jobs.start(name, to, begin, quiet: true)).id);
+    if (done == null) throw YfTrouble(Trouble.exportStopped);
+    if (done.trouble case final t?) throw YfTrouble(t, 'export');
+    return done.file;
   }
 
   /// Begins to write the film of a shot, and gives the number of the export.

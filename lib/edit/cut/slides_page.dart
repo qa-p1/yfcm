@@ -36,6 +36,9 @@ import '../../core/widgets/shot_picker.dart';
 import '../tools/knobs.dart' show ToolButton, tidy;
 import 'line.dart' show clock;
 
+/// The longest side of the film. A test makes a small one.
+final slidesLongestProvider = Provider<int>((_) => 1920);
+
 /// Photos as an evening with a slide projector: each falls into its place with a click, stands for a while and is lifted
 /// out. What comes out is a film with its sound.
 class SlidesPage extends ConsumerStatefulWidget {
@@ -247,7 +250,7 @@ class _SlidesPageState extends ConsumerState<SlidesPage> with SingleTickerProvid
               folder: _folder.path,
               doc: _doc(),
               to: path,
-              pack: cutPack(longest: 1920, pace: 30, taken: now, camera: 'slides'),
+              pack: cutPack(longest: ref.read(slidesLongestProvider), pace: 30, taken: now, camera: 'slides'),
             ),
             finish: (film) async {
               // It stands in the roll, where it can be cut like any other film.

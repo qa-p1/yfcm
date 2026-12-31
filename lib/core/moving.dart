@@ -26,6 +26,9 @@ extension Moves on Shot {
   bool get moves => rest['moves'] == true;
   String get movingPath => p.join(folder, 'view.gif');
 
+  /// A page on which films play. It is shared as a film, because a GIF has no sound.
+  bool get plays => isPage && rest['plays'] == true;
+
   /// A page with several photos. Its document can be opened again, and its original is what the document looks like.
   bool get isPage => rest['page'] != null;
   File get pageFile => File(p.join(folder, 'page.json'));

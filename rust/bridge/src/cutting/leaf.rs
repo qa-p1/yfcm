@@ -39,7 +39,8 @@ pub struct Leaf {
     known: HashMap<(usize, usize, u32), Option<Shown>>,
     /// Pictures in a second for photos that are several pictures.
     pace: f64,
-    round: bool,
+    /// Which picture of those photos is shown when.
+    order: Vec<usize>,
     long: f64,
     composer: Composer,
     plain: Look,
@@ -62,9 +63,11 @@ impl Leaf {
         }
         let pace = pace.clamp(1.0, 30.0);
         let reel = films.iter().flatten().map(|f| f.reader.facts().seconds).fold(0.0, f64::max).min(LONGEST);
-        let steps = yfcm_engine::join::order(page.frames(), round).len();
+        // Alone on its page a photo may have as many pictures as it likes.
+        let count = if let [one] = &page.cells[..] { one.files.len().max(1) } else { page.frames() };
+        let order = yfcm_engine::join::order(count, round);
         // Photos that are over in a moment go round a few times.
-        let short = steps as f64 / pace;
+        let short = order.len() as f64 / pace;
         let long = if reel > 0.0 { reel } else { short * (3.0 / short).ceil().clamp(1.0, 20.0) };
         let heard: Vec<Music> = (page.cells.iter())
             .filter_map(|c| c.film.clone())
@@ -75,7 +78,7 @@ impl Leaf {
             films,
             known: HashMap::new(),
             pace,
-            round,
+            order,
             long,
             composer: Composer::new(gpu.clone()),
             plain,
@@ -149,8 +152,8 @@ impl Leaf {
 
     /// The whole page at a moment.
     pub fn picture(&mut self, t: f64, wide: u32) -> Result<yfcm_engine::Picture, String> {
-        let order = yfcm_engine::join::order(self.page.frames(), self.round);
-        let step = order.get((t * self.pace + 1e-6) as usize % order.len().max(1)).copied().unwrap_or(0);
+        let step = (t * self.pace + 1e-6) as usize % self.order.len().max(1);
+        let step = self.order.get(step).copied().unwrap_or(0);
         let mut all = Vec::with_capacity(self.films.len());
         for i in 0..self.films.len() {
             if self.films[i].is_some() {

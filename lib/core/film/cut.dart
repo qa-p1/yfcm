@@ -202,16 +202,18 @@ Future<Cut> cutOf(Shot shot) async {
 }
 
 /// All of the film as it was filmed: in the shape, the mirror and the zoom that the person saw.
+/// Of a live photo it is the film beside it.
 Future<Cut> firstCut(Shot shot) async {
   await Rust.ready();
-  final said = await rust.filmSaid(path: shot.originalPath);
+  final name = shot.isFilm ? shot.original : shot.film!;
+  final said = await rust.filmSaid(path: p.join(shot.folder, name));
   final r = await shot.recipe();
   final own = said.wide / said.high, baked = CutShot.isBaked(r);
   final shape = baked ? 0.0 : r.rest.number('shape');
   final zoom = baked ? 1.0 : r.rest.number('cut', 1);
   final slow = shot.rest['slow'];
   return Cut.whole(
-    shot.original,
+    name,
     said.seconds,
     ratio: shape > 0 && (shape / own - 1).abs() > 0.02 ? shape : 0,
     more: {
@@ -223,4 +225,33 @@ Future<Cut> firstCut(Shot shot) async {
       if (slow is num && slow > 1) 'speed': 1 / slow,
     },
   );
+}
+
+/// The part of a cut film from one moment to another, as a cut of its own.
+Cut partOf(Cut cut, double from, double to) {
+  var c = cut;
+  // Behind first, so that the times before it stay.
+  for (final (t, behind) in [(to, true), (from, false)]) {
+    if (rust.cutSplit(doc: c.write(), t: t) case final split?) c = Cut.read(split);
+    final spans = rust.cutLine(doc: c.write()).spans;
+    final keep = {
+      for (final s in spans)
+        if (behind ? s.begins + s.lead < t - 0.03 : s.begins + s.long > t + 0.03) s.piece,
+    };
+    if (keep.isEmpty) continue;
+    c = c.withPieces([
+      for (final (i, e) in c.pieces.indexed)
+        if (keep.contains(i)) e,
+    ]);
+  }
+  if (from > 0.03) c = c.withPiece(0, (e) => e.withJoin(const (kind: JoinKind.cut, long: 0.5)));
+  return c
+      .withEnd(
+        open: from > 0.03 ? const (kind: JoinKind.cut, long: 0.5) : null,
+        close: const (kind: JoinKind.cut, long: 0.5),
+      )
+      .withMusic([
+        for (final m in c.music)
+          if (m.at < to) m.at >= from ? m.put('at', m.at - from) : m.put('at', 0.0).put('from', m.from + from - m.at),
+      ]);
 }

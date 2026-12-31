@@ -345,7 +345,7 @@ pub mod android {
         jni_sig, jni_str,
         objects::{JByteBuffer, JClass, JObject, JString},
         refs::Global,
-        sys::{jboolean, jint, jlong},
+        sys::{jboolean, jfloat, jint, jlong},
     };
     use ndk_sys::{
         ANativeWindow_fromSurface, AndroidBitmap_getInfo, AndroidBitmap_lockPixels, AndroidBitmap_unlockPixels,
@@ -390,6 +390,20 @@ pub mod android {
         let Some(r) = room(live as u32) else { return 0 };
         let (wide, high) = hold(&r.live).settings.size;
         i64::from(wide) << 32 | i64::from(high)
+    }
+
+    /// How the phone stands, see `yfcm_live_motion`.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_io_github_qap1_yfcm_1native_Native_motion<'a>(
+        _: EnvUnowned<'a>,
+        _: JClass<'a>,
+        live: jint,
+        x: jfloat,
+        y: jfloat,
+        z: jfloat,
+        w: jfloat,
+    ) {
+        super::yfcm_live_motion(live as u32, x, y, z, w);
     }
 
     /// Gives the live picture a surface, or takes it away when it is null. After that the old one is not touched any more.

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -177,6 +178,17 @@ class LongLight extends Notifier<Long> {
       return;
     }
     _look = Timer.periodic(const Duration(milliseconds: 100), (_) => _ask());
+    if (seconds > 10) unawaited(_bright(true));
+  }
+
+  /// A phone that goes dark on its own would end a sky of half an hour after thirty seconds.
+  static Future<void> _bright(bool on) async {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    try {
+      await const MethodChannel('yfcm/paper').invokeMethod<void>('awake', {'on': on});
+    } on Object catch (e) {
+      Log.say('awake', e);
+    }
   }
 
   Map<String, Object?> _facts(Shooting s) {
@@ -230,6 +242,7 @@ class LongLight extends Notifier<Long> {
     _look = null;
     _folder = null;
     _shooter.hold(null);
+    unawaited(_bright(false));
     try {
       if (wrong != null) {
         final full = '$wrong'.contains('disk is full');

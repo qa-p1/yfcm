@@ -43,6 +43,10 @@ internal object Native {
         matrix: Int,
         full: Boolean,
     ): Int
+
+    /** How the phone stands: a quaternion that brings its own axes (right, up, out of the screen) to those of the world. */
+    @JvmStatic
+    external fun motion(live: Int, x: Float, y: Float, z: Float, w: Float)
 }
 
 /** A photo that the system opened, for Rust, which reads both fields and recycles the bitmap. */

@@ -1,6 +1,7 @@
 package io.github.qap1.yfcm_native
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * How the phone, its sensor and its screen are turned against each other. Everything is in quarters clockwise, 0 to 3.
@@ -84,5 +85,18 @@ internal class Shakes {
 
     private companion object {
         const val STRONG = 11.0
+    }
+}
+
+/** The same light in another way: more time and less gain. */
+internal object Share {
+    /**
+     * As much of [wish] as the light allows. In the sun the time stays short, because no gain can go below the lowest. All
+     * times are in nanoseconds.
+     */
+    fun light(iso: Int, time: Long, wish: Long, isos: IntRange, times: LongRange): Pair<Int, Long> {
+        val light = iso.toDouble() * time
+        val t = minOf(wish.toDouble(), light / isos.first).coerceIn(times.first.toDouble(), times.last.toDouble())
+        return (light / t).roundToInt().coerceIn(isos.first, isos.last) to t.toLong()
     }
 }

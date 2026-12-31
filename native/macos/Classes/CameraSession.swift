@@ -144,9 +144,24 @@ final class CameraSession: NSObject {
     photos.maxPhotoQualityPrioritization = .balanced
   }
 
+  /// For long light: a camera that changes its light or its focus in the middle would leave a step in the picture.
+  private func hold(_ on: Bool) {
+    guard on != held, let d = input?.device, (try? d.lockForConfiguration()) != nil else { return }
+    held = on
+    let light: AVCaptureDevice.ExposureMode = on ? .locked : .continuousAutoExposure
+    let white: AVCaptureDevice.WhiteBalanceMode = on ? .locked : .continuousAutoWhiteBalance
+    let focus: AVCaptureDevice.FocusMode = on ? .locked : .continuousAutoFocus
+    if d.isExposureModeSupported(light) { d.exposureMode = light }
+    if d.isWhiteBalanceModeSupported(white) { d.whiteBalanceMode = white }
+    if d.isFocusModeSupported(focus) { d.focusMode = focus }
+    d.unlockForConfiguration()
+  }
+  private var held = false
+
   func set(_ args: [String: Any]) {
     queue.async { [self] in
       zoom = args["zoom"] as? Double ?? zoom
+      hold(args["hold"] is Double)
       // The engine cuts. No camera of a Mac has a zoom that is better.
       send(["cut": max(1, zoom)])
     }
@@ -225,6 +240,7 @@ final class CameraSession: NSObject {
   func close(_ done: @escaping () -> Void) {
     queue.async { [self] in
       wanted = false
+      hold(false)
       stop()
       tell("closed")
       done()

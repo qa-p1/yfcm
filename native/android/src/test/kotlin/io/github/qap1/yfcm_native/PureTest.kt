@@ -173,4 +173,16 @@ class SizesTest {
         // Walking is not strong enough.
         assertNull(s.push(3f, -4f, 0f, 9_300_000_000L))
     }
+
+    @Test
+    fun longLightTakesMoreTimeAndLessGain() {
+        val isos = 50..3200
+        val times = 10_000L..1_000_000_000L
+        // In the dark all of the time is used, and the gain goes down as much.
+        assertEquals(200 to 500_000_000L, Share.light(2500, 40_000_000L, 500_000_000L, isos, times))
+        // In the sun the gain is as low as it goes, and the time is what the light allows.
+        assertEquals(50 to 2_000_000L, Share.light(100, 1_000_000L, 500_000_000L, isos, times))
+        // Longer than the sensor can.
+        assertEquals(100 to 1_000_000_000L, Share.light(1000, 100_000_000L, 4_000_000_000L, isos, times))
+    }
 }

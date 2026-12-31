@@ -57,3 +57,31 @@ On a phone with Android 8 or newer. Best on two: a good one with several lenses 
 5. Frame, Write: write a word with a finger on an instant frame, then take a photo. The writing on the photo must be where it was in the editor, and sharp when zoomed in.
 6. With a real front lens that presses the picture together, set "Unsqueeze" to its number. A coin in the middle must be round, live and on the photo.
 7. Take a 48 megapixel photo with a frame, leaks and paper. Write down how long the darkroom takes and how much memory it needs.
+## Modes (X2)
+
+On a phone with two lenses at the back, and once with only one.
+
+1. Pull the strip under the shutter, then swipe over the picture. Every mode can be reached, and the names stand still when one lets go. Choose a camera with a half frame, then one with a wiggle, then marigold: the mode comes and goes with it.
+2. Double: take a person against the sky, then leaves. The first is seen through while taking the second and lies in the same place on the photo. Change the mix after the first. Then start from an old photo.
+3. Wiggle: stand 1 m from a person, tap the face, press and move the phone 10 cm to the right in a second. The face stands still and the background swings. Hold it badly on purpose: it must say so or leave a view out, never jump.
+4. Wide: 180 degrees of a street with straight house edges, by day and in the evening. Look at the joints at full size. Then a tower upwards. Then with a person who walks through. Pull too fast: it says so.
+5. Four in one in 1 and in 10 seconds, nine in one, half frame lying and upright, clone with three places from a stand.
+6. Slit and line for 5 seconds each, holding still, then with a passing tram. Look at the time of a frame: under 16 ms on an iPhone 16 Pro.
+7. Open each of them in the roll, choose another camera and go back. The originals are all there.
+
+## Booth and pages (X3)
+
+1. Booth with the front camera: the countdown is seen from 2 m, the light of the screen is even, four photos are not mirrored in another way than single photos are. Each of the three sizes, and once as a GIF.
+2. Lock it for a party with a number. Turn the phone, press volume, swipe from all edges, close the app and open it again: only the booth is there. Leave it for 30 minutes: the screen stays on, and the phone does not get too hot. Android: allow pinning. iPhone: turn on Guided Access as the page says.
+3. Collage with nine photos of 48 megapixels: pull and zoom each, change the layout, keep it. Note the time until it is sharp and the memory.
+4. Contact sheet of 36 photos. Draw with a finger and with a pencil for tablets. The line must follow without a gap.
+5. Send a GIF to three messengers and look whether it moves there.
+
+## Paper (X3)
+
+Needs a printer with paper of 10 by 15 cm. `PaperDoor.swift` and `PaperDoor.kt` have never run.
+
+1. Print one photo without a border from an iPhone, an iPad and an Android phone. The window of the system must offer 10 by 15 and show the photo whole. On the iPad the window opens and can be closed again.
+2. Print two strips of the booth on one paper. Measure: each is 5 cm wide, and the cut is in the middle. Then passport photos of 35 by 45 mm: each measures 35 by 45, give or take half a millimetre.
+3. Cancel the window: no message about an error, and the page is as before.
+4. Computers: the button opens the PDF. Print it at 100 percent and measure again.

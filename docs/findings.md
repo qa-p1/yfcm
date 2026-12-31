@@ -34,3 +34,16 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - When passes follow the last step of the engine, its dither is turned off. With it, colours of a small palette flipped to their neighbour.
 - One shader with eighteen places that read the light took 11 seconds to compile on a software card. With one loop over a list it takes 0.4.
 - Own frames and cut-outs come in as PNG through `file_selector` (BSD). yfcm does not cut a person out of a photo by itself yet, so frame-8 takes a PNG that is cut out already.
+## Modes, booth and paper
+
+- A page in the roll is a shot with copies of its photos. It takes more room than links would, but deleting a photo never makes a hole in a page. Shots that are themselves joined from several go onto a page as a finished picture of full quality.
+- Share in the roll opens a sheet first, because one photo can now become a collage, a page, a GIF or a print. The first and largest button still sends it as it is.
+- The lock of a party ends by itself after 12 hours, so nobody is locked out of their own phone by a number they forgot. It also needs no secret: it keeps guests out of the menus, not thieves out of the phone.
+- On an iPhone no app may lock the phone to itself. Guided Access does it, and only a person can turn it on, so the booth says how. On Android the app can pin itself, and the system asks.
+- Wiggle as a film or a live photo waits for film writing. `writeFilmProvider` in `lib/core/moving.dart` is empty until then, and so nothing of it is seen. The same goes for films on pages. Depth movement waits for depth and is not seen either.
+- Somebody close by goes across a fifth of the picture when the phone moves by a hand's width. A plain comparison of squares then follows the wall behind and not the person. So the search looks at how much of a square is the same and lets the rest differ, with a larger square around it for shirts with stripes.
+- A long picture shows the whole view of the lens in the finder and leaves out the shape of the camera, because the height is what is lost while pulling.
+- A GIF has 256 colours. One palette for the whole film flickers less than one for each picture. It is made from all of them, with a dither that stands still.
+- The usual sheet of film has six pictures in a row. On a page for an iPhone they would be as small as a fingernail, so a roll of upright photos gets upright gates and the sheet is cut to the number of its photos.
+- Paper called 10 by 15 is 102 by 152 mm. The PDF has the true size, or a printer would scale it. Printers of phones may still add a margin when the paper is not set to photo paper in their own window.
+- Linux and Windows get the PDF opened in the viewer for PDF, which prints it. A window for printing of our own would need GTK or a package for each.

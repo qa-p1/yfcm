@@ -39,6 +39,10 @@ shots/2026/12/<id>/
   view.jpg                               for the grid, can be made again
 ```
 
+A shot can have more originals: `2.jpg`, `frame-001.jpg` and so on, named in the part `layers` of its recipe. A page (strip, collage, story, contact sheet) is a shot too. Its folder has `page.json`, copies of the photos on it with their recipes, and `page.jpg`, which stands for the original and is made again when it is missing. So a page outlives the photos that it was made of, and every part of the app that knows shots knows pages.
+
+A way to shoot is one entry in `cameraModes` (`lib/camera/modes.dart`), a `ShootMode` with a word, an icon, what the shutter does, its few controls and what it draws on the picture. `words` names the modes and frames of cameras that switch it on. A thing to make out of photos is one entry in `boothTools` (`lib/booth/tools.dart`), and share in the roll offers it.
+
 Write to a temporary name, sync, then rename. The database is only an index and can be rebuilt from the folders. `recipe.json` carries a version, and old ones always open. The finished picture is also saved to the photos of the system, in an album yfcm. What happens to originals is one setting: keep all, keep those with a heart, or keep 30 days. At first: keep all, with a clear number of how much room they take.
 
 **How the person installs it on an iPhone.** An unsigned IPA from GitHub Actions goes into LiveContainer. Apps in there cannot have extensions: no Lock Screen camera, Control Center button, widget or share extension. So:

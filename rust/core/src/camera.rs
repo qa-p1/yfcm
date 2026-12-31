@@ -148,6 +148,9 @@ pub struct Camera {
     pub aspect: Option<Aspect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<String>,
+    /// What moves when it films.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reel: Option<crate::parts::Reel>,
 }
 
 /// Reads a file of cameras. The error names the line.

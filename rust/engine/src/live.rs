@@ -1,6 +1,12 @@
 use std::{sync::Arc, time::Duration};
 
-use crate::{Beside, Engine, EngineError, Gpu, Look, Negative, Picture, Shot, Source, View, gpu::Pass, join::Under};
+use crate::{
+    Beside, Engine, EngineError, FileMix, Gpu, Grab, Inset, Look, Negative, Picture, Screen, Shot, Source,
+    StageSettings, View,
+    gpu::Pass,
+    join::Under,
+    reel::{Files, STAGE, Stage},
+};
 
 /// What the live picture shows. The look is set apart, because making one takes a moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,6 +51,12 @@ pub struct Live {
     leaves: Option<Leaves>,
     /// Another look on the right of a line, for comparing.
     beside: Option<(Look, f32)>,
+    /// While it films, pictures are made in the size of the film, and the screen shows them.
+    stage: Option<Stage>,
+    /// When the next picture of a film is due.
+    next: Option<f64>,
+    /// Pictures without a look on their way into a file.
+    plain: Option<(wgpu::Texture, Files, Look)>,
 }
 
 /// How a new look comes over the live picture.
@@ -82,7 +94,18 @@ struct Out {
 
 impl Live {
     pub fn new(gpu: Arc<Gpu>, look: Look, settings: LiveSettings) -> Self {
-        Self { engine: Engine::with(gpu), look, settings, last: None, out: None, leaves: None, beside: None }
+        Self {
+            engine: Engine::with(gpu),
+            look,
+            settings,
+            last: None,
+            out: None,
+            leaves: None,
+            beside: None,
+            stage: None,
+            next: None,
+            plain: None,
+        }
     }
 
     pub fn gpu(&self) -> &Arc<Gpu> {
@@ -172,6 +195,12 @@ impl Live {
     /// False when a slow camera still shows the last frame. Ask this before a texture of a screen is taken: one that is
     /// given back unused is lost on some systems.
     pub fn is_due(&self, at: Duration) -> bool {
+        if self.stage.is_some() && self.settings.fps > 0.0 {
+            // Frames of a camera come a little early or late. Those that are nearly due are taken, so that a film with the
+            // speed of the feed gets each of them.
+            let each = 1.0 / f64::from(self.settings.fps);
+            return self.next.is_none_or(|n| at.as_secs_f64() >= n - each * 0.4 || at.as_secs_f64() < n - each * 4.0);
+        }
         self.settings.fps <= 0.0 || self.last != Some(self.frame(at))
     }
 
@@ -180,25 +209,65 @@ impl Live {
         if !self.is_due(at) {
             return None;
         }
+        if self.stage.is_some() && self.settings.fps > 0.0 {
+            let (now, each) = (at.as_secs_f64(), 1.0 / f64::from(self.settings.fps));
+            // After a gap it starts anew and does not hurry.
+            self.next = Some(self.next.filter(|n| (now - n).abs() < each).unwrap_or(now) + each);
+        }
         let s = self.settings;
         let frame = self.frame(at);
         self.last = Some(frame);
-        let turned = View::turned(s.quarters, s.mirror);
+        Some(self.framed(source, s.size, s.quarters, frame as u32))
+    }
+
+    fn framed(&self, source: &Source, size: (u32, u32), quarters: u8, frame: u32) -> Shot {
+        let s = self.settings;
+        let turned = View::turned(quarters, s.mirror);
         let (w, h) = (source.size.0 as f32, source.size.1 as f32);
         // A front lens that pressed the picture together did it along the long side of the sensor.
         let k = self.look.stretch();
         let (w, h) = if w >= h { (w * k, h) } else { (w, h * k) };
-        let upright = if s.quarters % 2 == 1 { (h, w) } else { (w, h) };
-        let shape = View::middle(upright, s.size.0 as f32 / s.size.1 as f32);
+        let upright = if quarters % 2 == 1 { (h, w) } else { (w, h) };
+        let shape = View::middle(upright, size.0 as f32 / size.1 as f32);
         let (part, off) = (1.0 / s.zoom.max(1.0), 0.5 - 0.5 / s.zoom.max(1.0));
-        Some(Shot {
-            size: s.size,
+        Shot {
+            size,
             negative: Negative::new(turned, upright),
             view: turned.of(shape).of(View::part(off, off, part, part)),
             seed: s.seed,
-            frame: frame as u32,
-            marks: if s.film { frame as u32 } else { 0 },
-        })
+            frame,
+            marks: if s.film { frame } else { 0 },
+        }
+    }
+
+    /// Draws a frame onto the screen, straight or by way of the stage.
+    fn to_screen(
+        &mut self,
+        source: &Source,
+        shot: &Shot,
+        at: Duration,
+        target: &wgpu::TextureView,
+        format: wgpu::TextureFormat,
+    ) -> Result<(), EngineError> {
+        let Some(stage) = &mut self.stage else { return self.paint(source, shot, at, target, format) };
+        let slide = stage.settings.reel.slide(stage.time(at));
+        let stands = slide.is_some() && slide == stage.slide;
+        stage.slide = slide;
+        let quarters = stage.quarters(self.settings.quarters);
+        // Somebody who wants to be seen as others see them is shown the film as a mirror would not show it.
+        let back = stage.settings.front && !self.settings.mirror;
+        let turned = if back { 4 - stage.settings.turned % 4 } else { stage.settings.turned };
+        let (size, look) = (stage.settings.size, stage.look.clone());
+        if !stands {
+            let film = self.framed(source, size, quarters, shot.frame);
+            self.paint(source, &film, at, &look, STAGE)?;
+        }
+        let seed = self.settings.seed;
+        if let Some(stage) = &mut self.stage {
+            stage.act(at, seed, None);
+            stage.show(target, format, shot.size, turned);
+        }
+        Ok(())
     }
 
     /// Draws a frame of the feed into `target`. `false` when this frame is left out.
@@ -210,7 +279,7 @@ impl Live {
         format: wgpu::TextureFormat,
     ) -> Result<bool, EngineError> {
         let Some(shot) = self.shot(source, at) else { return Ok(false) };
-        self.paint(source, &shot, at, target, format)?;
+        self.to_screen(source, &shot, at, target, format)?;
         Ok(true)
     }
 
@@ -247,12 +316,116 @@ impl Live {
         let Some(view) = self.out.as_ref().map(|o| o.texture.create_view(&Default::default())) else {
             return Ok(false);
         };
-        self.paint(source, &shot, at, &view, wgpu::TextureFormat::Rgba8Unorm)?;
+        self.to_screen(source, &shot, at, &view, wgpu::TextureFormat::Rgba8Unorm)?;
         let Some(out) = &self.out else { return Ok(false) };
         (into.wide, into.high) = (wide, high);
         into.rgba.clear();
         gpu.read(&out.texture, &out.buffer, line, (wide * 4, high), |row| into.rgba.extend_from_slice(row))?;
         Ok(true)
+    }
+}
+
+/// Films: the same picture for the screen and for the file.
+impl Live {
+    /// Makes pictures in the size of a film from now on, or no longer. What is on the stage goes on when only numbers change.
+    pub fn set_stage(&mut self, settings: Option<StageSettings>) {
+        let Some(settings) = settings else {
+            self.stage = None;
+            self.next = None;
+            self.plain = None;
+            return;
+        };
+        match &mut self.stage {
+            Some(s) if s.settings.size == settings.size => s.settings = settings,
+            old => {
+                let mut new = Stage::new(&self.engine.gpu, settings);
+                if let Some(o) = old {
+                    (new.screen, new.inset, new.begun) = (o.screen.take(), o.inset.take(), o.begun);
+                }
+                *old = Some(new);
+            }
+        }
+    }
+
+    pub fn stage(&self) -> Option<&StageSettings> {
+        self.stage.as_ref().map(|s| &s.settings)
+    }
+
+    /// The words of a recorder on the film, or none.
+    pub fn set_screen(&mut self, screen: Option<Screen>) {
+        if let Some(s) = &mut self.stage {
+            s.screen = screen;
+        }
+    }
+
+    /// Lays the picture of a second camera on this one.
+    pub fn set_inset(&mut self, inset: Option<(wgpu::TextureView, Inset)>) {
+        if let Some(s) = &mut self.stage {
+            s.inset = inset;
+        }
+    }
+
+    /// The film begins at a moment of the live picture, or it is over.
+    pub fn film_begins(&mut self, at: Option<Duration>) {
+        if let Some(s) = &mut self.stage {
+            s.begun = at;
+            s.slide = None;
+        }
+    }
+
+    /// The picture that was drawn last, for another stage.
+    pub fn staged(&self) -> Option<wgpu::TextureView> {
+        self.stage.as_ref().map(Stage::picture)
+    }
+
+    /// Brings the picture that is on the stage into memory.
+    pub fn grab(&mut self, mix: FileMix, out: &mut Grab) -> Result<(), EngineError> {
+        self.stage.as_mut().ok_or_else(|| EngineError::Lost("nothing is filmed".into()))?.grab(mix, out)
+    }
+
+    /// One picture of the end of a film, `ends` seconds after the last one of the camera. `false` when the reel has no end.
+    pub fn grab_end(&mut self, ends: f32, mix: FileMix, out: &mut Grab) -> Result<bool, EngineError> {
+        let seed = self.settings.seed;
+        let Some(stage) = &mut self.stage else { return Ok(false) };
+        if ends > stage.settings.reel.end.long() {
+            return Ok(false);
+        }
+        let at = stage.last;
+        stage.act(at, seed.wrapping_add((ends * 1000.0) as u32), Some(ends));
+        stage.last = at;
+        stage.grab(mix, out)?;
+        Ok(true)
+    }
+
+    /// The feed without a look, upright and as far as the zoom of the engine goes, with this longer side.
+    pub fn grab_plain(
+        &mut self,
+        source: &Source,
+        longest: u32,
+        mix: FileMix,
+        out: &mut Grab,
+    ) -> Result<(), EngineError> {
+        let quarters = self.stage.as_ref().map_or(self.settings.quarters, |s| s.quarters(self.settings.quarters));
+        let (w, h) = (source.size.0 as f32, source.size.1 as f32);
+        let (w, h) = if quarters % 2 == 1 { (h, w) } else { (w, h) };
+        let k = longest as f32 / w.max(h).max(1.0);
+        let even = |v: f32| (((v * k) / 2.0).round() as u32).max(1) * 2;
+        let size = (even(w), even(h));
+        let gpu = self.engine.gpu.clone();
+        if self.plain.as_ref().is_none_or(|p| (p.0.width(), p.0.height()) != size) {
+            let look = Look::with(&gpu, &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);
+            self.plain = Some((crate::reel::texture(&gpu, size, STAGE), Files::new(&gpu), look));
+        }
+        let Some((texture, files, look)) = &mut self.plain else {
+            return Err(EngineError::Lost("no plain film".into()));
+        };
+        let zoom = self.settings.zoom.max(1.0);
+        let (part, off) = (1.0 / zoom, 0.5 - 0.5 / zoom);
+        let view = View::turned(quarters, false).of(View::part(off, off, part, part));
+        let shot = Shot { view, ..Shot::new(size.0, size.1, 0) };
+        let into = texture.create_view(&Default::default());
+        self.engine.paint(source, look, &shot, &into, STAGE)?;
+        files.grab(&into, size, mix, out)
     }
 }
 

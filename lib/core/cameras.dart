@@ -46,6 +46,7 @@ class Camera {
     this.lens,
     this.mode,
     this.fps,
+    this.reel = const {},
     this.more = const {},
   });
 
@@ -66,6 +67,7 @@ class Camera {
     lens: j['lens'] as String?,
     mode: j['mode'] as String?,
     fps: (j['fps'] as num?)?.toDouble(),
+    reel: (j['reel'] as Map<String, dynamic>?) ?? const {},
   );
 
   final String id;
@@ -94,6 +96,9 @@ class Camera {
   final String? mode;
   final double? fps;
 
+  /// What moves when it films: `reel` in `docs/engine.md`.
+  final Map<String, dynamic> reel;
+
   /// The same camera under a name that the person gave.
   Camera version({required String id, required String name}) => Camera(
     id: id,
@@ -113,6 +118,7 @@ class Camera {
     lens: lens,
     mode: mode,
     fps: fps,
+    reel: reel,
     more: more,
   );
 

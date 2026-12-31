@@ -31,7 +31,7 @@ class Recipe {
     );
   }
 
-  static const version = 3;
+  static const version = 4;
 
   final String camera;
   final Map<String, dynamic> p;

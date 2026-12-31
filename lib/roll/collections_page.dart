@@ -68,6 +68,8 @@ class CollectionsPage extends ConsumerWidget {
               () => unawaited(bringIn(context, ref)),
             ),
             row(Ph.trash, 'Bin', gone == 0 ? 'Empty' : counted(gone, 'photo'), () => go('/bin')),
+            row(Ph.copy, 'Doubles and blurred', 'yfcm looks for them, and you decide', () => go('/same')),
+            row(Ph.chartDonut, 'Room', 'What takes how much, and which originals stay', () => go('/room')),
             row(Ph.archive, 'Backup', 'Everything in one file, and back', () => go('/backup')),
           ]),
         ],

@@ -12,6 +12,7 @@ import '../core/closet.dart';
 import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/share.dart';
+import '../core/originals.dart';
 import '../core/shots.dart';
 import '../core/words_of_time.dart';
 
@@ -132,7 +133,9 @@ class _Details extends ConsumerWidget {
           if (camera != null) ('Camera', '${camera.name}, ${camera.year}'),
           if (light.isNotEmpty) ('Light', light.join('  ')),
           if (shot.rest['wide'] != null) ('Size', '${shot.rest['wide']} × ${shot.rest['high']}'),
-          if (original.existsSync())
+          if (shot.isFlat)
+            const ('Original', 'Let go. The finished picture stands for it.')
+          else if (original.existsSync())
             ('Original', 'Kept as it was, ${sizeWords(original.lengthSync())}${shot.raw == null ? '' : ', with RAW'}'),
         ];
         return Column(

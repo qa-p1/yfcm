@@ -24,6 +24,8 @@ import 'desk/shell.dart';
 import 'roll/collections_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
+import 'roll/room_page.dart';
+import 'roll/same_page.dart';
 import 'roll/search_page.dart';
 import 'shelf/arrange.dart';
 import 'shelf/grow.dart';
@@ -69,6 +71,8 @@ class _YfcmAppState extends State<YfcmApp> {
         path: '/search',
         pageBuilder: (_, s) => _over(s, SearchPage(ask: s.uri.queryParameters['for'] ?? '')),
       ),
+      GoRoute(path: '/room', pageBuilder: (_, s) => _over(s, const RoomPage())),
+      GoRoute(path: '/same', pageBuilder: (_, s) => _over(s, const SamePage())),
       GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(

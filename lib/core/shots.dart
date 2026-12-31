@@ -118,6 +118,8 @@ class Shot {
   };
 
   Shot copyWith({
+    String? original,
+    String? Function()? raw,
     String? camera,
     double? ratio,
     bool? heart,
@@ -130,8 +132,8 @@ class Shot {
     id: id,
     folder: folder,
     taken: taken,
-    original: original,
-    raw: raw,
+    original: original ?? this.original,
+    raw: raw == null ? this.raw : raw(),
     film: film,
     camera: camera ?? this.camera,
     ratio: ratio ?? this.ratio,
@@ -147,6 +149,7 @@ class Shot {
   bool operator ==(Object other) =>
       other is Shot &&
       other.id == id &&
+      other.original == original &&
       other.seen == seen &&
       other.saved == saved &&
       other.heart == heart &&

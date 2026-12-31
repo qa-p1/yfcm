@@ -167,6 +167,8 @@ jobs:
       # It must answer without a screen before anybody gets it.
       - run: |
           sudo apt-get install -y ./out/*.deb
+          # Nobody else has the folder of the build.
+          mv build built
           yfcm version && test "$(yfcm cameras | wc -l)" -ge 88
           APPIMAGE_EXTRACT_AND_RUN=1 ./out/*.AppImage version
       - uses: actions/upload-artifact@v4

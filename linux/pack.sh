@@ -27,6 +27,11 @@ mkdir -p $deb/DEBIAN $deb/opt/yfcm $deb/usr/bin
 cp -R $bundle/. $deb/opt/yfcm/
 strip --strip-unneeded $deb/opt/yfcm/lib/*.so || true
 chmod -R go=rX $deb/opt
+# It must start where nobody has the folder of the build.
+if ! readelf -d $deb/opt/yfcm/lib/libyfcm_native_plugin.so | grep -q 'PATH.*\[$ORIGIN\]'; then
+  echo 'libyfcm_native_plugin.so looks for its library in another place' >&2
+  exit 1
+fi
 # The same program is the window and the command of the terminal.
 ln -s /opt/yfcm/yfcm $deb/usr/bin/yfcm
 shared $deb/usr

@@ -873,11 +873,21 @@ fn wire__crate__api__cutting__cut_view_impl(
             let api_t = <f64>::sse_decode(&mut deserializer);
             let api_longest = <u32>::sse_decode(&mut deserializer);
             let api_to = <String>::sse_decode(&mut deserializer);
+            let api_quality = <u8>::sse_decode(&mut deserializer);
+            let api_taken = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
-                    let output_ok =
-                        crate::api::cutting::cut_view(api_folder, api_doc, api_recipe, api_t, api_longest, api_to)?;
+                    let output_ok = crate::api::cutting::cut_view(
+                        api_folder,
+                        api_doc,
+                        api_recipe,
+                        api_t,
+                        api_longest,
+                        api_to,
+                        api_quality,
+                        api_taken,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }

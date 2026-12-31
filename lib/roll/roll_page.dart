@@ -111,10 +111,8 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
       YfKey.details: (_) => unawaited(act.details(shot)),
       YfKey.share: (_) => unawaited(act.share([shot])),
       YfKey.versions: (_) => unawaited(context.push('/compare/${shot.id}')),
-      if (!shot.isFilm) ...{
-        YfKey.edit: (_) => unawaited(context.push('/edit/${shot.id}')),
-        YfKey.looks: (_) => unawaited(context.push('/all/${shot.id}')),
-      },
+      YfKey.edit: (_) => unawaited(context.push('/${shot.isFilm ? 'cut' : 'edit'}/${shot.id}')),
+      if (!shot.isFilm) ...{YfKey.looks: (_) => unawaited(context.push('/all/${shot.id}'))},
       YfKey.all: (_) => _toGrid(),
       YfKey.delete: (_) => unawaited(act.delete([shot])),
     },
@@ -249,17 +247,17 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                     on: shot.heart,
                     onTap: () => unawaited(act.heart([shot])),
                   ),
-                  GlassButton(
-                    icon: Ph.squaresFour,
-                    label: 'All looks on this photo',
-                    onTap: shot.isFilm ? null : () => unawaited(context.push('/all/${shot.id}')),
-                  ),
                   if (!shot.isFilm)
                     GlassButton(
-                      icon: Ph.slidersHorizontal,
-                      label: 'Edit',
-                      onTap: () => unawaited(context.push('/edit/${shot.id}')),
+                      icon: Ph.squaresFour,
+                      label: 'All looks on this photo',
+                      onTap: () => unawaited(context.push('/all/${shot.id}')),
                     ),
+                  GlassButton(
+                    icon: shot.isFilm ? Ph.scissors : Ph.slidersHorizontal,
+                    label: 'Edit',
+                    onTap: () => unawaited(context.push('/${shot.isFilm ? 'cut' : 'edit'}/${shot.id}')),
+                  ),
                   if (context.yfWide && !shot.isFilm)
                     GlassButton(
                       icon: Ph.columns,

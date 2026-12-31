@@ -335,7 +335,8 @@ pub fn cut_still(folder: String, doc: String, t: f64, to: String, taken: String)
     Ok(FrameOf { piece: seen.piece as u32, film: piece.film, time: seen.film, wide: w, high: h, crop })
 }
 
-/// Writes the picture at `t` as it is seen, with look, place and join, for the roll.
+/// Writes the picture at `t` as it is seen, with look, place and join, for the roll and for live photos. `longest` 0 is as
+/// large as the film.
 pub fn cut_view(
     folder: String,
     doc: String,
@@ -343,6 +344,8 @@ pub fn cut_view(
     t: f64,
     longest: u32,
     to: String,
+    quality: u8,
+    taken: String,
 ) -> Result<(u32, u32), String> {
     let cut = Cutting::read(&doc).map_err(|e| e.to_string())?;
     let base = Recipe::read(&recipe).map_err(|e| e.to_string())?;
@@ -352,7 +355,12 @@ pub fn cut_view(
     let mut f = Frame::default();
     stage.composer().read(&texture, &mut f).map_err(|e| e.to_string())?;
     let p = yfcm_engine::Picture { wide: f.wide, high: f.high, pixels: Pixels::Eight(f.rgba) };
-    let data = yfcm_engine::jpeg(&p, 88, &yfcm_core::Exif::default()).map_err(|e| e.to_string())?;
+    let exif = yfcm_core::Exif {
+        taken: Some(taken).filter(|t| !t.is_empty()),
+        software: Some("yfcm".into()),
+        ..yfcm_core::Exif::default()
+    };
+    let data = yfcm_engine::jpeg(&p, quality, &exif).map_err(|e| e.to_string())?;
     yfcm_engine::save(Path::new(&to), &data).map_err(|e| e.to_string())?;
     Ok(size)
 }

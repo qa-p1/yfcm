@@ -202,7 +202,8 @@ fn a_gif_and_a_picture_out_of_a_film() {
     assert!(of.crop.contains(r#""wide":1.0"#) && of.crop.contains(r#""high":0.5625"#), "{}", of.crop);
     let o = yfcm_engine::open_photo(&std::fs::read(f.join("still.jpg")).unwrap()).unwrap().unwrap();
     assert_eq!((o.wide, o.high, o.exif.taken.as_deref()), (90, 160, Some("2026:12:31 10:00:00")));
-    let size = cut_view(text(&f), doc.into(), PLAIN.into(), 0.5, 80, text(&f.join("view.jpg"))).unwrap();
+    let size =
+        cut_view(text(&f), doc.into(), PLAIN.into(), 0.5, 80, text(&f.join("view.jpg")), 88, String::new()).unwrap();
     assert_eq!(size, (80, 80));
     std::fs::remove_dir_all(f).unwrap();
 }

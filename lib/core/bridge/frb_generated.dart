@@ -190,6 +190,8 @@ abstract class RustLibApi extends BaseApi {
     required double t,
     required int longest,
     required String to,
+    required int quality,
+    required String taken,
   });
 
   Future<Made> crateApiPhotoDevelop({required Develop d, required String to, required int quality});
@@ -1137,6 +1139,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required double t,
     required int longest,
     required String to,
+    required int quality,
+    required String taken,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1148,18 +1152,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_f_64(t, serializer);
           sse_encode_u_32(longest, serializer);
           sse_encode_String(to, serializer);
+          sse_encode_u_8(quality, serializer);
+          sse_encode_String(taken, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_record_u_32_u_32, decodeErrorData: sse_decode_String),
         constMeta: kCrateApiCuttingCutViewConstMeta,
-        argValues: [folder, doc, recipe, t, longest, to],
+        argValues: [folder, doc, recipe, t, longest, to, quality, taken],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiCuttingCutViewConstMeta =>
-      const TaskConstMeta(debugName: "cut_view", argNames: ["folder", "doc", "recipe", "t", "longest", "to"]);
+  TaskConstMeta get kCrateApiCuttingCutViewConstMeta => const TaskConstMeta(
+    debugName: "cut_view",
+    argNames: ["folder", "doc", "recipe", "t", "longest", "to", "quality", "taken"],
+  );
 
   @override
   Future<Made> crateApiPhotoDevelop({required Develop d, required String to, required int quality}) {

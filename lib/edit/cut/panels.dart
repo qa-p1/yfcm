@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
@@ -160,13 +161,13 @@ class SpeedPanel extends StatelessWidget {
         ],
         Buttons([
           SwitchChip(
-            label: 'Backwards',
+            'Backwards',
             on: piece.back,
             onTap: (on) => touch(on ? 'Backwards' : 'Forwards', (e) => e.put('back', on ? true : null)),
           ),
           if (sound)
             SwitchChip(
-              label: 'Voices stay as high as they are',
+              'Voices stay as high as they are',
               on: piece.keepsVoice,
               onTap: (on) => touch('Voices', (e) => e.put('voice', on ? null : false)),
             ),
@@ -313,7 +314,7 @@ class _RampPainter extends CustomPainter {
       final t = TextPainter(
         text: TextSpan(
           text: words[i],
-          style: YfType.badge.copyWith(color: i == held ? ink : soft),
+          style: YfType.small.copyWith(color: i == held ? ink : soft),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -393,7 +394,7 @@ class ShapePanel extends StatelessWidget {
         ),
         Buttons([
           SwitchChip(
-            label: 'Show all of the picture',
+            'Show all of the picture',
             on: piece.whole,
             onTap: (on) => touch(on ? 'All of the picture' : 'Picture fills', (e) => e.put('whole', on ? true : null)),
           ),
@@ -613,11 +614,11 @@ class SoundPanel extends StatelessWidget {
         ),
         Buttons([
           SwitchChip(
-            label: 'Without sound',
+            'Without sound',
             on: piece.mute,
             onTap: (on) => touch(on ? 'Without sound' : 'With sound', (e) => e.put('mute', on ? true : null)),
           ),
-          if (many) SwitchChip(label: 'All pieces without sound', on: false, onTap: (_) => onAll?.call(true)),
+          if (many) SwitchChip('All pieces without sound', on: false, onTap: (_) => onAll?.call(true)),
         ]),
       ],
     );
@@ -707,7 +708,7 @@ class MusicPanel extends StatelessWidget {
                 onTap: () => touch('Music, end', (e) => e.put('long', null)),
               ),
             SwitchChip(
-              label: 'Again and again',
+              'Again and again',
               on: t.again,
               onTap: (on) => touch('Music, again', (e) => e.put('again', on ? true : null)),
             ),

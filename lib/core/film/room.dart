@@ -68,6 +68,8 @@ class FilmRoom {
       t: at.clamp(0, long).toDouble(),
       longest: 1600,
       to: part,
+      quality: 88,
+      taken: '',
     );
     await rust.filmRest();
     await File(part).rename(shot.viewPath);

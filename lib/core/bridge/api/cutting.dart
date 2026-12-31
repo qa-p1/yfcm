@@ -96,7 +96,8 @@ Future<FrameOf> cutStill({
   required String taken,
 }) => RustLib.instance.api.crateApiCuttingCutStill(folder: folder, doc: doc, t: t, to: to, taken: taken);
 
-/// Writes the picture at `t` as it is seen, with look, place and join, for the roll.
+/// Writes the picture at `t` as it is seen, with look, place and join, for the roll and for live photos. `longest` 0 is as
+/// large as the film.
 Future<(int, int)> cutView({
   required String folder,
   required String doc,
@@ -104,6 +105,8 @@ Future<(int, int)> cutView({
   required double t,
   required int longest,
   required String to,
+  required int quality,
+  required String taken,
 }) => RustLib.instance.api.crateApiCuttingCutView(
   folder: folder,
   doc: doc,
@@ -111,6 +114,8 @@ Future<(int, int)> cutView({
   t: t,
   longest: longest,
   to: to,
+  quality: quality,
+  taken: taken,
 );
 
 /// How large the file of a cut film will be.

@@ -387,7 +387,7 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
               ].join('  '),
               on: on,
               ring: p.accent,
-              style: YfType.badge.copyWith(color: Paper.white),
+              style: YfType.small.copyWith(color: Paper.white),
             ),
           ),
         ),
@@ -668,7 +668,7 @@ class _Ruler extends CustomPainter {
           text: t >= 60
               ? '${t ~/ 60}:${(t % 60).round().toString().padLeft(2, '0')}'
               : short(double.parse(t.toStringAsFixed(1))),
-          style: YfType.badge.copyWith(color: ink),
+          style: YfType.small.copyWith(color: ink),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

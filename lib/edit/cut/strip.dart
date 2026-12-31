@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -20,7 +18,7 @@ class FilmStrip extends ChangeNotifier {
   static const _most = 240;
   static const longest = 112;
 
-  final _done = LinkedHashMap<String, (String, ui.Image)>();
+  final _done = <String, (String, ui.Image)>{};
   final _wanted = <String, (String, double, Recipe)>{};
   final _sounds = <String, Float32List>{};
   final _asked = <String>{};

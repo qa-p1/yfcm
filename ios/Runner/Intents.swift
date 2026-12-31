@@ -5,40 +5,6 @@ import yfcm_native
 
 // What Shortcuts, Siri, Spotlight and the Action button can do with yfcm.
 
-/// One of the 88 cameras. Cameras that a person made stay in the app.
-struct CameraEntity: AppEntity {
-  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Camera"
-  static let defaultQuery = CameraQuery()
-
-  let id: String
-  let name: String
-  let note: String
-
-  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(note)") }
-
-  /// Out of the same file that the app reads.
-  static let all: [CameraEntity] = {
-    let path = "Frameworks/App.framework/flutter_assets/assets/cameras.jsonl"
-    let text = (try? String(contentsOf: Bundle.main.bundleURL.appendingPathComponent(path), encoding: .utf8)) ?? ""
-    return text.split(separator: "\n").compactMap { line in
-      guard let j = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any],
-        let id = j["id"] as? String, let name = j["name"] as? String
-      else { return nil }
-      return CameraEntity(id: id, name: name, note: j["note"] as? String ?? "")
-    }
-  }()
-}
-
-struct CameraQuery: EntityStringQuery {
-  func entities(for identifiers: [String]) async throws -> [CameraEntity] {
-    CameraEntity.all.filter { identifiers.contains($0.id) }
-  }
-  func entities(matching string: String) async throws -> [CameraEntity] {
-    CameraEntity.all.filter { $0.name.localizedCaseInsensitiveContains(string) || $0.note.localizedCaseInsensitiveContains(string) }
-  }
-  func suggestedEntities() async throws -> [CameraEntity] { CameraEntity.all }
-}
-
 private func link(_ what: String, _ words: [String: String] = [:]) -> String {
   var c = URLComponents()
   c.scheme = "yfcm"
@@ -58,21 +24,6 @@ struct ShootIntent: AppIntent {
 
   @MainActor func perform() async throws -> some IntentResult {
     Extras.hand([link("shoot", camera.map { ["camera": $0.id] } ?? [:])])
-    return .result()
-  }
-}
-
-struct OpenCameraIntent: AppIntent {
-  static let title: LocalizedStringResource = "Open a camera"
-  static let description = IntentDescription("Opens yfcm with one of its cameras.")
-  static let openAppWhenRun = true
-
-  @Parameter(title: "Camera") var camera: CameraEntity
-
-  static var parameterSummary: some ParameterSummary { Summary("Open \(\.$camera)") }
-
-  @MainActor func perform() async throws -> some IntentResult {
-    Extras.hand([Shared.link("camera", camera.id).absoluteString])
     return .result()
   }
 }

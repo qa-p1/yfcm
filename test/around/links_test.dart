@@ -45,8 +45,9 @@ void main() {
       final r = YfLink.read(l)!;
       expect((r.to, r.id), (LinkTo.camera, 'ruby'), reason: l);
     }
+    expect(YfLink.read('yfcm://camera')!.id, isEmpty);
     expect(YfLink.read('yfcm://shoot?camera=ruby&timer=3')!.words, {'camera': 'ruby', 'timer': '3'});
-    for (final l in ['yfcm://camera', 'yfcm:look/abc', 'https://camera/ruby', 'yfcm:', 'camera/ruby', 'yfcm://%%%']) {
+    for (final l in ['yfcm://cameras', 'yfcm:look/abc', 'https://camera/ruby', 'yfcm:', 'camera/ruby', 'yfcm://%%%']) {
       expect(YfLink.read(l), isNull, reason: l);
     }
   });

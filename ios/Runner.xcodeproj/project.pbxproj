@@ -16,6 +16,29 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		5FCA284B2166687E065E64D4 /* CaptureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA9EEC23942016D132D60C /* CaptureIntent.swift */; };
+		5FCA522DB1D969DCE9C47405 /* OneCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA417BD8C8281CB6F4D4DB /* OneCamera.swift */; };
+		5FCA40D3A1F3F74A528C6743 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA97BF85F43D4213BF9A55 /* Shared.swift */; };
+		5FCA44465047D249CB44F6E8 /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA0E7F65E094AB0595AC1B /* Extras.swift */; };
+		5FCA2E6DF39A158072A4237A /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCAECE4F3453026C2565D2B /* Intents.swift */; };
+		5FCA9933B53BE44573FFFF6A /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA97BF85F43D4213BF9A55 /* Shared.swift */; };
+		5FCA83BF7A6A648F407A0ED9 /* CaptureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA9EEC23942016D132D60C /* CaptureIntent.swift */; };
+		5FCA6AFA76DDD70CFDDCF475 /* OneCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA417BD8C8281CB6F4D4DB /* OneCamera.swift */; };
+		5FCAE3DE40FF7ED23D7863A6 /* Bundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCAA4F3E18EE23900FE53FC /* Bundle.swift */; };
+		5FCAA2EA41ED0945AE2B3BF2 /* Cameras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA2F518C0838551B0878A5 /* Cameras.swift */; };
+		5FCA8FD0F94AD48580EB6BFF /* Glance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCADF1D703156B343E7ECF7 /* Glance.swift */; };
+		5FCA25138B528AD2178C9577 /* Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA5E65C8B805762CA44E6E /* Photos.swift */; };
+		5FCA9981FA6FAB717875806E /* cameras.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = 5FCA7ED9FCAE00D0AC6275E2 /* cameras.jsonl */; };
+		5FCA1410BCFCD270635CEC54 /* YfcmWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5FCA9E41D743C29DD5E151E8 /* YfcmWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5FCADFD8B1A7400BCC1614B1 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA97BF85F43D4213BF9A55 /* Shared.swift */; };
+		5FCA384189C0D6CA53724FC6 /* CaptureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA9EEC23942016D132D60C /* CaptureIntent.swift */; };
+		5FCAB27CADE6BE74F46D673C /* CaptureExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA6A55734FF345B2C05E96 /* CaptureExtension.swift */; };
+		5FCA6A8DED6E1631511861F6 /* LockedCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA669E54E87E72A1418789 /* LockedCamera.swift */; };
+		5FCA71893329AE51FC608D56 /* YfcmCapture.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 5FCABC1E94EEA07E7C8DD99B /* YfcmCapture.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5FCA8D84D1563AA23159D05B /* FinderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA5AEF8F4C33D1FC66F770 /* FinderView.swift */; };
+		5FCA40DF79384534392E6969 /* Phone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA0169B79CD6EB04A0F063 /* Phone.swift */; };
+		5FCA15DD63D6A7CFB6194561 /* YfcmWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCA4CE9D5106D7B2D04194D /* YfcmWatchApp.swift */; };
+		5FCAEEC9768417DF55416985 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5FCAEC4E4078D89669F90997 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +48,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
+		};
+		5FCA18F3A5AB12AF76BAC3E5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5FCA407E66793FC0A316B866;
+			remoteInfo = YfcmWidgets;
+		};
+		5FCADE1C2B967268B0A9B9CD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5FCA46D57E40C51E6FA624E4;
+			remoteInfo = YfcmCapture;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -37,6 +74,28 @@
 			files = (
 			);
 			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCAA1FADBEFBCF08CC2DB54 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5FCA1410BCFCD270635CEC54 /* YfcmWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCACE9628BCB24BDE7573EC /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				5FCA71893329AE51FC608D56 /* YfcmCapture.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -59,6 +118,30 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		5FCA9EEC23942016D132D60C /* CaptureIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CaptureIntent.swift; path = Shared/CaptureIntent.swift; sourceTree = SOURCE_ROOT; };
+		5FCA417BD8C8281CB6F4D4DB /* OneCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OneCamera.swift; path = Shared/OneCamera.swift; sourceTree = SOURCE_ROOT; };
+		5FCA97BF85F43D4213BF9A55 /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Shared.swift; path = Shared/Shared.swift; sourceTree = SOURCE_ROOT; };
+		5FCA0E7F65E094AB0595AC1B /* Extras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Extras.swift; path = Runner/Extras.swift; sourceTree = SOURCE_ROOT; };
+		5FCAECE4F3453026C2565D2B /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Intents.swift; path = Runner/Intents.swift; sourceTree = SOURCE_ROOT; };
+		5FCAF3F955D4755BC749EFF3 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Runner.entitlements; path = Runner/Runner.entitlements; sourceTree = SOURCE_ROOT; };
+		5FCAA4F3E18EE23900FE53FC /* Bundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Bundle.swift; path = Widgets/Bundle.swift; sourceTree = SOURCE_ROOT; };
+		5FCA2F518C0838551B0878A5 /* Cameras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Cameras.swift; path = Widgets/Cameras.swift; sourceTree = SOURCE_ROOT; };
+		5FCADF1D703156B343E7ECF7 /* Glance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Glance.swift; path = Widgets/Glance.swift; sourceTree = SOURCE_ROOT; };
+		5FCA5E65C8B805762CA44E6E /* Photos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Photos.swift; path = Widgets/Photos.swift; sourceTree = SOURCE_ROOT; };
+		5FCA93AAA70242CB23E51E15 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Widgets/Info.plist; sourceTree = SOURCE_ROOT; };
+		5FCA2E213A50020D7A826FEA /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Widgets.entitlements; path = Widgets/Widgets.entitlements; sourceTree = SOURCE_ROOT; };
+		5FCA7ED9FCAE00D0AC6275E2 /* cameras.jsonl */ = {isa = PBXFileReference; lastKnownFileType = text; name = cameras.jsonl; path = ../assets/cameras.jsonl; sourceTree = SOURCE_ROOT; };
+		5FCA9E41D743C29DD5E151E8 /* YfcmWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YfcmWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5FCA6A55734FF345B2C05E96 /* CaptureExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CaptureExtension.swift; path = Capture/CaptureExtension.swift; sourceTree = SOURCE_ROOT; };
+		5FCA669E54E87E72A1418789 /* LockedCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LockedCamera.swift; path = Capture/LockedCamera.swift; sourceTree = SOURCE_ROOT; };
+		5FCA247BAFB353C01DDE6F4F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Capture/Info.plist; sourceTree = SOURCE_ROOT; };
+		5FCABC1E94EEA07E7C8DD99B /* YfcmCapture.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = YfcmCapture.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5FCA5AEF8F4C33D1FC66F770 /* FinderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FinderView.swift; path = Watch/FinderView.swift; sourceTree = SOURCE_ROOT; };
+		5FCA0169B79CD6EB04A0F063 /* Phone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Phone.swift; path = Watch/Phone.swift; sourceTree = SOURCE_ROOT; };
+		5FCA4CE9D5106D7B2D04194D /* YfcmWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = YfcmWatchApp.swift; path = Watch/YfcmWatchApp.swift; sourceTree = SOURCE_ROOT; };
+		5FCA85A582FEB432B09B8CDD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Watch/Info.plist; sourceTree = SOURCE_ROOT; };
+		5FCAEC4E4078D89669F90997 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Watch/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		5FCA7ECFC85760877665A6D8 /* YfcmWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YfcmWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,6 +150,27 @@
 			buildActionMask = 2147483647;
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCAD986438EB4C76B9DF7F0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCA831EF4FB2C6BF7652B0E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCAB3AD3C593399D65A5BC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -98,6 +202,10 @@
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
+				5FCA936C37A5DEDD98F28AD8 /* Shared */,
+				5FCA5CE60CB1F2BA7BCF1280 /* Widgets */,
+				5FCAF7E1E36CF7ABB6F9A1F3 /* Capture */,
+				5FCAF9AAC49325F2CB76C4C4 /* Watch */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 			);
@@ -108,6 +216,9 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
+				5FCA9E41D743C29DD5E151E8 /* YfcmWidgets.appex */,
+				5FCABC1E94EEA07E7C8DD99B /* YfcmCapture.appex */,
+				5FCA7ECFC85760877665A6D8 /* YfcmWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -124,8 +235,57 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				5FCA0E7F65E094AB0595AC1B /* Extras.swift */,
+				5FCAECE4F3453026C2565D2B /* Intents.swift */,
+				5FCAF3F955D4755BC749EFF3 /* Runner.entitlements */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		5FCA936C37A5DEDD98F28AD8 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				5FCA9EEC23942016D132D60C /* CaptureIntent.swift */,
+				5FCA417BD8C8281CB6F4D4DB /* OneCamera.swift */,
+				5FCA97BF85F43D4213BF9A55 /* Shared.swift */,
+			);
+			name = Shared;
+			sourceTree = "<group>";
+		};
+		5FCA5CE60CB1F2BA7BCF1280 /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				5FCAA4F3E18EE23900FE53FC /* Bundle.swift */,
+				5FCA2F518C0838551B0878A5 /* Cameras.swift */,
+				5FCADF1D703156B343E7ECF7 /* Glance.swift */,
+				5FCA5E65C8B805762CA44E6E /* Photos.swift */,
+				5FCA93AAA70242CB23E51E15 /* Info.plist */,
+				5FCA2E213A50020D7A826FEA /* Widgets.entitlements */,
+				5FCA7ED9FCAE00D0AC6275E2 /* cameras.jsonl */,
+			);
+			name = Widgets;
+			sourceTree = "<group>";
+		};
+		5FCAF7E1E36CF7ABB6F9A1F3 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				5FCA6A55734FF345B2C05E96 /* CaptureExtension.swift */,
+				5FCA669E54E87E72A1418789 /* LockedCamera.swift */,
+				5FCA247BAFB353C01DDE6F4F /* Info.plist */,
+			);
+			name = Capture;
+			sourceTree = "<group>";
+		};
+		5FCAF9AAC49325F2CB76C4C4 /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				5FCA5AEF8F4C33D1FC66F770 /* FinderView.swift */,
+				5FCA0169B79CD6EB04A0F063 /* Phone.swift */,
+				5FCA4CE9D5106D7B2D04194D /* YfcmWatchApp.swift */,
+				5FCA85A582FEB432B09B8CDD /* Info.plist */,
+				5FCAEC4E4078D89669F90997 /* Assets.xcassets */,
+			);
+			name = Watch;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -157,11 +317,15 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				5FCAA1FADBEFBCF08CC2DB54 /* Embed Foundation Extensions */,
+				5FCACE9628BCB24BDE7573EC /* Embed ExtensionKit Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5FCA03B7F3EF8281FFD27DEE /* PBXTargetDependency */,
+				5FCA51E27695F0850BE06E70 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -169,6 +333,57 @@
 			);
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5FCA407E66793FC0A316B866 /* YfcmWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5FCA563E066402A9FE1EAF57 /* Build configuration list for PBXNativeTarget "YfcmWidgets" */;
+			buildPhases = (
+				5FCA1E0398AA46B4D81DA3AC /* Sources */,
+				5FCAD986438EB4C76B9DF7F0 /* Frameworks */,
+				5FCA0022F3CCDB65231C9BED /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YfcmWidgets;
+			productName = YfcmWidgets;
+			productReference = 5FCA9E41D743C29DD5E151E8 /* YfcmWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		5FCA46D57E40C51E6FA624E4 /* YfcmCapture */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5FCAA1A14B0E34C13557C555 /* Build configuration list for PBXNativeTarget "YfcmCapture" */;
+			buildPhases = (
+				5FCAB2E4C12B3CFC7EC5819A /* Sources */,
+				5FCA831EF4FB2C6BF7652B0E /* Frameworks */,
+				5FCAACB578117330DDD27BF8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YfcmCapture;
+			productName = YfcmCapture;
+			productReference = 5FCABC1E94EEA07E7C8DD99B /* YfcmCapture.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+		5FCADC4B8A282DAD9C019311 /* YfcmWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5FCACA4E097FB1B60B7CB995 /* Build configuration list for PBXNativeTarget "YfcmWatch" */;
+			buildPhases = (
+				5FCADA8AE309705F35EB51C9 /* Sources */,
+				5FCAB3AD3C593399D65A5BC0 /* Frameworks */,
+				5FCADF6DB6437B510310C94A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YfcmWatch;
+			productName = YfcmWatch;
+			productReference = 5FCA7ECFC85760877665A6D8 /* YfcmWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -209,6 +424,9 @@
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
+				5FCA407E66793FC0A316B866 /* YfcmWidgets */,
+				5FCA46D57E40C51E6FA624E4 /* YfcmCapture */,
+				5FCADC4B8A282DAD9C019311 /* YfcmWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -229,6 +447,29 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCA0022F3CCDB65231C9BED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FCA9981FA6FAB717875806E /* cameras.jsonl in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCAACB578117330DDD27BF8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCADF6DB6437B510310C94A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FCAEEC9768417DF55416985 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -284,6 +525,46 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				5FCA284B2166687E065E64D4 /* CaptureIntent.swift in Sources */,
+				5FCA522DB1D969DCE9C47405 /* OneCamera.swift in Sources */,
+				5FCA40D3A1F3F74A528C6743 /* Shared.swift in Sources */,
+				5FCA44465047D249CB44F6E8 /* Extras.swift in Sources */,
+				5FCA2E6DF39A158072A4237A /* Intents.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCA1E0398AA46B4D81DA3AC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FCA9933B53BE44573FFFF6A /* Shared.swift in Sources */,
+				5FCA83BF7A6A648F407A0ED9 /* CaptureIntent.swift in Sources */,
+				5FCA6AFA76DDD70CFDDCF475 /* OneCamera.swift in Sources */,
+				5FCAE3DE40FF7ED23D7863A6 /* Bundle.swift in Sources */,
+				5FCAA2EA41ED0945AE2B3BF2 /* Cameras.swift in Sources */,
+				5FCA8FD0F94AD48580EB6BFF /* Glance.swift in Sources */,
+				5FCA25138B528AD2178C9577 /* Photos.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCAB2E4C12B3CFC7EC5819A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FCADFD8B1A7400BCC1614B1 /* Shared.swift in Sources */,
+				5FCA384189C0D6CA53724FC6 /* CaptureIntent.swift in Sources */,
+				5FCAB27CADE6BE74F46D673C /* CaptureExtension.swift in Sources */,
+				5FCA6A8DED6E1631511861F6 /* LockedCamera.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FCADA8AE309705F35EB51C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FCA8D84D1563AA23159D05B /* FinderView.swift in Sources */,
+				5FCA40DF79384534392E6969 /* Phone.swift in Sources */,
+				5FCA15DD63D6A7CFB6194561 /* YfcmWatchApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -294,6 +575,16 @@
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		5FCA03B7F3EF8281FFD27DEE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5FCA407E66793FC0A316B866 /* YfcmWidgets */;
+			targetProxy = 5FCA18F3A5AB12AF76BAC3E5 /* PBXContainerItemProxy */;
+		};
+		5FCA51E27695F0850BE06E70 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5FCA46D57E40C51E6FA624E4 /* YfcmCapture */;
+			targetProxy = 5FCADE1C2B967268B0A9B9CD /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -374,6 +665,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				OTHER_LDFLAGS = "$(inherited) -weak_framework LockedCameraCapture";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -555,6 +848,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				OTHER_LDFLAGS = "$(inherited) -weak_framework LockedCameraCapture";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -577,6 +872,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				OTHER_LDFLAGS = "$(inherited) -weak_framework LockedCameraCapture";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -593,6 +890,213 @@
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
+		};
+		5FCAAFB8AC66543B872CA03F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) YFCM_WIDGETS";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Debug;
+		};
+		5FCAA4F80CFE412A4D75D6F4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) YFCM_WIDGETS";
+				SWIFT_VERSION = 5.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Release;
+		};
+		5FCA1381E6652C8C08DC94AB /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) YFCM_WIDGETS";
+				SWIFT_VERSION = 5.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Profile;
+		};
+		5FCA69C8E6D231EDCDE2169E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Capture/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).capture";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Debug;
+		};
+		5FCAD3EB077BAB76D208BFE8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Capture/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).capture";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Release;
+		};
+		5FCA59D2917403426C3236D9 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Capture/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).capture";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Profile;
+		};
+		5FCA975E19BF670529939FCE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Watch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Debug;
+		};
+		5FCABA1C74287F2B7C5B40A3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Watch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Release;
+		};
+		5FCA64C2B69934470538DAEE /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Watch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(YFCM_ID).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				YFCM_ID = io.github.qap1.yfcm;
+			};
+			name = Profile;
 		};
 /* End XCBuildConfiguration section */
 
@@ -623,6 +1127,36 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5FCA563E066402A9FE1EAF57 /* Build configuration list for PBXNativeTarget "YfcmWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5FCAAFB8AC66543B872CA03F /* Debug */,
+				5FCAA4F80CFE412A4D75D6F4 /* Release */,
+				5FCA1381E6652C8C08DC94AB /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5FCAA1A14B0E34C13557C555 /* Build configuration list for PBXNativeTarget "YfcmCapture" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5FCA69C8E6D231EDCDE2169E /* Debug */,
+				5FCAD3EB077BAB76D208BFE8 /* Release */,
+				5FCA59D2917403426C3236D9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5FCACA4E097FB1B60B7CB995 /* Build configuration list for PBXNativeTarget "YfcmWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5FCA975E19BF670529939FCE /* Debug */,
+				5FCABA1C74287F2B7C5B40A3 /* Release */,
+				5FCA64C2B69934470538DAEE /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

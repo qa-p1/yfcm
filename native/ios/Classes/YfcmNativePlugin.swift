@@ -17,6 +17,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     Opener.start()
     Photos.start(registrar)
     Around.start(registrar)
+    Wrist.start(registrar)
     let me = YfcmNativePlugin(registrar)
     let door = FlutterMethodChannel(name: "yfcm/capture", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(me, channel: door)

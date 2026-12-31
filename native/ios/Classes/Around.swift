@@ -13,8 +13,15 @@ final class Around: NSObject, FlutterSceneLifeCycleDelegate {
   /// The folder with what widgets show is new. The object is its path.
   static let glance = Notification.Name("yfcm.glance")
 
-  /// The folder that the app and its widgets share. It is only there when the app was signed with this group.
-  static let group = "group.io.github.qap1.yfcm"
+  /// The folder that the app and its widgets share. It is only there when the app was signed with such a group. Programs that
+  /// sign apps for a person give the group another name and write it down. `Shared.swift` looks for it in the same way.
+  private static var house: URL? {
+    let named = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
+    for group in named + ["group." + (Bundle.main.bundleIdentifier ?? "")] {
+      if let found = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) { return found }
+    }
+    return nil
+  }
 
   private static var one: Around?
 
@@ -115,7 +122,7 @@ final class Around: NSObject, FlutterSceneLifeCycleDelegate {
   /// Puts a whole new folder beside the old one and changes the two, so that a widget never sees half of it.
   private static func copy(_ from: URL) {
     let files = FileManager.default
-    guard let house = files.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
+    guard let house else { return }
     let to = house.appendingPathComponent("glance", isDirectory: true)
     let new = house.appendingPathComponent("glance.new", isDirectory: true)
     do {

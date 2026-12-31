@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 /// the icon.
 enum LinkTo { camera, shoot, film, steal, develop, kept, roll, booth, settings, remote, near }
 
-/// `yfcm://camera/ruby`, `yfcm://shoot`, and with more words `yfcm://shoot?camera=ruby&timer=3`.
+/// `yfcm://camera/ruby`, `yfcm://camera` with the one in use, `yfcm://shoot`, and with more words `yfcm://shoot?camera=ruby&timer=3`.
 @immutable
 class YfLink {
   const YfLink(this.to, {this.id = '', this.words = const {}, this.whole = ''});
@@ -32,7 +32,6 @@ class YfLink {
     final to = LinkTo.values.asNameMap()[u.pathSegments.first.toLowerCase()];
     if (to == null) return null;
     final id = u.pathSegments.length > 1 ? u.pathSegments[1] : '';
-    if (to == LinkTo.camera && id.isEmpty) return null;
     return YfLink(to, id: id, words: u.queryParameters, whole: text);
   }
 }

@@ -97,6 +97,13 @@ jobs:
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry "out/yfcm-$v-ios-unsigned.ipa" Payload
           ls -la out
+      # Only looks whether the app for the watch can be built. It goes to a watch only from the Xcode of a person, because it
+      # has to be signed. docs/device-tests.md says how. Nothing else waits for it.
+      - continue-on-error: true
+        run: |
+          xcodebuild -project ios/Runner.xcodeproj -target YfcmWatch -configuration Release -sdk watchos \
+            CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build/watch" build > watch.log 2>&1 || {
+              grep -E "error:|warning: .*watch" watch.log | head -40; echo "::warning::The app for the watch cannot be built"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: out/, if-no-files-found: error }
 

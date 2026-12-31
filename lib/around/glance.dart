@@ -183,6 +183,7 @@ class GlanceKeeper {
       'words': {
         'open': 'Open the camera'.t,
         'none': 'Your next photo shows up here.'.t,
+        'quiet': 'No photo of this day yet.'.t,
         'shoot': 'Take a photo'.t,
         'roll': 'All photos'.t,
         'booth': 'Photo booth'.t,

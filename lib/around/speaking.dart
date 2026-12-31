@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/settings.dart';
 import '../core/words.dart';
 import 'glance.dart';
+import 'remote/watch.dart';
 
 /// Reads the words before the first page, so that nothing is ever seen in the wrong language.
 Future<void> speakFirst(Map<String, Object?> settings) => _speak(settings.pick(languageSetting));
@@ -33,6 +34,7 @@ class _SpeakingState extends ConsumerState<Speaking> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     // Linux has nothing that shows it: the entries behind its icon stand in a file that never changes.
     if (!Platform.isLinux) ref.read(glanceProvider);
+    if (Platform.isIOS) ref.read(watchProvider);
   }
 
   @override

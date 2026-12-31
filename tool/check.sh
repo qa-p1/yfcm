@@ -7,6 +7,8 @@ dart format --set-exit-if-changed lib test tool > /dev/null || { echo 'dart form
 for f in native/ios/Classes/yfcm.h native/macos/Classes/yfcm.h; do cmp native/yfcm.h "$f"; done
 # One file for both systems of Apple.
 cmp native/ios/Classes/Pictures.swift native/macos/Classes/Pictures.swift
+# The extensions of the iPhone app stand in its project.
+python3 tool/ios_targets.py --check > /dev/null || { echo "python3 tool/ios_targets.py"; exit 1; }
 dart run tool/check_imports.dart
 flutter analyze
 cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings

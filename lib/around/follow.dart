@@ -58,7 +58,7 @@ FollowLink followLink(Ref ref) => (router, said, {files = const []}) async {
   switch (link.to) {
     case LinkTo.camera:
       home();
-      await camera(link.id);
+      if (link.id.isNotEmpty) await camera(link.id);
     case LinkTo.shoot:
       home();
       if (link.words['camera'] case final id?) await camera(id);

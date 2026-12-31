@@ -17,13 +17,14 @@ enum PencilMark {
 const pencilRed = '#c8322c';
 
 /// Draws a mark around or on a photo, as a hand would: never the same twice, and always the same for one photo.
-Part markOn(PencilMark m, Rect cell, double tall, int photo) {
+List<Part> markOn(PencilMark m, Rect cell, double tall, int photo) {
   final dice = Random(photo * 31 + m.index);
   double r(double v) => (dice.nextDouble() - 0.5) * v;
   // In parts of the width of the page.
   final c = Offset(cell.center.dx, cell.center.dy * tall);
   final w = cell.width / 2, h = cell.height * tall / 2, s = min(w, h);
-  final p = <Offset>[];
+  final lines = [<Offset>[]];
+  var p = lines.first;
   switch (m) {
     case PencilMark.ring:
       final from = -2.0 + r(0.6), lean = r(0.12), grow = 1.08 + r(0.06);
@@ -35,26 +36,25 @@ Part markOn(PencilMark m, Rect cell, double tall, int photo) {
       }
     case PencilMark.cross:
       final a = s * (0.72 + r(0.1));
-      // One line without lifting: down, up beside it, and down again.
-      for (final (from, to) in [
-        (Offset(-a, -a + r(a * 0.2)), Offset(a, a + r(a * 0.2))),
-        (Offset(a, a), Offset(a * 1.06, -a)),
-        (Offset(a * 1.06, -a), Offset(-a, a + r(a * 0.2))),
-      ]) {
-        for (var i = 0; i <= 8; i++) {
-          final t = i / 8;
-          p.add(c + Offset.lerp(from, to, t)! + Offset(0, sin(t * pi) * s * 0.05));
+      for (final (i, (from, to)) in [
+        (Offset(-a, -a + r(a * 0.25)), Offset(a * 1.05, a + r(a * 0.25))),
+        (Offset(a, -a * 1.08 + r(a * 0.25)), Offset(-a * 1.04, a + r(a * 0.25))),
+      ].indexed) {
+        if (i > 0) lines.add(p = []);
+        for (var i = 0; i <= 10; i++) {
+          final t = i / 10;
+          p.add(c + Offset.lerp(from, to, t)! + Offset(sin(t * pi) * s * 0.07, 0));
         }
       }
     case PencilMark.tick:
       final a = s * 0.62;
       for (final (from, to) in [
-        (Offset(-a * 0.9, a * 0.05 + r(a * 0.1)), Offset(-a * 0.25, a * 0.75)),
-        (Offset(-a * 0.25, a * 0.75), Offset(a * 1.15, -a * 1.05 + r(a * 0.2))),
+        (Offset(-a * 0.8, a * 0.05 + r(a * 0.1)), Offset(-a * 0.3, a * 0.75)),
+        (Offset(-a * 0.3, a * 0.75), Offset(a * 1.5, -a * 1.2 + r(a * 0.2))),
       ]) {
         for (var i = 0; i <= 8; i++) {
           final t = i / 8;
-          p.add(c + Offset.lerp(from, to, t)! + Offset(sin(t * pi) * s * 0.04, 0));
+          p.add(c + Offset.lerp(from, to, t)! + Offset(-sin(t * pi) * s * 0.06, 0));
         }
       }
     case PencilMark.crop:
@@ -66,16 +66,19 @@ Part markOn(PencilMark m, Rect cell, double tall, int photo) {
         }
       }
   }
-  return {
-    'ink': pencilRed,
-    'wide': short(max(0.0022, s * 0.055)),
-    'soft': true,
-    'mark': m.name,
-    'photo': photo,
-    'points': [
-      for (final o in p) ...[short(o.dx), short(o.dy / tall)],
-    ],
-  };
+  return [
+    for (final p in lines)
+      {
+        'ink': pencilRed,
+        'wide': short(max(0.0026, s * 0.075)),
+        'soft': true,
+        'mark': m.name,
+        'photo': photo,
+        'points': [
+          for (final o in p) ...[short(o.dx), short(o.dy / tall)],
+        ],
+      },
+  ];
 }
 
 /// Puts the mark onto a photo, or takes the same one away.
@@ -84,17 +87,31 @@ PageDoc marked(PageDoc d, PencilMark m, int photo) {
   return d.with_('strokes', [
     for (final s in d.strokes)
       if (!(s['photo'] == photo && s['mark'] == m.name)) s,
-    if (!has) markOn(m, placeOf(d.cells[photo]), d.tall, photo),
+    if (!has) ...markOn(m, placeOf(d.cells[photo]), d.tall, photo),
   ]);
 }
 
 /// The marks follow their photos when the strips are laid anew.
-PageDoc remarked(PageDoc d) => d.strokes.isEmpty
-    ? d
-    : d.with_('strokes', [
-        for (final s in d.strokes)
-          if (PencilMark.values.asNameMap()[s['mark']] case final m?) ...[
-            if (s['photo'] case final int i when i < d.cells.length) markOn(m, placeOf(d.cells[i]), d.tall, i),
-          ] else
-            s,
-      ]);
+PageDoc remarked(PageDoc d) {
+  if (d.strokes.isEmpty) return d;
+  final done = <(Object?, Object?)>{};
+  return d.with_('strokes', [
+    for (final s in d.strokes)
+      if (PencilMark.values.asNameMap()[s['mark']] case final m?) ...[
+        // A cross is two lines, and both are drawn again at once.
+        if (s['photo'] case final int i when i < d.cells.length && done.add((m, i)))
+          ...markOn(m, placeOf(d.cells[i]), d.tall, i),
+      ] else
+        s,
+  ]);
+}
+
+/// Without the line that was drawn last. A cross goes as a whole.
+PageDoc withoutLast(PageDoc d) {
+  if (d.strokes.isEmpty) return d;
+  final last = d.strokes.last, own = last['mark'] == null;
+  return d.with_('strokes', [
+    for (final (i, s) in d.strokes.indexed)
+      if (own ? i < d.strokes.length - 1 : s['mark'] != last['mark'] || s['photo'] != last['photo']) s,
+  ]);
+}

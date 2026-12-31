@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
@@ -607,7 +608,7 @@ class EditorTools extends StatelessWidget {
           DoChip(
             Ph.arrowUUpLeft,
             'Last line',
-            () => desk.put(_d.with_('strokes', [..._d.strokes]..removeLast()), step: true),
+            () => desk.put(withoutLast(_d), step: true),
             label: 'Take back the last line',
           ),
           DoChip(
@@ -652,6 +653,18 @@ class _LayoutToolState extends State<_LayoutTool> {
   /// Another number than that of the page, while a person looks around.
   int? _look;
 
+  /// Begins where the number of the page is in view.
+  late final _counts = ScrollController(
+    initialScrollOffset:
+        max(0, layoutCounts.indexOf(layoutOf(widget.desk.doc.made['layout'] as String?)?.count ?? 1) - 3) * 48,
+  );
+
+  @override
+  void dispose() {
+    _counts.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.desk.doc;
@@ -659,11 +672,20 @@ class _LayoutToolState extends State<_LayoutTool> {
     final now = layoutOf(d.made['layout'] as String?);
     final n = _look ?? now?.count ?? 1;
     return EditorTools._column([
-      Chips<int>(
-        label: 'Photos',
-        values: {for (final c in layoutCounts) c: '$c'},
-        selected: n,
-        onTap: (v) => setState(() => _look = v),
+      SizedBox(
+        height: 44,
+        child: ListView(
+          controller: _counts,
+          scrollDirection: Axis.horizontal,
+          children: [
+            Chips<int>(
+              label: 'Photos',
+              values: {for (final c in layoutCounts) c: '$c'},
+              selected: n,
+              onTap: (v) => setState(() => _look = v),
+            ),
+          ],
+        ),
       ),
       EditorTools._wrap([
         ...tools._freeChip(),

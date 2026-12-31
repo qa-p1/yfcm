@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yfcm/booth/arrange.dart';
 import 'package:yfcm/booth/layouts.dart';
+import 'package:yfcm/booth/marks.dart';
 import 'package:yfcm/booth/page_doc.dart';
+import 'package:yfcm/booth/templates.dart';
 
 void main() {
   test('there are 120 layouts, and no two are the same', () {
@@ -88,5 +90,55 @@ void main() {
     expect(arranged(p.make('gap', 0.1)).cells, p.cells);
     final back = arranged(p.make('free', null));
     expect(placeOf(back.cells.first), placeOf(page('4-1').cells.first));
+  });
+
+  test('pencil marks go along with their photos, and a cross is one mark', () {
+    final photos = [
+      for (var i = 0; i < 9; i++) <String, Object?>{'shot': '$i', 'own': 1.5},
+    ];
+    var p = freshPage(PageKind.contact, photos, seed: 1, date: '');
+    p = marked(marked(p, PencilMark.cross, 5), PencilMark.ring, 2);
+    expect(p.strokes, hasLength(3));
+    final before = p.strokes.first['points'];
+    final q = arranged(p.make('across', 5));
+    expect(q.strokes, hasLength(3));
+    expect(q.strokes.first['points'], isNot(before));
+    expect(withoutLast(q).strokes, hasLength(2));
+    expect(withoutLast(withoutLast(q)).strokes, isEmpty);
+    expect(marked(q, PencilMark.cross, 5).strokes, hasLength(1));
+    // All photos lie on film, in their order.
+    expect(q.films.map((f) => (f['count'], f['first'])), [(5, 1), (4, 6)]);
+    expect(q.cells.map((c) => c['shot']), [for (var i = 0; i < 9; i++) '$i']);
+  });
+
+  test('a strip has four windows in each size, its words at the foot, and its millimetres', () {
+    for (final s in StripSize.values) {
+      final p = freshPage(PageKind.strip, const [], seed: 1, date: 'today', made: {'size': s.name});
+      expect(p.cells, hasLength(4));
+      expect(p.made['mm'], [s.wide, s.high]);
+      final foot = pairOf(p.words.single, 'at').$2;
+      for (final c in p.cells) {
+        final r = placeOf(c);
+        expect(r.right <= 1 && r.bottom < foot, isTrue, reason: s.name);
+        expect(r.width * s.wide / (r.height * s.high), closeTo(s.shape, 0.01));
+      }
+    }
+  });
+
+  test('a template keeps the photos and the words of the person, and changes its own', () {
+    final photos = [
+      for (var i = 0; i < 3; i++) <String, Object?>{'shot': '$i'},
+    ];
+    var p = freshPage(PageKind.story, photos, seed: 1, date: 'today');
+    p = p.with_('words', [
+      ...p.words,
+      {'text': 'mine'},
+    ]);
+    final one = templated(p, templates.first, date: 'today');
+    expect((one.filled, one.aside.length), (1, 2));
+    expect(one.words.where((w) => w['text'] == 'mine'), hasLength(1));
+    final three = templated(one, templates.firstWhere((t) => t.cells.length == 3), date: 'today');
+    expect(three.cells.map((c) => c['shot']), ['0', '1', '2']);
+    expect(three.words.where((w) => w['of'] == 'template').length, lessThan(5));
   });
 }

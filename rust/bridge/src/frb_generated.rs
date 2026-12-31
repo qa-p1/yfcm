@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1477999836;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 677462493;
 
 // Section: executor
 
@@ -337,493 +337,6 @@ fn wire__crate__api__easel__curve_line_impl(
         },
     )
 }
-fn wire__crate__api__cutting__cut_again_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_again",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>({
-                    crate::api::cutting::cut_again(api_id);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_change_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_change",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_only_seen = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>({
-                    crate::api::cutting::cut_change(api_id, api_doc, api_only_seen);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_close_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_close",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::cutting::cut_close(api_id);
-                    })?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_corners_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_corners",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_piece = <String>::sse_decode(&mut deserializer);
-            let api_part = <f64>::sse_decode(&mut deserializer);
-            let api_film_ratio = <f64>::sse_decode(&mut deserializer);
-            let api_ratio = <f64>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok =
-                    Ok::<_, ()>(crate::api::cutting::cut_corners(api_piece, api_part, api_film_ratio, api_ratio))?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_export_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_export",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_folder = <String>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_recipe = <String>::sse_decode(&mut deserializer);
-            let api_to = <String>::sse_decode(&mut deserializer);
-            let api_pack = <crate::api::cutting::CutPack>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::cutting::cut_export(api_folder, api_doc, api_recipe, api_to, api_pack)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_line_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_line",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::cutting::cut_line(api_doc))?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_now_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_now",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::cutting::cut_now(api_id))?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_open_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_open",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_live = <u32>::sse_decode(&mut deserializer);
-            let api_folder = <String>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_recipe = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::cutting::cut_open(api_live, api_folder, api_doc, api_recipe)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_plain_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_plain",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::cutting::cut_plain())?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_play_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_play",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            let api_on = <bool>::sse_decode(&mut deserializer);
-            let api_round = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>({
-                    crate::api::cutting::cut_play(api_id, api_on, api_round);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_seek_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_seek",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            let api_to = <f64>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>({
-                    crate::api::cutting::cut_seek(api_id, api_to);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_seen_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_seen",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_t = <f64>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::cutting::cut_seen(api_doc, api_t))?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_size_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_size",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_folder = <String>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_kind = <String>::sse_decode(&mut deserializer);
-            let api_longest = <u32>::sse_decode(&mut deserializer);
-            let api_pace = <f64>::sse_decode(&mut deserializer);
-            let api_mbit = <f32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok =
-                        crate::api::cutting::cut_size(api_folder, api_doc, api_kind, api_longest, api_pace, api_mbit)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_split_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_split",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_t = <f64>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::cutting::cut_split(api_doc, api_t))?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_steps_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_steps",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_piece = <String>::sse_decode(&mut deserializer);
-            let api_steps = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::cutting::cut_steps(api_piece, api_steps))?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_still_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_still",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_folder = <String>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_t = <f64>::sse_decode(&mut deserializer);
-            let api_to = <String>::sse_decode(&mut deserializer);
-            let api_taken = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::cutting::cut_still(api_folder, api_doc, api_t, api_to, api_taken)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__cut_view_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "cut_view",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_folder = <String>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_recipe = <String>::sse_decode(&mut deserializer);
-            let api_t = <f64>::sse_decode(&mut deserializer);
-            let api_longest = <u32>::sse_decode(&mut deserializer);
-            let api_to = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok =
-                        crate::api::cutting::cut_view(api_folder, api_doc, api_recipe, api_t, api_longest, api_to)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
 fn wire__crate__api__photo__develop_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -906,6 +419,58 @@ fn wire__crate__api__photo__develop_small_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__reel__ears_now_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ears_now",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::reel::ears_now())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__reel__ears_set_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ears_set",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_gain = <f32>::sse_decode(&mut deserializer);
+            let api_wind = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::reel::ears_set(api_gain, api_wind);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -1143,58 +708,6 @@ fn wire__crate__api__easel__easel_touch_impl(
         },
     )
 }
-fn wire__crate__api__cutting__export_end_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "export_end",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>({
-                    crate::api::cutting::export_end(api_id);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__cutting__export_now_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "export_now",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::cutting::export_now(api_id))?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__export__export_photo_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1222,33 +735,6 @@ fn wire__crate__api__export__export_photo_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
-        },
-    )
-}
-fn wire__crate__api__cutting__export_stop_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "export_stop",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_id = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>({
-                    crate::api::cutting::export_stop(api_id);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
         },
     )
 }
@@ -1333,6 +819,36 @@ fn wire__crate__api__fake__fake_shape_impl(
                 })?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__fake__fake_sound_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "fake_sound",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_on = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::fake::fake_sound(api_on);
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -1531,39 +1047,6 @@ fn wire__crate__api__film__film_kinds_impl(
         },
     )
 }
-fn wire__crate__api__cutting__film_look_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "film_look",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_path = <String>::sse_decode(&mut deserializer);
-            let api_recipe = <Option<String>>::sse_decode(&mut deserializer);
-            let api_time = <f64>::sse_decode(&mut deserializer);
-            let api_longest = <u32>::sse_decode(&mut deserializer);
-            let api_exact = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok =
-                        crate::api::cutting::film_look(api_path, api_recipe, api_time, api_longest, api_exact)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
 fn wire__crate__api__film__film_mbit_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -1613,63 +1096,6 @@ fn wire__crate__api__film__film_picture_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::api::film::film_picture(api_id, api_file, api_time)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__film_rest_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "film_rest",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::cutting::film_rest();
-                    })?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__film_said_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "film_said",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_path = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::cutting::film_said(api_path)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2816,6 +2242,324 @@ fn wire__crate__api__page__print_pdf_impl(
         },
     )
 }
+fn wire__crate__api__reel__reel_begin_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_begin",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_order = <crate::api::reel::ReelOrder>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::reel::reel_begin(api_id, api_order)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reel__reel_end_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_end",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::reel::reel_end(api_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reel__reel_inset_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_inset",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_other = <u32>::sse_decode(&mut deserializer);
+            let api_place = <Option<Vec<f32>>>::sse_decode(&mut deserializer);
+            let api_half = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::reel::reel_inset(api_id, api_other, api_place, api_half)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reel__reel_kept_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_kept",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::reel::reel_kept(api_id))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__reel__reel_now_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_now",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::reel::reel_now(api_id))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__reel__reel_pause_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_pause",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_on = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::reel::reel_pause(api_id, api_on);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__reel__reel_picture_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_picture",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_looked = <String>::sse_decode(&mut deserializer);
+            let api_plain = <String>::sse_decode(&mut deserializer);
+            let api_longest = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::reel::reel_picture(api_id, api_looked, api_plain, api_longest)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reel__reel_ring_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_ring",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_seconds = <f32>::sse_decode(&mut deserializer);
+            let api_fps = <f64>::sse_decode(&mut deserializer);
+            let api_plain_longest = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::reel::reel_ring(api_id, api_seconds, api_fps, api_plain_longest)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reel__reel_save_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_save",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_order = <crate::api::reel::ReelOrder>::sse_decode(&mut deserializer);
+            let api_before = <f64>::sse_decode(&mut deserializer);
+            let api_after = <f64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::reel::reel_save(api_id, api_order, api_before, api_after)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reel__reel_stage_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_stage",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_stage = <Option<crate::api::reel::FilmStage>>::sse_decode(&mut deserializer);
+            let api_recipe = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::reel::reel_stage(api_id, api_stage, api_recipe)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reel__reel_words_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reel_words",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_date = <Option<String>>::sse_decode(&mut deserializer);
+            let api_battery = <Option<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::reel::reel_words(api_id, api_date, api_battery);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__desk__seed_of_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -2871,99 +2615,6 @@ fn wire__crate__api__live__set_home_impl(
         },
     )
 }
-fn wire__crate__api__cutting__show_export_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "show_export",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_kind = <String>::sse_decode(&mut deserializer);
-            let api_d = <crate::api::photo::Develop>::sse_decode(&mut deserializer);
-            let api_to = <String>::sse_decode(&mut deserializer);
-            let api_pack = <crate::api::cutting::CutPack>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::cutting::show_export(api_kind, api_d, api_to, api_pack)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__slides_export_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "slides_export",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_folder = <String>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_to = <String>::sse_decode(&mut deserializer);
-            let api_pack = <crate::api::cutting::CutPack>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::cutting::slides_export(api_folder, api_doc, api_to, api_pack)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__slides_look_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "slides_look",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_folder = <String>::sse_decode(&mut deserializer);
-            let api_doc = <String>::sse_decode(&mut deserializer);
-            let api_t = <f64>::sse_decode(&mut deserializer);
-            let api_longest = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::cutting::slides_look(api_folder, api_doc, api_t, api_longest)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
 fn wire__crate__api__photo__small_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2985,66 +2636,6 @@ fn wire__crate__api__photo__small_default_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>(crate::api::photo::Small::default())?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__sound_peaks_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "sound_peaks",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_path = <String>::sse_decode(&mut deserializer);
-            let api_from = <f64>::sse_decode(&mut deserializer);
-            let api_to = <f64>::sse_decode(&mut deserializer);
-            let api_parts = <u32>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::cutting::sound_peaks(api_path, api_from, api_to, api_parts))?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__cutting__sound_seconds_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "sound_seconds",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
-            };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_path = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(crate::api::cutting::sound_seconds(api_path))?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -3426,100 +3017,6 @@ impl SseDecode for crate::api::own::CubeFile {
     }
 }
 
-impl SseDecode for crate::api::cutting::CutLine {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_spans = <Vec<crate::api::cutting::CutSpan>>::sse_decode(deserializer);
-        let mut var_long = <f64>::sse_decode(deserializer);
-        return crate::api::cutting::CutLine { spans: var_spans, long: var_long };
-    }
-}
-
-impl SseDecode for crate::api::cutting::CutNow {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_at = <f64>::sse_decode(deserializer);
-        let mut var_long = <f64>::sse_decode(deserializer);
-        let mut var_playing = <bool>::sse_decode(deserializer);
-        let mut var_trouble = <Option<String>>::sse_decode(deserializer);
-        let mut var_late_ = <u32>::sse_decode(deserializer);
-        let mut var_sound = <bool>::sse_decode(deserializer);
-        return crate::api::cutting::CutNow {
-            at: var_at,
-            long: var_long,
-            playing: var_playing,
-            trouble: var_trouble,
-            late: var_late_,
-            sound: var_sound,
-        };
-    }
-}
-
-impl SseDecode for crate::api::cutting::CutPack {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_kind = <String>::sse_decode(deserializer);
-        let mut var_longest = <u32>::sse_decode(deserializer);
-        let mut var_pace = <f64>::sse_decode(deserializer);
-        let mut var_mbit = <f32>::sse_decode(deserializer);
-        let mut var_taken = <String>::sse_decode(deserializer);
-        let mut var_camera = <String>::sse_decode(deserializer);
-        let mut var_place = <Option<Vec<f64>>>::sse_decode(deserializer);
-        let mut var_liveId = <Option<String>>::sse_decode(deserializer);
-        let mut var_liveStill = <f64>::sse_decode(deserializer);
-        return crate::api::cutting::CutPack {
-            kind: var_kind,
-            longest: var_longest,
-            pace: var_pace,
-            mbit: var_mbit,
-            taken: var_taken,
-            camera: var_camera,
-            place: var_place,
-            live_id: var_liveId,
-            live_still: var_liveStill,
-        };
-    }
-}
-
-impl SseDecode for crate::api::cutting::CutSeen {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_piece = <u32>::sse_decode(deserializer);
-        let mut var_film = <f64>::sse_decode(deserializer);
-        let mut var_part_ = <f64>::sse_decode(deserializer);
-        return crate::api::cutting::CutSeen { piece: var_piece, film: var_film, part: var_part_ };
-    }
-}
-
-impl SseDecode for crate::api::cutting::CutSize {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_wide = <u32>::sse_decode(deserializer);
-        let mut var_high = <u32>::sse_decode(deserializer);
-        let mut var_pace = <f64>::sse_decode(deserializer);
-        let mut var_seconds = <f64>::sse_decode(deserializer);
-        let mut var_bytes = <f64>::sse_decode(deserializer);
-        return crate::api::cutting::CutSize {
-            wide: var_wide,
-            high: var_high,
-            pace: var_pace,
-            seconds: var_seconds,
-            bytes: var_bytes,
-        };
-    }
-}
-
-impl SseDecode for crate::api::cutting::CutSpan {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_piece = <u32>::sse_decode(deserializer);
-        let mut var_begins = <f64>::sse_decode(deserializer);
-        let mut var_long = <f64>::sse_decode(deserializer);
-        let mut var_lead = <f64>::sse_decode(deserializer);
-        return crate::api::cutting::CutSpan { piece: var_piece, begins: var_begins, long: var_long, lead: var_lead };
-    }
-}
-
 impl SseDecode for crate::api::photo::Develop {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3536,6 +3033,24 @@ impl SseDecode for crate::api::photo::Develop {
             mirror: var_mirror,
             zoom: var_zoom,
             longest: var_longest,
+        };
+    }
+}
+
+impl SseDecode for crate::api::reel::EarsNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_peakLeft = <f32>::sse_decode(deserializer);
+        let mut var_peakRight = <f32>::sse_decode(deserializer);
+        let mut var_meanLeft = <f32>::sse_decode(deserializer);
+        let mut var_meanRight = <f32>::sse_decode(deserializer);
+        let mut var_clipped = <bool>::sse_decode(deserializer);
+        return crate::api::reel::EarsNow {
+            peak_left: var_peakLeft,
+            peak_right: var_peakRight,
+            mean_left: var_meanLeft,
+            mean_right: var_meanRight,
+            clipped: var_clipped,
         };
     }
 }
@@ -3595,28 +3110,6 @@ impl SseDecode for crate::api::export::ExportAs {
             before: var_before,
             across: var_across,
             half: var_half,
-        };
-    }
-}
-
-impl SseDecode for crate::api::cutting::ExportNow {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_done = <f64>::sse_decode(deserializer);
-        let mut var_over = <bool>::sse_decode(deserializer);
-        let mut var_trouble = <Option<String>>::sse_decode(deserializer);
-        let mut var_bytes = <f64>::sse_decode(deserializer);
-        let mut var_seconds = <f64>::sse_decode(deserializer);
-        let mut var_wide = <u32>::sse_decode(deserializer);
-        let mut var_high = <u32>::sse_decode(deserializer);
-        return crate::api::cutting::ExportNow {
-            done: var_done,
-            over: var_over,
-            trouble: var_trouble,
-            bytes: var_bytes,
-            seconds: var_seconds,
-            wide: var_wide,
-            high: var_high,
         };
     }
 }
@@ -3715,41 +3208,14 @@ impl SseDecode for crate::api::film::FilmPlan {
     }
 }
 
-impl SseDecode for crate::api::cutting::FilmSaid {
+impl SseDecode for crate::api::reel::FilmStage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_wide = <u32>::sse_decode(deserializer);
         let mut var_high = <u32>::sse_decode(deserializer);
-        let mut var_fps = <f64>::sse_decode(deserializer);
-        let mut var_seconds = <f64>::sse_decode(deserializer);
-        let mut var_sound = <bool>::sse_decode(deserializer);
-        let mut var_codec = <String>::sse_decode(deserializer);
-        return crate::api::cutting::FilmSaid {
-            wide: var_wide,
-            high: var_high,
-            fps: var_fps,
-            seconds: var_seconds,
-            sound: var_sound,
-            codec: var_codec,
-        };
-    }
-}
-
-impl SseDecode for crate::api::cutting::FrameOf {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_piece = <u32>::sse_decode(deserializer);
-        let mut var_film = <String>::sse_decode(deserializer);
-        let mut var_time = <f64>::sse_decode(deserializer);
-        let mut var_wide = <u32>::sse_decode(deserializer);
-        let mut var_high = <u32>::sse_decode(deserializer);
-        return crate::api::cutting::FrameOf {
-            piece: var_piece,
-            film: var_film,
-            time: var_time,
-            wide: var_wide,
-            high: var_high,
-        };
+        let mut var_turned = <u8>::sse_decode(deserializer);
+        let mut var_front = <bool>::sse_decode(deserializer);
+        return crate::api::reel::FilmStage { wide: var_wide, high: var_high, turned: var_turned, front: var_front };
     }
 }
 
@@ -3799,18 +3265,6 @@ impl SseDecode for Vec<crate::api::own::CubeFile> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::own::CubeFile>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
-impl SseDecode for Vec<crate::api::cutting::CutSpan> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = Vec::with_capacity(len_ as usize);
-        for idx_ in 0..len_ {
-            ans_.push(<crate::api::cutting::CutSpan>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -4000,28 +3454,6 @@ impl SseDecode for Option<crate::api::own::Code> {
     }
 }
 
-impl SseDecode for Option<crate::api::cutting::CutNow> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::cutting::CutNow>::sse_decode(deserializer));
-        } else {
-            return None;
-        }
-    }
-}
-
-impl SseDecode for Option<crate::api::cutting::CutSeen> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::cutting::CutSeen>::sse_decode(deserializer));
-        } else {
-            return None;
-        }
-    }
-}
-
 impl SseDecode for Option<crate::api::photo::Develop> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4033,22 +3465,22 @@ impl SseDecode for Option<crate::api::photo::Develop> {
     }
 }
 
-impl SseDecode for Option<crate::api::easel::EaselShape> {
+impl SseDecode for Option<crate::api::reel::EarsNow> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::easel::EaselShape>::sse_decode(deserializer));
+            return Some(<crate::api::reel::EarsNow>::sse_decode(deserializer));
         } else {
             return None;
         }
     }
 }
 
-impl SseDecode for Option<crate::api::cutting::ExportNow> {
+impl SseDecode for Option<crate::api::easel::EaselShape> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::cutting::ExportNow>::sse_decode(deserializer));
+            return Some(<crate::api::easel::EaselShape>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4071,6 +3503,28 @@ impl SseDecode for Option<f64> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<f64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::film::FilmMade> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::film::FilmMade>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::reel::FilmStage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::reel::FilmStage>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4110,6 +3564,17 @@ impl SseDecode for Option<(u32, u32)> {
     }
 }
 
+impl SseDecode for Option<crate::api::reel::ReelNow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::reel::ReelNow>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::photo::Small> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4126,6 +3591,17 @@ impl SseDecode for Option<u32> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u8> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u8>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4234,6 +3710,74 @@ impl SseDecode for (u32, u32) {
         let mut var_field0 = <u32>::sse_decode(deserializer);
         let mut var_field1 = <u32>::sse_decode(deserializer);
         return (var_field0, var_field1);
+    }
+}
+
+impl SseDecode for crate::api::reel::ReelMade {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_looked = <Option<crate::api::film::FilmMade>>::sse_decode(deserializer);
+        let mut var_plain = <Option<crate::api::film::FilmMade>>::sse_decode(deserializer);
+        let mut var_lost = <u32>::sse_decode(deserializer);
+        let mut var_trouble = <Option<String>>::sse_decode(deserializer);
+        return crate::api::reel::ReelMade {
+            looked: var_looked,
+            plain: var_plain,
+            lost: var_lost,
+            trouble: var_trouble,
+        };
+    }
+}
+
+impl SseDecode for crate::api::reel::ReelNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_seconds = <f64>::sse_decode(deserializer);
+        let mut var_frames = <u32>::sse_decode(deserializer);
+        let mut var_lost = <u32>::sse_decode(deserializer);
+        let mut var_paused = <bool>::sse_decode(deserializer);
+        let mut var_bytes = <u64>::sse_decode(deserializer);
+        let mut var_trouble = <Option<String>>::sse_decode(deserializer);
+        return crate::api::reel::ReelNow {
+            seconds: var_seconds,
+            frames: var_frames,
+            lost: var_lost,
+            paused: var_paused,
+            bytes: var_bytes,
+            trouble: var_trouble,
+        };
+    }
+}
+
+impl SseDecode for crate::api::reel::ReelOrder {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_looked = <String>::sse_decode(deserializer);
+        let mut var_plain = <String>::sse_decode(deserializer);
+        let mut var_plan = <crate::api::film::FilmPlan>::sse_decode(deserializer);
+        let mut var_plainLongest = <u32>::sse_decode(deserializer);
+        let mut var_lapse = <f64>::sse_decode(deserializer);
+        let mut var_voice = <String>::sse_decode(deserializer);
+        let mut var_hold = <f32>::sse_decode(deserializer);
+        return crate::api::reel::ReelOrder {
+            looked: var_looked,
+            plain: var_plain,
+            plan: var_plan,
+            plain_longest: var_plainLongest,
+            lapse: var_lapse,
+            voice: var_voice,
+            hold: var_hold,
+        };
+    }
+}
+
+impl SseDecode for crate::api::reel::RingMade {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_looked = <Option<crate::api::film::FilmMade>>::sse_decode(deserializer);
+        let mut var_plain = <Option<crate::api::film::FilmMade>>::sse_decode(deserializer);
+        let mut var_moment = <f64>::sse_decode(deserializer);
+        return crate::api::reel::RingMade { looked: var_looked, plain: var_plain, moment: var_moment };
     }
 }
 
@@ -4372,82 +3916,76 @@ fn pde_ffi_dispatcher_primary_impl(
         5 => wire__crate__api__many__before_after_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__api__own__cube_out_impl(port, ptr, rust_vec_len, data_len),
         9 => wire__crate__api__own__cubes_in_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__cutting__cut_close_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__cutting__cut_export_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__cutting__cut_open_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__cutting__cut_size_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__cutting__cut_still_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__cutting__cut_view_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__photo__develop_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__photo__develop_default_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__photo__develop_small_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__easel__easel_close_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__easel__easel_cover_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__easel__easel_draw_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__easel__easel_level_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__easel__easel_open_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__easel__easel_sky_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__easel__easel_touch_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__export__export_photo_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__photo__facts_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__fake__fake_photo_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__fake__fake_start_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__fake__fake_stop_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__film__film_begin_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__film__film_drop_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__film__film_end_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__cutting__film_look_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__film__film_picture_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__cutting__film_rest_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__cutting__film_said_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__film__film_settle_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__film__film_sound_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__frame__frame_paper_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__frame__frame_shape_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__live__live_beside_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__live__live_close_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__live__live_curve_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__live__live_line_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__live__live_look_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__live__live_measure_impl(port, ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__live__live_open_impl(port, ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__live__live_shape_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__live__live_still_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__many__live_under_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__many__making_of_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__many__moving_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__many__moving_frames_impl(port, ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__own__own_code_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__own__own_from_photo_impl(port, ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__own__own_link_impl(port, ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__own__own_pack_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__own__own_unpack_impl(port, ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__page__page_frames_impl(port, ptr, rust_vec_len, data_len),
-        88 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
-        89 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
-        90 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
-        91 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
-        92 => wire__crate__api__desk__photo_head_impl(port, ptr, rust_vec_len, data_len),
-        93 => wire__crate__api__photo__photo_lines_impl(port, ptr, rust_vec_len, data_len),
-        94 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__desk__photos_in_impl(port, ptr, rust_vec_len, data_len),
-        96 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
-        98 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
-        99 => wire__crate__api__cutting__show_export_impl(port, ptr, rust_vec_len, data_len),
-        100 => wire__crate__api__cutting__slides_export_impl(port, ptr, rust_vec_len, data_len),
-        101 => wire__crate__api__cutting__slides_look_impl(port, ptr, rust_vec_len, data_len),
-        102 => wire__crate__api__photo__small_default_impl(port, ptr, rust_vec_len, data_len),
-        103 => wire__crate__api__cutting__sound_peaks_impl(port, ptr, rust_vec_len, data_len),
-        104 => wire__crate__api__cutting__sound_seconds_impl(port, ptr, rust_vec_len, data_len),
-        105 => wire__crate__api__own__steal_look_impl(port, ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
-        108 => wire__crate__api__desk__usual_recipe_impl(port, ptr, rust_vec_len, data_len),
-        109 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
-        111 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
-        112 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
-        113 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
-        114 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__photo__develop_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__photo__develop_default_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__photo__develop_small_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__easel__easel_close_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__easel__easel_cover_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__easel__easel_draw_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__easel__easel_level_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__easel__easel_open_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__easel__easel_sky_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__easel__easel_touch_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__export__export_photo_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__photo__facts_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__fake__fake_photo_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__fake__fake_sound_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__fake__fake_start_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__fake__fake_stop_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__film__film_begin_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__film__film_drop_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__film__film_end_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__film__film_picture_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__film__film_settle_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__film__film_sound_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__frame__frame_paper_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__frame__frame_shape_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__live__live_beside_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__live__live_close_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__live__live_curve_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__live__live_line_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__live__live_look_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__live__live_measure_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__live__live_open_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__live__live_shape_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__live__live_still_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__many__live_under_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__many__making_of_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__many__moving_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__many__moving_frames_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__own__own_code_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__own__own_from_photo_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__own__own_link_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__own__own_pack_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__own__own_unpack_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__page__page_frames_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__desk__photo_head_impl(port, ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__photo__photo_lines_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__desk__photos_in_impl(port, ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__reel__reel_begin_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__reel__reel_end_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__reel__reel_inset_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__reel__reel_picture_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__reel__reel_ring_impl(port, ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__reel__reel_save_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__reel__reel_stage_impl(port, ptr, rust_vec_len, data_len),
+        89 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
+        90 => wire__crate__api__photo__small_default_impl(port, ptr, rust_vec_len, data_len),
+        91 => wire__crate__api__own__steal_look_impl(port, ptr, rust_vec_len, data_len),
+        92 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__desk__usual_recipe_impl(port, ptr, rust_vec_len, data_len),
+        95 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
+        98 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
+        99 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
+        100 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4464,34 +4002,26 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__api__easel__crop_fit_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__easel__crop_map_impl(ptr, rust_vec_len, data_len),
         10 => wire__crate__api__easel__curve_line_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__cutting__cut_again_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__cutting__cut_change_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__cutting__cut_corners_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__cutting__cut_line_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__cutting__cut_now_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__cutting__cut_plain_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__cutting__cut_play_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__cutting__cut_seek_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__cutting__cut_seen_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__cutting__cut_split_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__cutting__cut_steps_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__easel__easel_shape_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__cutting__export_end_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__cutting__export_now_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__cutting__export_stop_impl(ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__fake__fake_shape_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__film__film_ending_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__film__film_kinds_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__film__film_mbit_impl(ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__desk__finished_name_impl(ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__desk__is_photo_impl(ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__live__live_code_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__live__live_seek_code_impl(ptr, rust_vec_len, data_len),
-        97 => wire__crate__api__desk__seed_of_impl(ptr, rust_vec_len, data_len),
-        107 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
-        110 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__reel__ears_now_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__reel__ears_set_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__easel__easel_shape_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__fake__fake_shape_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__film__film_ending_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__film__film_kinds_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__film__film_mbit_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__desk__finished_name_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__desk__is_photo_impl(ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__live__live_code_impl(ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__live__live_seek_code_impl(ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__reel__reel_kept_impl(ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__reel__reel_now_impl(ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__reel__reel_pause_impl(ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__reel__reel_words_impl(ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__desk__seed_of_impl(ptr, rust_vec_len, data_len),
+        93 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
+        96 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4570,115 +4100,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::own::CubeFile> for crate::api
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::CutLine {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [self.spans.into_into_dart().into_dart(), self.long.into_into_dart().into_dart()].into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::CutLine {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::CutLine> for crate::api::cutting::CutLine {
-    fn into_into_dart(self) -> crate::api::cutting::CutLine {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::CutNow {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.at.into_into_dart().into_dart(),
-            self.long.into_into_dart().into_dart(),
-            self.playing.into_into_dart().into_dart(),
-            self.trouble.into_into_dart().into_dart(),
-            self.late.into_into_dart().into_dart(),
-            self.sound.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::CutNow {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::CutNow> for crate::api::cutting::CutNow {
-    fn into_into_dart(self) -> crate::api::cutting::CutNow {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::CutPack {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.kind.into_into_dart().into_dart(),
-            self.longest.into_into_dart().into_dart(),
-            self.pace.into_into_dart().into_dart(),
-            self.mbit.into_into_dart().into_dart(),
-            self.taken.into_into_dart().into_dart(),
-            self.camera.into_into_dart().into_dart(),
-            self.place.into_into_dart().into_dart(),
-            self.live_id.into_into_dart().into_dart(),
-            self.live_still.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::CutPack {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::CutPack> for crate::api::cutting::CutPack {
-    fn into_into_dart(self) -> crate::api::cutting::CutPack {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::CutSeen {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.piece.into_into_dart().into_dart(),
-            self.film.into_into_dart().into_dart(),
-            self.part.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::CutSeen {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::CutSeen> for crate::api::cutting::CutSeen {
-    fn into_into_dart(self) -> crate::api::cutting::CutSeen {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::CutSize {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.wide.into_into_dart().into_dart(),
-            self.high.into_into_dart().into_dart(),
-            self.pace.into_into_dart().into_dart(),
-            self.seconds.into_into_dart().into_dart(),
-            self.bytes.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::CutSize {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::CutSize> for crate::api::cutting::CutSize {
-    fn into_into_dart(self) -> crate::api::cutting::CutSize {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::CutSpan {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.piece.into_into_dart().into_dart(),
-            self.begins.into_into_dart().into_dart(),
-            self.long.into_into_dart().into_dart(),
-            self.lead.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::CutSpan {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::CutSpan> for crate::api::cutting::CutSpan {
-    fn into_into_dart(self) -> crate::api::cutting::CutSpan {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::photo::Develop {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4695,6 +4116,25 @@ impl flutter_rust_bridge::IntoDart for crate::api::photo::Develop {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::photo::Develop {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::photo::Develop> for crate::api::photo::Develop {
     fn into_into_dart(self) -> crate::api::photo::Develop {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reel::EarsNow {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.peak_left.into_into_dart().into_dart(),
+            self.peak_right.into_into_dart().into_dart(),
+            self.mean_left.into_into_dart().into_dart(),
+            self.mean_right.into_into_dart().into_dart(),
+            self.clipped.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reel::EarsNow {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reel::EarsNow> for crate::api::reel::EarsNow {
+    fn into_into_dart(self) -> crate::api::reel::EarsNow {
         self
     }
 }
@@ -4757,27 +4197,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::export::ExportAs {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::export::ExportAs {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::export::ExportAs> for crate::api::export::ExportAs {
     fn into_into_dart(self) -> crate::api::export::ExportAs {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::ExportNow {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.done.into_into_dart().into_dart(),
-            self.over.into_into_dart().into_dart(),
-            self.trouble.into_into_dart().into_dart(),
-            self.bytes.into_into_dart().into_dart(),
-            self.seconds.into_into_dart().into_dart(),
-            self.wide.into_into_dart().into_dart(),
-            self.high.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::ExportNow {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::ExportNow> for crate::api::cutting::ExportNow {
-    fn into_into_dart(self) -> crate::api::cutting::ExportNow {
         self
     }
 }
@@ -4865,41 +4284,20 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::film::FilmPlan> for crate::ap
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::FilmSaid {
+impl flutter_rust_bridge::IntoDart for crate::api::reel::FilmStage {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.wide.into_into_dart().into_dart(),
             self.high.into_into_dart().into_dart(),
-            self.fps.into_into_dart().into_dart(),
-            self.seconds.into_into_dart().into_dart(),
-            self.sound.into_into_dart().into_dart(),
-            self.codec.into_into_dart().into_dart(),
+            self.turned.into_into_dart().into_dart(),
+            self.front.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::FilmSaid {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::FilmSaid> for crate::api::cutting::FilmSaid {
-    fn into_into_dart(self) -> crate::api::cutting::FilmSaid {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::cutting::FrameOf {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.piece.into_into_dart().into_dart(),
-            self.film.into_into_dart().into_dart(),
-            self.time.into_into_dart().into_dart(),
-            self.wide.into_into_dart().into_dart(),
-            self.high.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cutting::FrameOf {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::cutting::FrameOf> for crate::api::cutting::FrameOf {
-    fn into_into_dart(self) -> crate::api::cutting::FrameOf {
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reel::FilmStage {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reel::FilmStage> for crate::api::reel::FilmStage {
+    fn into_into_dart(self) -> crate::api::reel::FilmStage {
         self
     }
 }
@@ -5063,6 +4461,82 @@ impl flutter_rust_bridge::IntoDart for crate::api::page::PrintSheet {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::page::PrintSheet {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::page::PrintSheet> for crate::api::page::PrintSheet {
     fn into_into_dart(self) -> crate::api::page::PrintSheet {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reel::ReelMade {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.looked.into_into_dart().into_dart(),
+            self.plain.into_into_dart().into_dart(),
+            self.lost.into_into_dart().into_dart(),
+            self.trouble.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reel::ReelMade {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reel::ReelMade> for crate::api::reel::ReelMade {
+    fn into_into_dart(self) -> crate::api::reel::ReelMade {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reel::ReelNow {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.seconds.into_into_dart().into_dart(),
+            self.frames.into_into_dart().into_dart(),
+            self.lost.into_into_dart().into_dart(),
+            self.paused.into_into_dart().into_dart(),
+            self.bytes.into_into_dart().into_dart(),
+            self.trouble.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reel::ReelNow {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reel::ReelNow> for crate::api::reel::ReelNow {
+    fn into_into_dart(self) -> crate::api::reel::ReelNow {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reel::ReelOrder {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.looked.into_into_dart().into_dart(),
+            self.plain.into_into_dart().into_dart(),
+            self.plan.into_into_dart().into_dart(),
+            self.plain_longest.into_into_dart().into_dart(),
+            self.lapse.into_into_dart().into_dart(),
+            self.voice.into_into_dart().into_dart(),
+            self.hold.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reel::ReelOrder {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reel::ReelOrder> for crate::api::reel::ReelOrder {
+    fn into_into_dart(self) -> crate::api::reel::ReelOrder {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reel::RingMade {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.looked.into_into_dart().into_dart(),
+            self.plain.into_into_dart().into_dart(),
+            self.moment.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reel::RingMade {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reel::RingMade> for crate::api::reel::RingMade {
+    fn into_into_dart(self) -> crate::api::reel::RingMade {
         self
     }
 }
@@ -5258,71 +4732,6 @@ impl SseEncode for crate::api::own::CubeFile {
     }
 }
 
-impl SseEncode for crate::api::cutting::CutLine {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<crate::api::cutting::CutSpan>>::sse_encode(self.spans, serializer);
-        <f64>::sse_encode(self.long, serializer);
-    }
-}
-
-impl SseEncode for crate::api::cutting::CutNow {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <f64>::sse_encode(self.at, serializer);
-        <f64>::sse_encode(self.long, serializer);
-        <bool>::sse_encode(self.playing, serializer);
-        <Option<String>>::sse_encode(self.trouble, serializer);
-        <u32>::sse_encode(self.late, serializer);
-        <bool>::sse_encode(self.sound, serializer);
-    }
-}
-
-impl SseEncode for crate::api::cutting::CutPack {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.kind, serializer);
-        <u32>::sse_encode(self.longest, serializer);
-        <f64>::sse_encode(self.pace, serializer);
-        <f32>::sse_encode(self.mbit, serializer);
-        <String>::sse_encode(self.taken, serializer);
-        <String>::sse_encode(self.camera, serializer);
-        <Option<Vec<f64>>>::sse_encode(self.place, serializer);
-        <Option<String>>::sse_encode(self.live_id, serializer);
-        <f64>::sse_encode(self.live_still, serializer);
-    }
-}
-
-impl SseEncode for crate::api::cutting::CutSeen {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u32>::sse_encode(self.piece, serializer);
-        <f64>::sse_encode(self.film, serializer);
-        <f64>::sse_encode(self.part, serializer);
-    }
-}
-
-impl SseEncode for crate::api::cutting::CutSize {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u32>::sse_encode(self.wide, serializer);
-        <u32>::sse_encode(self.high, serializer);
-        <f64>::sse_encode(self.pace, serializer);
-        <f64>::sse_encode(self.seconds, serializer);
-        <f64>::sse_encode(self.bytes, serializer);
-    }
-}
-
-impl SseEncode for crate::api::cutting::CutSpan {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u32>::sse_encode(self.piece, serializer);
-        <f64>::sse_encode(self.begins, serializer);
-        <f64>::sse_encode(self.long, serializer);
-        <f64>::sse_encode(self.lead, serializer);
-    }
-}
-
 impl SseEncode for crate::api::photo::Develop {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5332,6 +4741,17 @@ impl SseEncode for crate::api::photo::Develop {
         <bool>::sse_encode(self.mirror, serializer);
         <f32>::sse_encode(self.zoom, serializer);
         <u32>::sse_encode(self.longest, serializer);
+    }
+}
+
+impl SseEncode for crate::api::reel::EarsNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.peak_left, serializer);
+        <f32>::sse_encode(self.peak_right, serializer);
+        <f32>::sse_encode(self.mean_left, serializer);
+        <f32>::sse_encode(self.mean_right, serializer);
+        <bool>::sse_encode(self.clipped, serializer);
     }
 }
 
@@ -5370,19 +4790,6 @@ impl SseEncode for crate::api::export::ExportAs {
         <Option<String>>::sse_encode(self.before, serializer);
         <bool>::sse_encode(self.across, serializer);
         <bool>::sse_encode(self.half, serializer);
-    }
-}
-
-impl SseEncode for crate::api::cutting::ExportNow {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <f64>::sse_encode(self.done, serializer);
-        <bool>::sse_encode(self.over, serializer);
-        <Option<String>>::sse_encode(self.trouble, serializer);
-        <f64>::sse_encode(self.bytes, serializer);
-        <f64>::sse_encode(self.seconds, serializer);
-        <u32>::sse_encode(self.wide, serializer);
-        <u32>::sse_encode(self.high, serializer);
     }
 }
 
@@ -5459,26 +4866,13 @@ impl SseEncode for crate::api::film::FilmPlan {
     }
 }
 
-impl SseEncode for crate::api::cutting::FilmSaid {
+impl SseEncode for crate::api::reel::FilmStage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.wide, serializer);
         <u32>::sse_encode(self.high, serializer);
-        <f64>::sse_encode(self.fps, serializer);
-        <f64>::sse_encode(self.seconds, serializer);
-        <bool>::sse_encode(self.sound, serializer);
-        <String>::sse_encode(self.codec, serializer);
-    }
-}
-
-impl SseEncode for crate::api::cutting::FrameOf {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u32>::sse_encode(self.piece, serializer);
-        <String>::sse_encode(self.film, serializer);
-        <f64>::sse_encode(self.time, serializer);
-        <u32>::sse_encode(self.wide, serializer);
-        <u32>::sse_encode(self.high, serializer);
+        <u8>::sse_encode(self.turned, serializer);
+        <bool>::sse_encode(self.front, serializer);
     }
 }
 
@@ -5523,16 +4917,6 @@ impl SseEncode for Vec<crate::api::own::CubeFile> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::own::CubeFile>::sse_encode(item, serializer);
-        }
-    }
-}
-
-impl SseEncode for Vec<crate::api::cutting::CutSpan> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::api::cutting::CutSpan>::sse_encode(item, serializer);
         }
     }
 }
@@ -5682,26 +5066,6 @@ impl SseEncode for Option<crate::api::own::Code> {
     }
 }
 
-impl SseEncode for Option<crate::api::cutting::CutNow> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::cutting::CutNow>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<crate::api::cutting::CutSeen> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::cutting::CutSeen>::sse_encode(value, serializer);
-        }
-    }
-}
-
 impl SseEncode for Option<crate::api::photo::Develop> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5712,22 +5076,22 @@ impl SseEncode for Option<crate::api::photo::Develop> {
     }
 }
 
+impl SseEncode for Option<crate::api::reel::EarsNow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::reel::EarsNow>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::easel::EaselShape> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::easel::EaselShape>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<crate::api::cutting::ExportNow> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::cutting::ExportNow>::sse_encode(value, serializer);
         }
     }
 }
@@ -5748,6 +5112,26 @@ impl SseEncode for Option<f64> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <f64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::film::FilmMade> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::film::FilmMade>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::reel::FilmStage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::reel::FilmStage>::sse_encode(value, serializer);
         }
     }
 }
@@ -5782,6 +5166,16 @@ impl SseEncode for Option<(u32, u32)> {
     }
 }
 
+impl SseEncode for Option<crate::api::reel::ReelNow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::reel::ReelNow>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::photo::Small> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5798,6 +5192,16 @@ impl SseEncode for Option<u32> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <u32>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u8> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u8>::sse_encode(value, serializer);
         }
     }
 }
@@ -5887,6 +5291,50 @@ impl SseEncode for (u32, u32) {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.0, serializer);
         <u32>::sse_encode(self.1, serializer);
+    }
+}
+
+impl SseEncode for crate::api::reel::ReelMade {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::film::FilmMade>>::sse_encode(self.looked, serializer);
+        <Option<crate::api::film::FilmMade>>::sse_encode(self.plain, serializer);
+        <u32>::sse_encode(self.lost, serializer);
+        <Option<String>>::sse_encode(self.trouble, serializer);
+    }
+}
+
+impl SseEncode for crate::api::reel::ReelNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.seconds, serializer);
+        <u32>::sse_encode(self.frames, serializer);
+        <u32>::sse_encode(self.lost, serializer);
+        <bool>::sse_encode(self.paused, serializer);
+        <u64>::sse_encode(self.bytes, serializer);
+        <Option<String>>::sse_encode(self.trouble, serializer);
+    }
+}
+
+impl SseEncode for crate::api::reel::ReelOrder {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.looked, serializer);
+        <String>::sse_encode(self.plain, serializer);
+        <crate::api::film::FilmPlan>::sse_encode(self.plan, serializer);
+        <u32>::sse_encode(self.plain_longest, serializer);
+        <f64>::sse_encode(self.lapse, serializer);
+        <String>::sse_encode(self.voice, serializer);
+        <f32>::sse_encode(self.hold, serializer);
+    }
+}
+
+impl SseEncode for crate::api::reel::RingMade {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::film::FilmMade>>::sse_encode(self.looked, serializer);
+        <Option<crate::api::film::FilmMade>>::sse_encode(self.plain, serializer);
+        <f64>::sse_encode(self.moment, serializer);
     }
 }
 

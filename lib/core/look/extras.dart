@@ -153,16 +153,7 @@ class Extras {
   }
 
   static const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October', //
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', //
     'November', 'December',
   ];
   static String _said(DateTime t) =>

@@ -20,9 +20,7 @@ void toyLens(
   at,
   r,
   [
-    (1, Ring.gloss, edge ?? ring),
-    (0.9, Ring.black, ring),
-    (0.62, Ring.grooves, ring), //
+    (1, Ring.gloss, edge ?? ring), (0.9, Ring.black, ring), (0.62, Ring.grooves, ring), //
   ],
   glass: glass,
   one: one,
@@ -312,10 +310,7 @@ void plum(Kit k) {
     const Offset(60, 52.6),
     20.6,
     [
-      (1, Ring.ribs, up(k.a, 0.06)),
-      (0.84, Ring.paint, k.b),
-      (0.8, Ring.words, k.a),
-      (0.56, Ring.grooves, k.a), //
+      (1, Ring.ribs, up(k.a, 0.06)), (0.84, Ring.paint, k.b), (0.8, Ring.words, k.a), (0.56, Ring.grooves, k.a), //
     ],
     glass: 0.4,
     one: BodyColours.rose,

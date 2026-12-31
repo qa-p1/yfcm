@@ -150,15 +150,7 @@ const palettes = <String, List<String>>{
   'Ink': ['#1a1c2c', '#f4f4e8'],
   'Candy': ['#2b1b3d', '#ff5d8f', '#ffd166', '#7bdff2', '#f7f7ff'],
   'Sixteen': [
-    '#101018',
-    '#ffffff',
-    '#8c2e34',
-    '#74c4c0',
-    '#8a4696',
-    '#5aa04e',
-    '#3e3a8e',
-    '#d6dc78',
-    '#8f5c2c', //
+    '#101018', '#ffffff', '#8c2e34', '#74c4c0', '#8a4696', '#5aa04e', '#3e3a8e', '#d6dc78', '#8f5c2c', //
     '#5a4212', '#c4787c', '#50505a', '#80808a', '#a6e49a', '#7a78cc', '#b4b4bc',
   ],
 };

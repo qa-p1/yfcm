@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'photo.dart';
 
-// These functions are ignored because they are not marked as `pub`: `both`, `grown`, `views`
+// These functions are ignored because they are not marked as `pub`: `both`, `views`
 
 /// Shows the feed on top of exposures that were taken already, or alone. `d` is the shot so far, mirrored as the live
 /// picture is.

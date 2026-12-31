@@ -123,6 +123,41 @@ pub fn fake_photo(path: String, taken: String) -> Result<(), String> {
     save(Path::new(&path), &data).map_err(|e| e.to_string())
 }
 
+/// A microphone that is not there: a small tune, and a knock at each full second, so that one can hear and measure whether
+/// sound and picture go together.
+pub fn fake_sound(on: bool) {
+    static EARS: AtomicU32 = AtomicU32::new(0);
+    let turn = EARS.fetch_add(1, Ordering::SeqCst) + 1;
+    if !on {
+        return;
+    }
+    std::thread::spawn(move || {
+        const RATE: u32 = 48_000;
+        const PIECE: u32 = 960;
+        const TUNE: [f32; 8] = [392.0, 440.0, 523.25, 440.0, 392.0, 329.63, 293.66, 329.63];
+        let began = Instant::now();
+        let mut at = 0u64;
+        while EARS.load(Ordering::SeqCst) == turn {
+            let piece: Vec<f32> = (0..u64::from(PIECE))
+                .flat_map(|i| {
+                    let t = (at + i) as f32 / RATE as f32;
+                    let (note, inside) = ((t * 2.5) as usize % 8, (t * 2.5).fract() / 2.5);
+                    let hz = TUNE[note] * std::f32::consts::TAU;
+                    let tone = ((t * hz).sin() + (t * hz * 2.0).sin() * 0.3) * (-inside * 6.0).exp() * 0.22;
+                    let knock = if t.fract() < 0.004 { 0.5 * (t * 9000.0).sin() } else { 0.0 };
+                    // The tune goes slowly from one side to the other.
+                    let side = (t * 0.8).sin() * 0.3;
+                    [tone * (1.0 - side) + knock, tone * (1.0 + side) + knock]
+                })
+                .collect();
+            at += u64::from(PIECE);
+            let due = Duration::from_secs_f64(at as f64 / f64::from(RATE));
+            std::thread::sleep(due.saturating_sub(began.elapsed()));
+            crate::reel::mic::hear(&piece, 2, RATE);
+        }
+    });
+}
+
 pub fn fake_stop() {
     TURN.fetch_add(1, Ordering::SeqCst);
     *hold(&FAKE) = None;

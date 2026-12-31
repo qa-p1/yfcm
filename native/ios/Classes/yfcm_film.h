@@ -24,6 +24,12 @@ typedef struct {
 } YfcmFilms;
 void yfcm_set_films(const YfcmFilms* films);
 
+// Sound of the microphone that ended just now: moments numbers from -1 to 1 for each channel, channels beside each other. It
+// may have any speed, and may come from any thread.
+void yfcm_sound(const float* samples, uint32_t moments, uint16_t channels, uint32_t rate);
+// Sound for headphones, 48000 moments in a second with two channels, silence where there is none.
+void yfcm_listen(float* into, uint32_t moments);
+
 #ifdef __cplusplus
 }
 #endif

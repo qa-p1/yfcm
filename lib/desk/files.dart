@@ -98,17 +98,7 @@ class Files {
     label: 'Photos',
     extensions: [
       'jpg', 'jpeg', 'png', 'heic', 'heif', 'avif', 'webp', 'tif', 'tiff', //
-      'dng',
-      'arw',
-      'cr2',
-      'cr3',
-      'nef',
-      'nrw',
-      'orf',
-      'pef',
-      'raf',
-      'rw2',
-      'srw',
+      'dng', 'arw', 'cr2', 'cr3', 'nef', 'nrw', 'orf', 'pef', 'raf', 'rw2', 'srw',
     ],
     mimeTypes: ['image/*'],
     uniformTypeIdentifiers: ['public.image'],

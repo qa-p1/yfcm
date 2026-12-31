@@ -42,6 +42,8 @@ final class ProControls {
   /// What the device was last told, and which one it was.
   private var told = Ask()
   private var toldTo = ""
+  /// How quickly pictures came before a time was held by hand.
+  private var pace: (least: CMTime, most: CMTime)?
   /// Where only the light is measured, as the device counts.
   private var spot = CGPoint(x: 0.5, y: 0.5)
 
@@ -64,13 +66,19 @@ final class ProControls {
   static func can(_ d: AVCaptureDevice, _ f: AVCaptureDevice.Format, closeUp: Bool) -> [String: Any] {
     let back = d.position == .back
     let many = Self.sizes(f).keys.sorted()
+    var kinds = ["auto"]
+    if back { kinds.append("natural") }
+    kinds.append("night")
+    if many.count > 1 { kinds.append("max") }
+    let formats: [String] = back ? ["usual", "jpeg", "heif10", "both", "raw"] : ["usual", "jpeg"]
+    let meters: [String] = measuresAreas(d) ? ["whole", "centre", "spot", "highlights"] : ["whole", "highlights"]
     var out: [String: Any] = [
       "focus": d.isLockingFocusWithCustomLensPositionSupported,
       "closeUp": closeUp,
-      "sizes": many.count > 1 ? many : [],
-      "formats": back ? ["usual", "jpeg", "heif10", "both", "raw"] : ["usual", "jpeg"],
-      "kinds": ["auto"] + (back ? ["natural"] : []) + ["night"] + (many.count > 1 ? ["max"] : []),
-      "meters": measuresAreas(d) ? ["whole", "centre", "spot", "highlights"] : ["whole", "highlights"],
+      "sizes": many.count > 1 ? many : [Int](),
+      "formats": formats,
+      "kinds": kinds,
+      "meters": meters,
     ]
     if d.isExposureModeSupported(.custom) {
       out["iso"] = [Double(f.minISO), Double(f.maxISO)]
@@ -86,7 +94,9 @@ final class ProControls {
 
   /// Before iOS 26 a phone measures at a point and not in an area, and that is what a tap does.
   private static func measuresAreas(_ d: AVCaptureDevice) -> Bool {
-    if #available(iOS 26.0, *) { return d.isExposureRectOfInterestSupported }
+    #if compiler(>=6.2)
+      if #available(iOS 26.0, *) { return d.isExposureRectOfInterestSupported }
+    #endif
     return false
   }
 
@@ -107,13 +117,15 @@ final class ProControls {
 
   /// Tells the device what has changed. `all` after it was opened anew, because then it has forgotten everything.
   func apply(_ d: AVCaptureDevice, all: Bool = false) {
-    let was = all || toldTo != d.uniqueID ? Ask() : told
     let first = all || toldTo != d.uniqueID
+    let was = first ? Ask() : told
+    // Another camera was opened, with a pace of its own.
+    if toldTo != d.uniqueID { pace = nil }
     guard first || was != ask, (try? d.lockForConfiguration()) != nil else { return }
     defer { d.unlockForConfiguration() }
     told = ask
     toldTo = d.uniqueID
-    if first || was.meter != ask.meter { area(d) }
+    if was.meter != ask.meter { area(d) }
     if first || was.iso != ask.iso || was.shutter != ask.shutter { light(d) }
     if first || was.focus != ask.focus { focus(d) }
     if first || was.kelvin != ask.kelvin || was.tint != ask.tint { white(d) }
@@ -126,8 +138,15 @@ final class ProControls {
   private func light(_ d: AVCaptureDevice) {
     guard ask.light, d.isExposureModeSupported(.custom) else {
       if d.exposureMode == .custom, d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+      // A long time has made the picture slow, and that stays until somebody says otherwise.
+      if let pace {
+        d.activeVideoMinFrameDuration = pace.least
+        d.activeVideoMaxFrameDuration = pace.most
+      }
+      pace = nil
       return
     }
+    if pace == nil { pace = (d.activeVideoMinFrameDuration, d.activeVideoMaxFrameDuration) }
     let time = ask.shutter.map { CMTime(seconds: $0, preferredTimescale: 1_000_000_000) } ?? d.exposureDuration
     expose(d, time, ask.iso.map { Float($0) } ?? d.iso)
   }
@@ -165,7 +184,14 @@ final class ProControls {
   }
 
   private func area(_ d: AVCaptureDevice) {
-    guard #available(iOS 26.0, *), d.isExposureRectOfInterestSupported else { return }
+    #if compiler(>=6.2)
+      if #available(iOS 26.0, *), d.isExposureRectOfInterestSupported { measured(d) }
+    #endif
+  }
+
+  #if compiler(>=6.2)
+  @available(iOS 26.0, *)
+  private func measured(_ d: AVCaptureDevice) {
     let least = d.minExposureRectOfInterestSize
     let box: CGRect
     switch ask.meter {
@@ -183,6 +209,7 @@ final class ProControls {
       d.exposureMode = .continuousAutoExposure
     }
   }
+  #endif
 
   // MARK: following
 

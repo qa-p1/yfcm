@@ -13,7 +13,9 @@ import '../../core/looks.dart';
 import '../../core/settings.dart';
 import '../../core/shooter.dart';
 import '../../core/widgets/rail.dart';
+import 'clapper.dart';
 import 'panel.dart' show SoundLevel;
+import 'reading_over.dart';
 
 /// Everything about a film that is not needed at each shot.
 Future<void> showFilmSheet(BuildContext context) => showYfSheet<void>(context, builder: (_) => const _FilmSheet());
@@ -44,6 +46,9 @@ const _packs = {
   FilmKind.proRes: 'ProRes, very large',
   FilmKind.jpeg: 'Single pictures, large',
 };
+
+/// More than 8 bits, which only the system can write.
+const _deep = {FilmKind.hevc10, FilmKind.proRes};
 
 class _FilmSheet extends ConsumerWidget {
   const _FilmSheet();
@@ -93,7 +98,9 @@ class _FilmSheet extends ConsumerWidget {
           if (kinds.length > 1)
             choice(filmPack, {
               for (final e in _packs.entries)
-                if (e.key == FilmKind.usual || kinds.contains(e.key)) e.key: e.value,
+                if (e.key == FilmKind.usual ||
+                    (_deep.contains(e.key) ? can.deep.contains(e.key) : kinds.contains(e.key)))
+                  e.key: e.value,
             }),
           Rail(
             label: 'Bit rate',
@@ -102,13 +109,22 @@ class _FilmSheet extends ConsumerWidget {
             says: (v) => v < 1 ? 'Suits the size' : '${v.round()} Mbit',
             onChanged: (v) => ref.remember(filmRate, v < 1 ? 0 : v.round()),
           ),
-          YfSwitchRow(
-            icon: Ph.stack,
-            title: 'Keep the plain film too',
-            detail: 'The look can be changed later.',
-            value: settings.pick(filmKeep),
-            onChanged: (v) => ref.remember(filmKeep, v),
-          ),
+          if (can.deep.contains(settings.pick(filmPack)) || (can.log && settings.pick(filmTone) == 'log'))
+            YfSwitchRow(
+              icon: Ph.stack,
+              title: 'A second film with the look',
+              detail: 'Without it the look is only on the screen.',
+              value: settings.pick(filmLookToo),
+              onChanged: (v) => ref.remember(filmLookToo, v),
+            )
+          else
+            YfSwitchRow(
+              icon: Ph.stack,
+              title: 'Keep the plain film too',
+              detail: 'The look can be changed later.',
+              value: settings.pick(filmKeep),
+              onChanged: (v) => ref.remember(filmKeep, v),
+            ),
           if (can.log)
             YfSwitchRow(
               icon: Ph.sun,
@@ -155,6 +171,20 @@ class _FilmSheet extends ConsumerWidget {
             YfQuietButton(
               label: 'Start it now',
               onTap: () => ref.remember(filmCodeFrom, DateTime.now().millisecondsSinceEpoch),
+            ),
+          YfQuietButton(label: 'Show the clapper', onTap: () => unawaited(showClapper(context))),
+        ]),
+        group('Words to read', says: 'They run under the lens while you film.', [
+          YfQuietButton(
+            label: settings.pick(readText).trim().isEmpty ? 'Write them' : 'Change them',
+            onTap: () => unawaited(showReadingSheet(context)),
+          ),
+          if (settings.pick(readText).trim().isNotEmpty)
+            YfSwitchRow(
+              icon: Ph.textAlignCenter,
+              title: 'Show them',
+              value: settings.pick(readOn),
+              onChanged: (v) => ref.remember(readOn, v),
             ),
         ]),
         if (can.disk)

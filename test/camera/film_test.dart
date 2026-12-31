@@ -15,7 +15,12 @@ import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/errors.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/film/films.dart';
+import 'package:yfcm/core/film/choices.dart';
 import 'package:yfcm/core/film/plays.dart';
+import 'package:yfcm/core/film/pull.dart';
+import 'package:yfcm/core/film/stop.dart';
+import 'package:yfcm/core/rust.dart';
+import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/film/reel.dart';
 import 'package:yfcm/core/live.dart';
 import 'package:yfcm/core/modes.dart';
@@ -259,6 +264,125 @@ void main() {
     await t.tap(find.bySemanticsLabel('End the time lapse'));
     await wait(t, 300);
     expect(roll().single.rest['lapse'], 60);
+    await rest(t);
+  });
+
+  testWidgets('slow motion takes the speed it needs and as much of the size as goes with it', (t) async {
+    await open(t, mode: 'slow', settings: {'slowTimes': 4});
+    expect(hands.wishes.last!.fps, 120);
+    expect(hands.wishes.last!.short, 720);
+    await t.tap(find.bySemanticsLabel('Film in slow motion'));
+    await wait(t);
+    final plan = reel.orders.single.plan;
+    expect((plan.fps, plan.wide, plan.high), (120, 720, 1280));
+    // So many pictures are written once and not twice.
+    expect(reel.orders.single.plain, isEmpty);
+    await t.tap(find.bySemanticsLabel('Stop filming'));
+    await wait(t, 300);
+    final slow = roll().single.slow!;
+    expect(slow.times, 4);
+    expect(slow.from, closeTo(2.5 * 0.15, 0.01));
+    ref.read(modeProvider.notifier).use(photoMode);
+    await wait(t);
+    expect(ref.read(finderProvider).fps, 0);
+    await rest(t);
+  });
+
+  testWidgets('long light lets the camera leave its shutter open', (t) async {
+    await open(t, mode: 'lapse', settings: {'lapseLong': 2});
+    expect(hands.wishes.last!.fps, 1);
+    await t.tap(find.bySemanticsLabel('Begin a time lapse'));
+    await wait(t);
+    expect(reel.orders.single.long, 2);
+    await t.tap(find.bySemanticsLabel('End the time lapse'));
+    await wait(t, 300);
+    await rest(t);
+  });
+
+  testWidgets('deep colours are written by the system, beside the film with the look or without one', (t) async {
+    await open(t, mode: 'video', settings: {'filmPack': 'prores'});
+    hands.able = const FilmCan(fastest: {1080: 30}, deep: {'prores', 'hevc10'});
+    ref.read(modeProvider.notifier)
+      ..use(photoMode)
+      ..use(cameraModes.firstWhere((m) => m.id == 'video'));
+    // The lens is asked again only when it changes, so it says so here.
+    ref.read(filmsProvider.notifier).askAgain();
+    await wait(t);
+    await t.tap(find.bySemanticsLabel('Film'));
+    await wait(t);
+    expect(hands.direct_, ['prores']);
+    expect((reel.orders.single.looked.isEmpty, reel.orders.single.plain.isEmpty), (false, true));
+    await t.tap(find.bySemanticsLabel('Pause'));
+    await wait(t);
+    expect(hands.direct_.last, 'true');
+    await t.tap(find.bySemanticsLabel('Stop filming'));
+    await wait(t, 300);
+    expect(roll().single.original, 'original.mov');
+    ref.read(settingsProvider.notifier).set(filmLookToo, false);
+    await wait(t);
+    await t.tap(find.bySemanticsLabel('Film'));
+    await wait(t);
+    expect(reel.orders.last.looked, isEmpty);
+    await t.tap(find.bySemanticsLabel('Stop filming'));
+    await wait(t, 300);
+    expect(roll().first.rest['looked'], isNull);
+    await rest(t);
+  });
+
+  testWidgets('the focus goes from one mark to the other in the chosen time', (t) async {
+    await open(t, mode: 'video', settings: {'pullSeconds': 1});
+    final pull = ref.read(focusPullProvider.notifier);
+    hands.stands = 0.2;
+    await pull.mark(0);
+    hands.stands = 0.8;
+    await pull.mark(1);
+    expect(ref.read(focusPullProvider).ready, isTrue);
+    hands.focused.clear();
+    await pull.pull();
+    for (var i = 0; i < 8; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await t.pump(const Duration(milliseconds: 30));
+    }
+    expect(ref.read(focusPullProvider).at, 0);
+    expect(hands.focused, isNotEmpty);
+    expect(hands.focused.first, greaterThan(0.6));
+    for (var i = 0; i < 40; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await t.pump(const Duration(milliseconds: 30));
+    }
+    expect(hands.focused.last, 0.2);
+    expect(ref.read(focusPullProvider).moves, isFalse);
+    final down = [for (var i = 1; i < hands.focused.length; i++) hands.focused[i] <= hands.focused[i - 1]];
+    expect(down.every((d) => d), isTrue);
+    await rest(t);
+  });
+
+  testWidgets('single pictures become a film, one can be taken back, and nothing is lost', (t) async {
+    await t.runAsync(Rust.ready);
+    await open(t, mode: 'stop');
+    reel.photo = File('assets/samples/coffee.jpg').readAsBytesSync();
+    final shutter = t.getCenter(find.byType(Shutter));
+    for (var i = 0; i < 4; i++) {
+      await t.tapAt(shutter);
+      await wait(t, 100);
+    }
+    final now = ref.read(stopMotionProvider)!;
+    expect(now.pictures, hasLength(4));
+    expect(File(now.at(3)).existsSync(), isTrue);
+    await t.runAsync(ref.read(stopMotionProvider.notifier).back);
+    expect(ref.read(stopMotionProvider)!.pictures, hasLength(3));
+    // Leaving the mode makes the film.
+    ref.read(modeProvider.notifier).use(photoMode);
+    for (var i = 0; i < 200 && roll().isEmpty; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pump(const Duration(milliseconds: 10));
+    }
+    expect(ref.read(shooterProvider).trouble, isNull);
+    final film = roll().single;
+    expect(film.isFilm, isTrue);
+    expect((film.rest['stop'], film.rest['fps']), (3, 12));
+    expect(File(film.filmPath).lengthSync(), greaterThan(1000));
+    expect(ref.read(stopMotionProvider), isNull);
     await rest(t);
   });
 

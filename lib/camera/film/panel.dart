@@ -8,16 +8,19 @@ import 'package:yf_kit/yf_kit.dart';
 import '../../core/capture/hands.dart';
 import '../../core/film/choices.dart';
 import '../../core/film/films.dart';
+import '../../core/film/pull.dart';
+import '../../core/film/stop.dart';
 import '../../core/film/reel.dart';
 import '../../core/looks.dart';
 import '../../core/settings.dart';
 import '../../core/widgets/glass.dart';
 import '../colours.dart';
 import '../modes/panels.dart';
+import 'over.dart' show stopPlaysProvider;
 import 'sheet.dart';
 
 /// Which row of choices is open over the panel of a film mode.
-enum _Row { none, size, speed, steady, sound }
+enum _Row { none, size, speed, steady, sound, pull }
 
 /// Size, speed, steadiness and sound of a film. A tap on one lets its choices grow out above it.
 class FilmPanel extends ConsumerStatefulWidget {
@@ -35,7 +38,7 @@ class _FilmPanelState extends ConsumerState<FilmPanel> {
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(filmsProvider.select((f) => (on: f.on, can: f.can)));
-    if (now.on) return const SizedBox.shrink();
+    if (now.on) return const PullWhile();
     final settings = ref.watch(settingsProvider);
     final c = ref.watch(chosenProvider);
     final can = now.can;
@@ -92,6 +95,14 @@ class _FilmPanelState extends ConsumerState<FilmPanel> {
               onTap: () => _toggle(_Row.steady),
             ),
             _Ears(on: _open == _Row.sound, onTap: () => _toggle(_Row.sound)),
+            if (can.pulls)
+              ModeWord(
+                'Focus',
+                label: 'Pull the focus',
+                icon: Ph.crosshair,
+                on: _open == _Row.pull,
+                onTap: () => _toggle(_Row.pull),
+              ),
           ],
         ),
       ],
@@ -150,8 +161,165 @@ class _FilmPanelState extends ConsumerState<FilmPanel> {
           onTap: () => ref.remember(filmVoice, v.key),
         ),
     ],
+    _Row.pull => pullChoices(ref),
     _Row.none => const [],
   };
+}
+
+/// Two marks, the time between them, and the pull itself.
+List<Widget> pullChoices(WidgetRef ref) {
+  final now = ref.watch(focusPullProvider);
+  final pull = ref.read(focusPullProvider.notifier);
+  final seconds = ref.setting(pullSeconds);
+  return [
+    for (final i in const [0, 1])
+      ModeWord(
+        now.marks[i] == null ? 'Set ${i + 1}' : 'Mark ${i + 1}',
+        label: now.marks[i] == null ? 'Set mark ${i + 1} where the focus is' : 'Go to mark ${i + 1}',
+        on: now.at == i,
+        onTap: () => unawaited(now.marks[i] == null ? pull.mark(i) : pull.to(i)),
+      ),
+    if (now.marks.any((m) => m != null))
+      ModeWord('Clear', label: 'Clear the marks', icon: Ph.eraser, on: false, onTap: pull.clear),
+    const ModeLine(),
+    for (final s in const [0.5, 1, 2, 4, 8])
+      ModeWord('$s s', label: 'In $s seconds', on: seconds == s, onTap: () => ref.remember(pullSeconds, s)),
+  ];
+}
+
+/// While it films: the two marks, when they are set.
+class PullWhile extends ConsumerWidget {
+  const PullWhile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(focusPullProvider);
+    if (!now.ready || !ref.watch(filmsProvider.select((f) => f.can.pulls))) return const SizedBox.shrink();
+    return ModeBar(
+      children: [
+        for (final i in const [0, 1])
+          ModeWord(
+            'Focus ${i + 1}',
+            label: 'Pull the focus to mark ${i + 1}',
+            on: now.at == i,
+            onTap: () => unawaited(ref.read(focusPullProvider.notifier).to(i)),
+          ),
+      ],
+    );
+  }
+}
+
+/// How slow, and what the camera does for it.
+class SlowPanel extends ConsumerWidget {
+  const SlowPanel({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(filmsProvider.select((f) => (on: f.on, can: f.can)));
+    if (now.on) return const PullWhile();
+    final most = now.can.fastest.values.fold(0, max);
+    final here = [
+      for (final t in const [2, 4, 8])
+        if (most >= 30 * t) t,
+    ];
+    final want = ref.setting(slowTimes).toInt();
+    final times = here.contains(want) ? want : (here.lastOrNull ?? 2);
+    final size = now.can.fastest.entries
+        .where((e) => e.value >= 30 * times && e.key <= ref.setting(filmSize))
+        .fold(0, (a, e) => max(a, e.key));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Say(
+          '${30 * times} pictures a second${size == 0 ? '' : ' in ${sizes[size] ?? '${size}p'}'}. '
+          'Which part is slow is chosen afterwards.',
+        ),
+        const SizedBox(height: 6),
+        ModeBar(
+          children: [
+            for (final t in here)
+              ModeWord('$t× slower', label: '$t times slower', on: times == t, onTap: () => ref.remember(slowTimes, t)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A film of single pictures: its speed and how much is seen of the last picture, and while it grows what it has.
+class StopPanel extends ConsumerWidget {
+  const StopPanel({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(stopMotionProvider);
+    final stop = ref.read(stopMotionProvider.notifier);
+    final fps = ref.setting(stopSpeed), skin = ref.setting(stopSkin);
+    final words = [
+      for (final v in const [4, 6, 8, 10, 12, 15, 18, 24, 30])
+        ModeWord('$v', label: '$v pictures a second', on: fps == v, onTap: () => ref.remember(stopSpeed, v)),
+    ];
+    final skins = ModeWord(
+      'Skin',
+      label: 'The last picture, ${skin == 0 ? 'not seen' : '${(skin * 100).round()} percent'}',
+      icon: skin == 0 ? Ph.squaresFour : Ph.stack,
+      on: skin > 0,
+      onTap: () => ref.remember(stopSkin, switch (skin) {
+        0 => 0.25,
+        < 0.3 => 0.4,
+        < 0.5 => 0.6,
+        _ => 0,
+      }),
+    );
+    if (now == null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _Say('Press, move a thing a little, press again. The last picture shines through.'),
+          const SizedBox(height: 6),
+          ModeBar(last: [const ModeLine(), skins], children: words),
+        ],
+      );
+    }
+    final n = now.pictures.length;
+    final plays = ref.watch(stopPlaysProvider);
+    return ModeBar(
+      last: [
+        const ModeLine(),
+        ModeWord('Done', label: 'Make the film', icon: Ph.check, on: true, onTap: () => unawaited(stop.end())),
+      ],
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              '$n, ${(n / fps).toStringAsFixed(1)} s',
+              semanticsLabel: '$n pictures, ${(n / fps).toStringAsFixed(1)} seconds',
+              style: YfType.strong.copyWith(color: CameraColours.ink),
+            ),
+          ),
+        ),
+        ModeWord(
+          'Play',
+          label: plays ? 'Stop' : 'Play what is there',
+          icon: plays ? Ph.pause : Ph.play,
+          on: plays,
+          onTap: () => ref.read(stopPlaysProvider.notifier).put(on: !plays),
+        ),
+        ModeWord(
+          'Back',
+          label: 'Take the last picture back',
+          icon: Ph.arrowUUpLeft,
+          on: false,
+          onTap: () => unawaited(stop.back()),
+        ),
+        skins,
+        const ModeLine(),
+        ...words,
+      ],
+    );
+  }
 }
 
 const steadyWords = {'off': 'Off', 'normal': 'Normal', 'strong': 'Strong', 'hand': 'Shaky hand'};
@@ -273,15 +441,34 @@ class LapsePanel extends ConsumerWidget {
     final times = ref.setting(lapseTimes);
     final fps = fpsOf(ref.watch(chosenProvider), ref.watch(settingsProvider));
     final seconds = 600 / times;
+    final long = ref.setting(lapseLong);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _Say(
           'Ten minutes become ${seconds < 10 ? seconds.toStringAsFixed(1) : seconds.round()} seconds. '
-          'A picture each ${_each(times / fps)}.',
+          'A picture each ${_each(times / fps)}${long == 0 ? '' : ', with the light of $long s'}.',
         ),
         const SizedBox(height: 6),
         ModeBar(
+          last: [
+            const ModeLine(),
+            ModeWord(
+              'Light',
+              label: long == 0 ? 'Long light, off' : 'Long light, $long seconds',
+              icon: Ph.moonStars,
+              on: long > 0,
+              // For the night: nothing, or half a second up to eight.
+              onTap: () => ref.remember(lapseLong, switch (long) {
+                0 => 0.5,
+                0.5 => 1,
+                1 => 2,
+                2 => 4,
+                4 => 8,
+                _ => 0,
+              }),
+            ),
+          ],
           children: [
             for (final t in _times)
               ModeWord('${t}x', label: '$t times as fast', on: times == t, onTap: () => ref.remember(lapseTimes, t)),

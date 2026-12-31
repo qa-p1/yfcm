@@ -196,6 +196,9 @@ class ReelOrder {
   /// How much quicker it is shown than it was, from 1 to 1000.
   final double lapse;
 
+  /// Seconds over which each picture of a time lapse gathers light. 0 is a picture as it came.
+  final double long;
+
   /// A name of `rust/film/src/voice.rs`.
   final String voice;
   final double hold;
@@ -206,6 +209,7 @@ class ReelOrder {
     required this.plan,
     required this.plainLongest,
     required this.lapse,
+    required this.long,
     required this.voice,
     required this.hold,
   });
@@ -217,6 +221,7 @@ class ReelOrder {
       plan.hashCode ^
       plainLongest.hashCode ^
       lapse.hashCode ^
+      long.hashCode ^
       voice.hashCode ^
       hold.hashCode;
 
@@ -230,6 +235,7 @@ class ReelOrder {
           plan == other.plan &&
           plainLongest == other.plainLongest &&
           lapse == other.lapse &&
+          long == other.long &&
           voice == other.voice &&
           hold == other.hold;
 }

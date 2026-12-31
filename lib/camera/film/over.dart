@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
@@ -5,12 +8,14 @@ import 'package:yf_kit/yf_kit.dart';
 import '../../core/burst.dart';
 import '../../core/film/choices.dart';
 import '../../core/film/films.dart';
+import '../../core/film/stop.dart';
 import '../../core/looks.dart';
 import '../../core/settings.dart';
 import '../../core/shooter.dart';
 import '../../core/widgets/glass.dart';
 import '../colours.dart';
 import 'panel.dart';
+import 'reading_over.dart';
 
 /// What lies on the picture while a film mode is on: the time, what was lost, and the words of a recorder when they are
 /// only for the eye.
@@ -24,43 +29,116 @@ class FilmOver extends ConsumerWidget {
     final c = ref.watch(chosenProvider);
     final turned = ref.watch(shooterProvider.select((s) => s.capture.turned));
     final code = now.on ? now.code : codeAt(DateTime.now(), fpsOf(c, settings), settings);
-    return Stack(
-      children: [
-        if (tapeOf(c, settings) == 'shown') const Positioned.fill(child: _TapeWords()),
-        Positioned(
-          top: 12,
-          left: 12,
-          right: 12,
-          child: Center(
-            child: AnimatedOpacity(
-              duration: pace(context, 200),
-              opacity: now.on || now.closing ? 1 : 0,
-              child: Turned(
-                quarters: turned,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    FilmClock(now),
-                    if (now.on && now.hears) const SizedBox(width: 90, height: 8, child: SoundLevel()),
-                    if (now.lost > 0) _Small('${now.lost} ${now.lost == 1 ? 'picture' : 'pictures'} lost'),
-                    if (now.minutes case final m? when m < 10)
-                      _Small('Room for ${m < 1 ? 'less than one' : m.floor()} min'),
-                  ],
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          if (tapeOf(c, settings) == 'shown') const Positioned.fill(child: _TapeWords()),
+          Positioned(
+            // Under the words that somebody reads.
+            top: 12 + readingHigh(settings, box.maxHeight),
+            left: 12,
+            right: 12,
+            child: Center(
+              child: AnimatedOpacity(
+                duration: pace(context, 200),
+                opacity: now.on || now.closing ? 1 : 0,
+                child: Turned(
+                  quarters: turned,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      FilmClock(now),
+                      if (now.on && now.hears) const SizedBox(width: 90, height: 8, child: SoundLevel()),
+                      if (now.lost > 0) _Small('${now.lost} ${now.lost == 1 ? 'picture' : 'pictures'} lost'),
+                      if (now.minutes case final m? when m < 10)
+                        _Small('Room for ${m < 1 ? 'less than one' : m.floor()} min'),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        if (code != null)
-          Positioned(
-            left: 12,
-            bottom: 12,
-            child: _Small(codeWords(code + (now.seconds * fpsOf(c, settings)).round(), fpsOf(c, settings))),
-          ),
-      ],
+          if (code != null)
+            Positioned(
+              left: 12,
+              bottom: 12,
+              child: _Small(codeWords(code + (now.seconds * fpsOf(c, settings)).round(), fpsOf(c, settings))),
+            ),
+        ],
+      ),
     );
   }
+}
+
+/// Whether the pictures of a film that grows are shown one after the other.
+class StopPlays extends Notifier<bool> {
+  @override
+  bool build() {
+    // The next picture is taken of what the camera sees, so that comes back.
+    ref.listen(stopMotionProvider, (a, b) {
+      if (a?.pictures.length != b?.pictures.length) state = false;
+    });
+    return false;
+  }
+
+  void put({required bool on}) => state = on;
+}
+
+final stopPlaysProvider = NotifierProvider<StopPlays, bool>(StopPlays.new);
+
+/// The last picture of a film that grows, see-through over the live one, or all of them as they will be seen.
+class StopOver extends ConsumerWidget {
+  const StopOver({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(stopMotionProvider);
+    final skin = ref.watch(settingsProvider.select((s) => s.pick(stopSkin))).toDouble();
+    if (now == null || now.pictures.isEmpty) return const SizedBox.shrink();
+    if (ref.watch(stopPlaysProvider)) {
+      return _Flick(now, fps: ref.watch(settingsProvider.select((s) => s.pick(stopSpeed))).toDouble());
+    }
+    if (skin == 0) return const SizedBox.shrink();
+    return Opacity(
+      opacity: skin,
+      child: Image.file(File(now.at(now.pictures.length - 1)), fit: BoxFit.cover, gaplessPlayback: true),
+    );
+  }
+}
+
+class _Flick extends StatefulWidget {
+  const _Flick(this.now, {required this.fps});
+  final StopNow now;
+  final double fps;
+
+  @override
+  State<_Flick> createState() => _FlickState();
+}
+
+class _FlickState extends State<_Flick> {
+  late final Timer _timer;
+  int _at = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(Duration(microseconds: (1e6 / widget.fps).round()), (_) => setState(() => _at++));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Image.file(
+    File(widget.now.at(_at % widget.now.pictures.length)),
+    fit: BoxFit.cover,
+    cacheWidth: 720,
+    gaplessPlayback: true,
+  );
 }
 
 /// How many photos a burst has. It stands where the time of a film does.

@@ -1,5 +1,6 @@
 //! A film that the camera makes: pictures come from the stage of the live picture, sound from the microphone, and both go to
 //! threads that pack and write them. The camera never waits for the disk. A picture that cannot be taken along is counted.
+mod gather;
 mod lane;
 pub mod mic;
 mod player;
@@ -31,6 +32,8 @@ pub struct Plan {
     pub fps: f64,
     /// How much quicker it runs when it is shown. 1 is as it was.
     pub lapse: f64,
+    /// Seconds over which each picture of a time lapse gathers light. 0 is a picture as it came.
+    pub long: f64,
     pub voice: Voice,
     /// For the claw of a projector and the slides of a tray.
     pub claw: (f32, f32),
@@ -71,6 +74,8 @@ pub struct Recorder {
     plain: Option<(Lane, u32)>,
     fps: f64,
     lapse: f64,
+    long: f64,
+    gathered: [gather::Gather; 2],
     /// Pictures from before the red button do not count.
     from: Duration,
     /// The moment of the first picture, and how long it stood still since.
@@ -113,6 +118,8 @@ impl Recorder {
             plain,
             fps: plan.fps.clamp(1.0, 240.0),
             lapse: plan.lapse.max(1.0),
+            long: if plan.lapse > 1.0 { plan.long.max(0.0) } else { 0.0 },
+            gathered: Default::default(),
             from: Duration::ZERO,
             began: None,
             stood: Duration::ZERO,
@@ -146,6 +153,9 @@ impl Recorder {
         self.began.get_or_insert(at);
         let time = self.time(at).unwrap_or(0.0);
         let slot = (time * self.fps).round() as i64;
+        if self.long > 0.0 && self.gather(live, source, at).is_err() {
+            return;
+        }
         let next = if self.lapse > 1.0 {
             if slot <= self.last {
                 return;
@@ -165,7 +175,14 @@ impl Recorder {
         if let Some(l) = &mut self.looked {
             if l.has_room() {
                 let mut g = l.free();
-                took = live.grab(file_mix(l.mix), &mut g).map(|()| l.frame(g, time));
+                if self.long > 0.0 {
+                    self.gathered[0].give(&mut g);
+                } else {
+                    took = live.grab(file_mix(l.mix), &mut g);
+                }
+                if took.is_ok() {
+                    l.frame(g, time);
+                }
             } else {
                 lost = true;
             }
@@ -173,7 +190,14 @@ impl Recorder {
         if let (Some((l, longest)), Ok(())) = (&mut self.plain, &took) {
             if l.has_room() {
                 let mut g = l.free();
-                took = live.grab_plain(source, *longest, file_mix(l.mix), &mut g).map(|()| l.frame(g, time));
+                if self.long > 0.0 {
+                    self.gathered[1].give(&mut g);
+                } else {
+                    took = live.grab_plain(source, *longest, file_mix(l.mix), &mut g);
+                }
+                if took.is_ok() {
+                    l.frame(g, time);
+                }
             } else {
                 lost = true;
             }
@@ -185,6 +209,20 @@ impl Recorder {
         }
         self.last = next;
         self.hand_sound();
+    }
+
+    /// Takes the light of a picture along, also when the film has no place for it now.
+    fn gather(&mut self, live: &mut Live, source: &Source, at: Duration) -> Result<(), yfcm_engine::EngineError> {
+        let mut g = Grab::default();
+        if let Some(l) = &self.looked {
+            live.grab(file_mix(l.mix), &mut g)?;
+            self.gathered[0].add(&g, at.as_secs_f64(), self.long);
+        }
+        if let Some((l, longest)) = &self.plain {
+            live.grab_plain(source, *longest, file_mix(l.mix), &mut g)?;
+            self.gathered[1].add(&g, at.as_secs_f64(), self.long);
+        }
+        Ok(())
     }
 
     /// Sound of the microphone with the speed and channels of the film. It began `at` a moment of the live picture.

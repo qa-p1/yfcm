@@ -68,13 +68,16 @@ double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false, dou
 
 /// What a mode or a page asks of the finder, whatever else is chosen: a shape, no paper or date on the picture, or a film
 /// in place of a photo.
-typedef Finder = ({double? shape, bool plain, bool film});
+typedef Finder = ({double? shape, bool plain, bool film, double fps});
 
 class FinderWish extends Notifier<Finder> {
-  static const none = (shape: null, plain: false, film: false);
+  static const none = (shape: null, plain: false, film: false, fps: 0.0);
   @override
   Finder build() => none;
-  void ask({double? shape, bool plain = false, bool film = false}) => state = (shape: shape, plain: plain, film: film);
+
+  /// `fps` is a speed that the way of filming asks for, whatever the camera does. 0 is none.
+  void ask({double? shape, bool plain = false, bool film = false, double fps = 0}) =>
+      state = (shape: shape, plain: plain, film: film, fps: fps);
 }
 
 final finderProvider = NotifierProvider<FinderWish, Finder>(FinderWish.new);
@@ -221,7 +224,7 @@ class Shooter extends Notifier<Shooting> {
       ..listen(secondProvider, (_, _) => _relook())
       ..listen(finderProvider, (a, b) {
         _relook();
-        if (a?.film != b.film) _reshape();
+        if (a?.film != b.film || a?.fps != b.fps) _reshape();
       });
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
@@ -392,7 +395,7 @@ class Shooter extends Notifier<Shooting> {
 
   Recipe _recipe(Camera c, {DateTime? at}) {
     final r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
-    if (ref.read(finderProvider).film) return filmed(r, c, _settings);
+    if (ref.read(finderProvider).film) return filmed(r, c, _settings, fps: ref.read(finderProvider).fps);
     if (!ref.read(finderProvider).plain) return r;
     return r.copyWith(
       rest: {
@@ -403,8 +406,13 @@ class Shooter extends Notifier<Shooting> {
   }
 
   double _ratio(Camera c) => switch (ref.read(finderProvider)) {
-    (shape: final own?, plain: _, film: _) => own,
-    (shape: _, plain: _, :final film) => shapeOf(c, _settings, lying: state.lying, usual: film ? 16 / 9 : 4 / 3),
+    (shape: final own?, plain: _, film: _, fps: _) => own,
+    (shape: _, plain: _, :final film, fps: _) => shapeOf(
+      c,
+      _settings,
+      lying: state.lying,
+      usual: film ? 16 / 9 : 4 / 3,
+    ),
   };
 
   /// The lamp lights the next shot for sure, so the flash of the camera shows on it.
@@ -430,7 +438,11 @@ class Shooter extends Notifier<Shooting> {
       mirror: _mirrored,
       zoom: max(1, state.capture.cut),
       seed: _seed,
-      fps: film ? fpsOf(ref.read(chosenProvider), _settings) : 0,
+      fps: !film
+          ? 0
+          : ref.read(finderProvider).fps > 0
+          ? ref.read(finderProvider).fps
+          : fpsOf(ref.read(chosenProvider), _settings),
       film: film,
     );
   }

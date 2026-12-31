@@ -29,6 +29,9 @@ const filmTape = Setting('filmTape', 'camera');
 /// The film as the camera saw it is kept beside the one with the look, so that the look can be changed later.
 const filmKeep = Setting('filmKeep', true);
 
+/// A film with deep colours for grading gets a second one with the look. Without it the look is only on the screen.
+const filmLookToo = Setting('filmLookToo', true);
+
 /// `off`, `normal`, `strong`, or `hand` for a hand that shakes on purpose.
 const filmSteady = Setting('filmSteady', 'normal');
 
@@ -69,8 +72,25 @@ const liveBefore = 1.5, liveAfter = 1.5;
 /// Seconds that are kept before the press. 0 is none.
 const holdUp = Setting<num>('holdUp', 0);
 
-/// How many times slower.
+/// How many times slower, shown at 30 pictures in a second.
 const slowTimes = Setting<num>('slowTimes', 4);
+
+/// Seconds that the lens takes from one mark to the other.
+const pullSeconds = Setting<num>('pullSeconds', 2);
+
+/// Pictures in a second of a film out of single pictures, and how much is seen of the last one, 0 to 1.
+const stopSpeed = Setting<num>('stopSpeed', 12);
+const stopSkin = Setting<num>('stopSkin', 0.4);
+
+/// A text that runs under the lens, how large its letters are, and how it runs: words in a minute, or 0 by the voice.
+const readText = Setting('readText', '');
+const readOn = Setting('readOn', false);
+const readSize = Setting<num>('readSize', 26);
+const readPace = Setting<num>('readPace', 130);
+
+/// What stands on the clapper.
+const clapScene = Setting('clapScene', '1');
+const clapTake = Setting<num>('clapTake', 1);
 
 /// A folder on a disk that is connected, or empty.
 const filmDisk = Setting('filmDisk', '');
@@ -135,7 +155,7 @@ class FilmSize {
 
 /// The recipe of a photo made into the one of a film: with what moves, and without paper. The words of a recorder are drawn
 /// by the engine as they change, so they leave the look.
-Recipe filmed(Recipe r, Camera c, Map<String, Object?> settings) {
+Recipe filmed(Recipe r, Camera c, Map<String, Object?> settings, {double fps = 0}) {
   final stamp = r.rest['stamp'] as Map<String, Object?>?, frame = r.rest['frame'] as Map<String, Object?>?;
   final hand = settings.pick(filmSteady) == 'hand';
   return r.copyWith(
@@ -147,7 +167,7 @@ Recipe filmed(Recipe r, Camera c, Map<String, Object?> settings) {
       'reel': {
         for (final e in c.reel.entries)
           if (e.key != 'voice') e.key: e.value,
-        'fps': fpsOf(c, settings),
+        'fps': fps > 0 ? fps : fpsOf(c, settings),
         if (hand) 'hand': 0.6,
         'voice': voiceOf(c, settings) == 'none' ? 'clean' : voiceOf(c, settings),
       },

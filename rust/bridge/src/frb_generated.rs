@@ -4215,6 +4215,7 @@ impl SseDecode for crate::api::reel::ReelOrder {
         let mut var_plan = <crate::api::film::FilmPlan>::sse_decode(deserializer);
         let mut var_plainLongest = <u32>::sse_decode(deserializer);
         let mut var_lapse = <f64>::sse_decode(deserializer);
+        let mut var_long = <f64>::sse_decode(deserializer);
         let mut var_voice = <String>::sse_decode(deserializer);
         let mut var_hold = <f32>::sse_decode(deserializer);
         return crate::api::reel::ReelOrder {
@@ -4223,6 +4224,7 @@ impl SseDecode for crate::api::reel::ReelOrder {
             plan: var_plan,
             plain_longest: var_plainLongest,
             lapse: var_lapse,
+            long: var_long,
             voice: var_voice,
             hold: var_hold,
         };
@@ -5037,6 +5039,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::reel::ReelOrder {
             self.plan.into_into_dart().into_dart(),
             self.plain_longest.into_into_dart().into_dart(),
             self.lapse.into_into_dart().into_dart(),
+            self.long.into_into_dart().into_dart(),
             self.voice.into_into_dart().into_dart(),
             self.hold.into_into_dart().into_dart(),
         ]
@@ -5900,6 +5903,7 @@ impl SseEncode for crate::api::reel::ReelOrder {
         <crate::api::film::FilmPlan>::sse_encode(self.plan, serializer);
         <u32>::sse_encode(self.plain_longest, serializer);
         <f64>::sse_encode(self.lapse, serializer);
+        <f64>::sse_encode(self.long, serializer);
         <String>::sse_encode(self.voice, serializer);
         <f32>::sse_encode(self.hold, serializer);
     }

@@ -84,9 +84,11 @@ class TestReel implements Reel {
   @override
   Future<void> picture(int id, {String looked = '', String plain = '', int longest = 1920}) async {
     for (final f in [looked, plain]) {
-      if (f.isNotEmpty) File(f).writeAsBytesSync(tinyJpeg);
+      if (f.isNotEmpty) File(f).writeAsBytesSync(photo);
     }
   }
+
+  List<int> photo = tinyJpeg;
 
   @override
   void hearing({required double gain, required bool wind}) {}
@@ -98,7 +100,7 @@ class TestReel implements Reel {
 class TestHands implements FilmHands {
   TestHands({this.heard = Heard.yes, this.able});
   Heard heard;
-  final FilmCan? able;
+  FilmCan? able;
   final wishes = <FeedWish?>[];
   final focused = <double>[];
   final asked = <bool>[];
@@ -121,9 +123,10 @@ class TestHands implements FilmHands {
   @override
   Future<void> deaf() async {}
   @override
-  Future<double?> focus() async => 0.5;
+  Future<double?> focus() async => stands;
+  double stands = 0.5;
   @override
-  Future<void> focusTo(double at) async => focused.add(at);
+  Future<void> focusTo(double at) async => focused.add(stands = at);
   @override
   Future<int?> battery() async => 80;
   @override
@@ -132,6 +135,11 @@ class TestHands implements FilmHands {
   Future<void> beep() async {}
   @override
   Future<String?> chooseDisk() async => null;
+  final voice = StreamController<String>.broadcast();
+  @override
+  Future<bool> understands() async => true;
+  @override
+  Stream<String> words() => voice.stream;
   @override
   Future<List<double>?> eyes(List<String> paths) async => open;
   @override
@@ -141,7 +149,14 @@ class TestHands implements FilmHands {
     required double fps,
     required String kind,
     required bool sound,
-  }) async => File(path).writeAsStringSync('film');
+  }) async {
+    direct_.add(kind);
+    File(path).writeAsStringSync('film');
+  }
+
+  final direct_ = <String>[];
+  @override
+  Future<void> directPause({required bool on}) async => direct_.add('$on');
   @override
   Future<double> directEnd() async => 1;
 }

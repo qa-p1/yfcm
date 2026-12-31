@@ -130,6 +130,7 @@ class Films extends Notifier<FilmNow> {
     FilmSize size,
     double fps,
     double lapse,
+    bool deep,
   })?
   _film;
   bool _seen = false;
@@ -152,7 +153,7 @@ class Films extends Notifier<FilmNow> {
       ..listen(settingsProvider, (a, b) {
         const mine = <Setting<Object>>[
           filmSize, filmSpeed, filmTape, filmVoice, filmSteady, filmTone, filmGain, filmWind, filmEar, filmListen, //
-          holdUp, filmPack, filmRate, filmDisk, liveSetting,
+          holdUp, filmPack, filmRate, filmDisk, liveSetting, slowTimes, lapseLong,
         ];
         if (a == null || mine.any((s) => a.pick(s) != b.pick(s))) _again();
         // Turning it on is the first real use of the microphone, so that is when the system may ask.
@@ -198,6 +199,9 @@ class Films extends Notifier<FilmNow> {
     final c = ref.read(chosenProvider);
     if (c == null) return;
     _staged = true;
+    // The look and the movement on the screen are those of this speed.
+    final quick = _way == FilmWay.slow ? _fps(c) : 0.0;
+    if (ref.read(finderProvider).fps != quick) ref.read(finderProvider.notifier).ask(film: true, fps: quick);
     await _setStage(live, c);
     _words(live, c);
     _hearing();
@@ -264,6 +268,7 @@ class Films extends Notifier<FilmNow> {
           ),
           plainLongest: size.long,
           lapse: 1,
+          long: 0,
           voice: 'clean',
           hold: 0,
         ),
@@ -302,14 +307,30 @@ class Films extends Notifier<FilmNow> {
 
   FilmSize get _size => FilmSize.of(_s.ratio, _short, turned: _s.capture.turned);
 
-  /// The size that was chosen, or the largest below it that this lens has at this speed.
+  /// The size that was chosen, or the largest below it that this lens has at this speed. For slow motion the speed counts
+  /// more than the size.
   int get _short {
     final want = _settings.pick(filmSize).toInt();
-    final has = state.can.fastest.keys.where((k) => k <= want);
-    return has.isEmpty ? want : has.reduce(max);
+    final all = state.can.fastest;
+    final has = all.keys.where((k) => k <= want).toList();
+    if (has.isEmpty) return want;
+    if (_way != FilmWay.slow) return has.reduce(max);
+    final quick = has.where((k) => all[k]! >= _slowFps);
+    return (quick.isEmpty ? has.where((k) => all[k] == has.map((h) => all[h]!).reduce(max)) : quick).reduce(max);
   }
 
-  double _fps(Camera c) => min(fpsOf(c, _settings), (state.can.fastest[_short] ?? 60).toDouble());
+  double get _slowFps => 30 * _settings.pick(slowTimes).toDouble();
+
+  double _fps(Camera c) {
+    final most = (state.can.fastest[_short] ?? 60).toDouble();
+    return min(_way == FilmWay.slow ? _slowFps : fpsOf(c, _settings), most);
+  }
+
+  /// What the camera itself should do. For long light it leaves the shutter open as long as it can.
+  double _feedFps(Camera c) {
+    final long = _way == FilmWay.lapse ? _settings.pick(lapseLong).toDouble() : 0;
+    return long > 0 ? max(1, 1 / long) : _fps(c);
+  }
 
   Future<void> _setStage(int live, Camera c) {
     final size = _size;
@@ -329,6 +350,14 @@ class Films extends Notifier<FilmNow> {
   void _hearing() => _reel.hearing(gain: _settings.pick(filmGain).toDouble(), wind: _settings.pick(filmWind));
 
   Lens? _known;
+
+  /// Another device may stand behind the same lens, or it can do something else now.
+  void askAgain() {
+    _known = null;
+    _feed = null;
+    _again();
+  }
+
   Future<void> _setFeed(Camera c) async {
     final lens = _shooter.webcam ?? _s.here.where((l) => l.factor == 1).firstOrNull ?? _s.here.firstOrNull;
     if (lens != null && lens != _known) {
@@ -341,7 +370,7 @@ class Films extends Notifier<FilmNow> {
     final steady = _settings.pick(filmSteady);
     final wish = FeedWish(
       short: _short,
-      fps: _fps(c),
+      fps: _feedFps(c),
       steady: state.can.steady.contains(steady) ? steady : 'off',
       log: _settings.pick(filmTone) == 'log' && state.can.log,
       cinema: ref.read(modeProvider).id == 'cinema' && state.can.cinema,
@@ -395,8 +424,12 @@ class Films extends Notifier<FilmNow> {
     final at = DateTime.now();
     Directory? made;
     try {
-      final order = await _order(c, at, lapse: lapse, sound: sound && state.hears);
+      final deep = _deep;
+      final order = await _order(c, at, lapse: lapse, sound: sound && state.hears, deep: deep);
       made = order.folder;
+      if (deep != null) {
+        await _hands.direct(order.deep, short: _short, fps: _fps(c), kind: deep, sound: sound && state.hears);
+      }
       state = state.copyWith(
         on: true,
         paused: false,
@@ -410,7 +443,8 @@ class Films extends Notifier<FilmNow> {
         folder: order.folder,
         at: at,
         recipe: order.recipe,
-        plain: _named(order.folder, order.order.plain),
+        plain: _named(order.folder, deep == null ? order.order.plain : order.deep),
+        deep: deep != null,
         looked: _named(order.folder, order.order.looked),
         size: _size,
         fps: order.order.plan.fps,
@@ -429,18 +463,31 @@ class Films extends Notifier<FilmNow> {
     }
   }
 
+  /// How the system packs the plain film by itself, with all the depth of its colours. Null where the engine writes both.
+  String? get _deep {
+    final can = state.can;
+    if (_way != FilmWay.usual) return null;
+    final want = _settings.pick(filmPack);
+    if (can.deep.contains(want)) return want;
+    return _settings.pick(filmTone) == 'log' && can.log && can.deep.isNotEmpty ? can.deep.first : null;
+  }
+
   /// Where a film goes and what it is. With the look only, the one with the look is the original.
-  Future<({Directory folder, Recipe recipe, ReelOrder order})> _order(
+  Future<({Directory folder, Recipe recipe, ReelOrder order, String deep})> _order(
     Camera c,
     DateTime at, {
     required double lapse,
     required bool sound,
+    String? deep,
   }) async {
     final shots = ref.read(shotsProvider.notifier);
     final folder = shots.folder(at: at);
     var recipe = _shooter.recipeNow(at: at)!;
     final size = _size;
-    final keep = _settings.pick(filmKeep);
+    final fps = _fps(c);
+    // Two films of so many pictures would be too much for most devices. The one with the look is the original then.
+    final keep = deep != null || (_settings.pick(filmKeep) && fps <= 60);
+    final look = deep == null || _settings.pick(filmLookToo);
     recipe = recipe.copyWith(rest: {...recipe.rest, 'shape': size.wide / size.high, if (!keep) 'baked': true});
     await shots.noteDown(folder, recipe);
     final kinds = await _reel.kinds();
@@ -448,13 +495,13 @@ class Films extends Notifier<FilmNow> {
     final kind = kinds.contains(want) ? want : FilmKind.usual;
     final ending = await _reel.ending(kind);
     final to = await _disk(folder);
-    final fps = _fps(c);
     return (
       folder: folder,
       recipe: recipe,
+      deep: deep == null ? '' : p.join(to, 'original.mov'),
       order: ReelOrder(
-        looked: p.join(to, keep ? 'film.$ending' : 'original.$ending'),
-        plain: keep ? p.join(to, 'original.$ending') : '',
+        looked: !look ? '' : p.join(to, keep ? 'film.$ending' : 'original.$ending'),
+        plain: keep && deep == null ? p.join(to, 'original.$ending') : '',
         plan: filmPlan(
           wide: size.wide,
           high: size.high,
@@ -469,6 +516,7 @@ class Films extends Notifier<FilmNow> {
         ),
         plainLongest: size.long,
         lapse: lapse,
+        long: lapse > 1 ? _settings.pick(lapseLong).toDouble() : 0,
         voice: voiceOf(c, _settings) == 'none' ? 'clean' : voiceOf(c, _settings),
         hold: ((c.reel['hold'] as num?) ?? 0).toDouble(),
       ),
@@ -499,6 +547,7 @@ class Films extends Notifier<FilmNow> {
     if (!state.on || live == null) return;
     final on = !state.paused;
     _reel.pause(live, on: on);
+    if (_film?.deep ?? false) unawaited(_hands.directPause(on: on));
     state = state.copyWith(paused: on);
   }
 
@@ -514,7 +563,9 @@ class Films extends Notifier<FilmNow> {
       if (made.trouble case final why?) {
         _shooter.say(YfTrouble(why == 'full' ? Trouble.filmFull : Trouble.filmFailed, why), Trouble.filmFailed);
       }
-      final whole = made.looked ?? made.plain;
+      final deep = film.deep ? await _hands.directEnd() : 0.0;
+      final whole =
+          made.looked ?? made.plain ?? (deep > 0 ? FilmMade(seconds: deep, frames: 1, bytes: BigInt.zero) : null);
       if (whole == null || whole.frames == 0) {
         await film.folder.delete(recursive: true).then((_) {}, onError: (Object _) {});
         return null;
@@ -531,6 +582,9 @@ class Films extends Notifier<FilmNow> {
           'bytes': whole.bytes.toInt(),
           if (film.lapse > 1) 'lapse': film.lapse,
           if (made.lost > 0) 'lost': made.lost,
+          // Slow in its middle, until somebody moves the handles.
+          if (_way == FilmWay.slow && film.fps >= 48)
+            'slow': {'from': whole.seconds * 0.15, 'to': whole.seconds * 0.85, 'times': film.fps / 30},
         },
         looked: film.looked,
         plain: film.plain,
@@ -570,7 +624,7 @@ class Films extends Notifier<FilmNow> {
       albums: [?ref.read(albumProvider)?.name],
       ratio: (recipe.rest['shape'] as num).toDouble(),
       seen: has ? 1 : 0,
-      rest: {...facts, if (plain.isNotEmpty) 'looked': looked},
+      rest: {...facts, if (plain.isNotEmpty && looked.isNotEmpty) 'looked': looked},
     );
     await ref.read(shotsProvider.notifier).add(shot);
     if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);

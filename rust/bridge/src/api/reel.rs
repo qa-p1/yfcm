@@ -85,6 +85,8 @@ pub struct ReelOrder {
     pub plain_longest: u32,
     /// How much quicker it is shown than it was, from 1 to 1000.
     pub lapse: f64,
+    /// Seconds over which each picture of a time lapse gathers light. 0 is a picture as it came.
+    pub long: f64,
     /// A name of `rust/film/src/voice.rs`.
     pub voice: String,
     pub hold: f32,
@@ -98,6 +100,7 @@ fn orders(o: ReelOrder) -> (Plan, Spec) {
     let plan = Plan {
         fps: spec.fps,
         lapse: o.lapse.max(1.0),
+        long: o.long,
         voice: Voice::of(&o.voice),
         claw: (spec.fps as f32, o.hold),
         looked: some(o.looked, spec.clone()),

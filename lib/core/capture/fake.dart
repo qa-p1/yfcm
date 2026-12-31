@@ -23,6 +23,9 @@ class FakeCapture implements Capture {
   int _taken = 0;
   double? get _person => _somebody ? const [0.41, 0.59, 0.5][_taken % 3] : null;
 
+  /// Where the lens stands after a finger touched the picture, 0 for near and 1 for far.
+  static double focused = 1;
+
   static bool get wanted => (Platform.environment['YFCM_FAKE'] ?? '').isNotEmpty;
 
   @override
@@ -41,7 +44,7 @@ class FakeCapture implements Capture {
 
   @override
   Future<List<Lens>> lenses() async => const [
-    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, raw: true, maxZoom: 15),
+    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, raw: true, maxZoom: 15, fastest: 240),
     Lens(id: 'ultra', side: Side.back, factor: 0.5, focal35: 13),
     Lens(id: 'tele', side: Side.back, factor: 5, focal35: 120),
     Lens(id: 'front', side: Side.front, factor: 1),
@@ -74,6 +77,11 @@ class FakeCapture implements Capture {
 
   @override
   Future<void> set(CaptureSettings settings) async {
+    // A finger lets the lens find its focus again: near at the lower edge, far at the upper one.
+    if (settings.focusAt != null && settings.focusAt != _settings.focusAt) {
+      focused = 1 - settings.focusAt!.$2 * 0.9;
+      fakeFocus();
+    }
     _settings = settings;
     fakeShape(shape: _shape);
   }

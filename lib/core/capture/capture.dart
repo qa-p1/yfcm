@@ -17,6 +17,8 @@ class Lens {
     this.maxZoom = 5,
     this.name = '',
     this.light = true,
+    this.fastest = 30,
+    this.cinema = false,
   });
 
   factory Lens.read(Map<Object?, Object?> m) => Lens(
@@ -30,6 +32,8 @@ class Lens {
     maxZoom: ((m['maxZoom'] as num?) ?? 5).toDouble(),
     name: (m['name'] as String?) ?? '',
     light: (m['light'] as bool?) ?? true,
+    fastest: ((m['fastest'] as num?) ?? 30).round(),
+    cinema: (m['cinema'] as bool?) ?? false,
   );
 
   final String id;
@@ -46,6 +50,12 @@ class Lens {
 
   /// Whether a person can make it brighter or darker. Some webcams cannot.
   final bool light;
+
+  /// The most pictures in a second that it films.
+  final int fastest;
+
+  /// The system can film with a soft background, and lets the focus go from one person to another.
+  final bool cinema;
 }
 
 enum FlashMode { off, on, auto, always }

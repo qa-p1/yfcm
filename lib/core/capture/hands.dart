@@ -20,9 +20,9 @@ class FilmCan {
     this.log = false,
     this.cinema = false,
     this.pulls = false,
-    this.fast = const {},
     this.disk = false,
     this.listens = false,
+    this.deep = const {},
   });
 
   factory FilmCan.read(Map<Object?, Object?> m) {
@@ -32,21 +32,19 @@ class FilmCan {
     };
     return FilmCan(
       fastest: numbers(m['fastest']),
-      fast: numbers(m['fast']),
       steady: {'off', ...?(m['steady'] as List<Object?>?)?.cast<String>()},
       log: m['log'] == true,
       cinema: m['cinema'] == true,
       pulls: m['pulls'] == true,
       disk: m['disk'] == true,
       listens: m['listens'] == true,
+      deep: {...?(m['deep'] as List<Object?>?)?.cast<String>()},
     );
   }
 
   /// The most pictures in a second for each size, with the look on them.
   final Map<int, int> fastest;
 
-  /// The same for slow motion, where the system writes the film by itself and the look comes afterwards.
-  final Map<int, int> fast;
   final Set<String> steady;
   final bool log;
   final bool cinema;
@@ -57,6 +55,9 @@ class FilmCan {
   /// Films can go to a disk that is connected.
   final bool disk;
   final bool listens;
+
+  /// The ways to pack a film with more than 8 bits that the system can write by itself, by the names of [FilmKind].
+  final Set<String> deep;
 
   int get largest => fastest.isEmpty ? 1080 : fastest.keys.reduce((a, b) => a > b ? a : b);
 }
@@ -114,10 +115,17 @@ abstract interface class FilmHands {
   /// Lets the person choose a folder, on a disk that is connected for example.
   Future<String?> chooseDisk();
 
+  /// Whether speech is understood on this device, without a network. Nobody is asked for a permission.
+  Future<bool> understands();
+
+  /// What is said while somebody listens: the newest sentence, again and again as it grows.
+  Stream<String> words();
+
   /// How open the eyes in each photo are, from 0 to 1, and -1 where there is no face. Null where the system cannot tell.
   Future<List<double>?> eyes(List<String> paths);
 
-  /// The system writes the feed straight into a file, for speeds and depths of colour that no look can follow.
+  /// The system writes the feed straight into a file beside the one with the look, with all the depth of its colours: log,
+  /// ten bits, ProRes. Only where [FilmCan.deep] is.
   Future<void> direct(
     String path, {
     required int short,
@@ -125,6 +133,9 @@ abstract interface class FilmHands {
     required String kind,
     required bool sound,
   });
+  Future<void> directPause({required bool on});
+
+  /// The length of the film in seconds.
   Future<double> directEnd();
 }
 
@@ -182,6 +193,11 @@ class NativeHands implements FilmHands {
       Platform.isLinux || Platform.isWindows ? getDirectoryPath(confirmButtonText: 'Films go here') : _ask('disk');
 
   @override
+  Future<bool> understands() async => await _ask<bool>('understands') ?? false;
+  @override
+  Stream<String> words() => const EventChannel('yfcm/words').receiveBroadcastStream().cast<String>();
+
+  @override
   Future<List<double>?> eyes(List<String> paths) async {
     final said = await _ask<List<Object?>>('eyes', paths);
     return said == null || said.length != paths.length ? null : [for (final v in said) (v! as num).toDouble()];
@@ -207,6 +223,9 @@ class NativeHands implements FilmHands {
       throw YfTrouble(e.code == 'full' ? Trouble.diskFull : Trouble.filmFailed, e);
     }
   }
+
+  @override
+  Future<void> directPause({required bool on}) => _ask<void>('directPause', on);
 
   @override
   Future<double> directEnd() async {

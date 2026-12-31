@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
+import 'film/stop.dart';
 import 'film/writer.dart';
 import 'log.dart';
 import 'recipe.dart';
@@ -261,6 +262,8 @@ class Shots extends Notifier<List<Shot>> {
       ]);
       photo.sort();
     }
+    // Pictures of dolls that nobody made a film of yet.
+    if (photo.isEmpty && names.contains(StopMotion.folderName)) return _dolls(f);
     // A film that was cut off is whole up to its last second.
     if (photo.isEmpty) photo.addAll(await _settle(f, names));
     final page = names.contains('page.json');
@@ -292,6 +295,23 @@ class Shots extends Notifier<List<Shot>> {
         if (film && names.any((n) => n.startsWith('film.'))) 'looked': 'film${p.extension(photo.first)}',
       },
     );
+  }
+
+  static Future<Shot?> _dolls(Directory f) async {
+    try {
+      final pictures = [
+        await for (final e in Directory(p.join(f.path, StopMotion.folderName)).list())
+          if (e.path.endsWith('.jpg') && !e.path.endsWith('-plain.jpg'))
+            p.join(StopMotion.folderName, p.basename(e.path)),
+      ]..sort();
+      if (pictures.isEmpty) return null;
+      final recipe = Recipe.read(await File(p.join(f.path, 'recipe.json')).readAsString());
+      final at = File(p.join(f.path, 'recipe.json')).lastModifiedSync();
+      return await StopMotion.filmOf(f, pictures, recipe: recipe, at: at, fps: 12);
+    } on Object catch (e) {
+      Log.say('dolls', e);
+      return null;
+    }
   }
 
   /// Makes whole films of those that were interrupted, and gives the name of the original.

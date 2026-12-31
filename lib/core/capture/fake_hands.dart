@@ -1,5 +1,6 @@
 import '../bridge/api/fake.dart';
 import 'capture.dart';
+import 'fake.dart';
 import 'hands.dart';
 
 /// Films without a camera: a tune in place of a microphone, and a lens that can be pulled.
@@ -8,12 +9,10 @@ class FakeHands implements FilmHands {
 
   /// Answers for the things of a real computer.
   final FilmHands? disk;
-  double _focus = 0.5;
 
   @override
   Future<FilmCan> can(Lens lens) async => FilmCan(
-    fastest: const {480: 60, 720: 60, 1080: 60, 2160: 30},
-    fast: const {},
+    fastest: const {480: 240, 720: 120, 1080: 60, 2160: 30},
     steady: const {'off', 'normal', 'strong'},
     pulls: lens.focus,
     disk: true,
@@ -34,11 +33,11 @@ class FakeHands implements FilmHands {
   @override
   Future<void> deaf() => fakeSound(on_: false);
   @override
-  Future<double?> focus() async => _focus;
+  Future<double?> focus() async => FakeCapture.focused;
 
   @override
   Future<void> focusTo(double at) async {
-    _focus = at;
+    FakeCapture.focused = at;
     fakeFocus(at: at);
   }
 
@@ -51,6 +50,10 @@ class FakeHands implements FilmHands {
   @override
   Future<String?> chooseDisk() async => disk?.chooseDisk();
   @override
+  Future<bool> understands() async => false;
+  @override
+  Stream<String> words() => const Stream.empty();
+  @override
   Future<List<double>?> eyes(List<String> paths) async => null;
   @override
   Future<void> direct(
@@ -60,6 +63,8 @@ class FakeHands implements FilmHands {
     required String kind,
     required bool sound,
   }) async => throw UnsupportedError('the engine writes all films here');
+  @override
+  Future<void> directPause({required bool on}) async {}
   @override
   Future<double> directEnd() async => 0;
 }

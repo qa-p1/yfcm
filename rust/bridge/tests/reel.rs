@@ -85,6 +85,7 @@ impl Camera {
             },
             plain_longest: 640,
             lapse: 1.0,
+            long: 0.0,
             voice: voice.into(),
             hold: 0.0,
         }
@@ -190,6 +191,12 @@ fn an_hour_fits_into_seconds() {
     assert_eq!(made.looked.unwrap().frames, 12);
     let f = c.film("film.mov");
     assert!(f.sound.is_none() && (f.pictures.fps() - 24.0).abs() < 0.1);
+    let mut order = c.order(24.0, "clean");
+    (order.lapse, order.long) = (8.0, 1.0);
+    reel_begin(c.live, order).unwrap();
+    c.until("a third of a second", || c.seconds() >= 0.3);
+    let made = reel_end(c.live).unwrap();
+    assert!(made.trouble.is_none() && made.looked.unwrap().frames >= 7 && made.plain.unwrap().frames >= 7);
 }
 
 #[test]

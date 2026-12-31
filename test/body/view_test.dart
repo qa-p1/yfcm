@@ -106,7 +106,8 @@ void main() {
     await t.pumpAndSettle();
     expect(controls, 1);
     await t.tap(part(BodyUse.turn));
-    await t.pumpAndSettle();
+    // The camera was opened outside of the clock of the test, and what it does next waits there.
+    await onDisk(t);
     expect(ref.read(shooterProvider).side, Side.front);
     await t.tap(find.bySemanticsLabel('Cameras').first);
     await t.pumpAndSettle();

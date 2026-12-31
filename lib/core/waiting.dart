@@ -78,11 +78,22 @@ String? filmOf(List<Shot> shots, int of) {
 /// How many shots are on a roll.
 int onFilm(List<Shot> shots, String film) => shots.where((s) => Wait.read(s)?.film == film).length;
 
-bool _waits(Shot s, List<Shot> all, DateTime now) {
-  final w = Wait.read(s);
-  if (w == null) return false;
-  if (w.until != null && now.isBefore(w.until!)) return true;
-  return w.film != null && onFilm(all, w.film!) < w.of;
+/// The shots on rolls that never get full, because the person now takes rolls of another size or none at all.
+List<Shot> leftOn(List<Shot> shots, int of) {
+  final on = _counts(shots);
+  return [
+    for (final s in shots)
+      if (Wait.read(s) case final w? when w.film != null && w.of != of && on[w.film]! < w.of) s,
+  ];
+}
+
+/// How many shots are on each roll.
+Map<String, int> _counts(List<Shot> shots) {
+  final on = <String, int>{};
+  for (final s in shots) {
+    if (Wait.read(s)?.film case final f?) on[f] = (on[f] ?? 0) + 1;
+  }
+  return on;
 }
 
 /// The shots that are not shown yet. It looks again when the next one is due.
@@ -93,9 +104,11 @@ final waitsProvider = Provider<Set<String>>((ref) {
       if (s.rest.containsKey('waits')) s,
   ];
   if (some.isEmpty) return const {};
+  final on = _counts(some);
   final waits = {
     for (final s in some)
-      if (_waits(s, some, now)) s.id,
+      if (Wait.read(s) case final w?)
+        if ((w.until?.isAfter(now) ?? false) || (w.film != null && on[w.film]! < w.of)) s.id,
   };
   final next = [
     for (final s in some)
@@ -108,6 +121,13 @@ final waitsProvider = Provider<Set<String>>((ref) {
     ref.onDispose(t.cancel);
   }
   return waits;
+});
+
+/// Whether the newest photo is one that waits. Then its place on the camera page shows how long, and not an older photo.
+final newestWaitsProvider = Provider<bool>((ref) {
+  final waits = ref.watch(waitsProvider);
+  if (waits.isEmpty) return false;
+  return waits.contains(ref.watch(shotsProvider.select((l) => l.where((s) => s.gone == null).firstOrNull?.id)));
 });
 
 /// Ends the wait of these shots now.

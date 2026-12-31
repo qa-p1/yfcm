@@ -186,6 +186,22 @@ void main() {
     expect(c.read(rollProvider).length, 13);
   });
 
+  test('a roll that was begun is developed when the next photo is on another one', () async {
+    await start(set: {'camera': 'ruby', 'film': 12});
+    await shooter().shoot();
+    await shooter().shoot();
+    settings().set(filmSetting, 24);
+    // Only looking at the choices develops nothing.
+    expect(c.read(rollProvider), isEmpty);
+    expect(c.read(newestWaitsProvider), isTrue);
+    await shooter().shoot();
+    expect(c.read(rollProvider).length, 2);
+    settings().set(filmSetting, 0);
+    await shooter().shoot();
+    expect(c.read(rollProvider).length, 4);
+    expect(c.read(newestWaitsProvider), isFalse);
+  });
+
   test('only instant cameras fade in, and shaking or one press ends it', () async {
     final instant = testCameras.firstWhere((c) => c.group == 'instant');
     await start(set: {'camera': 'ruby', 'fade': true});

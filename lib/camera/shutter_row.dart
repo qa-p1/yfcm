@@ -125,7 +125,7 @@ class LastPhoto extends ConsumerWidget {
     );
     final busy = ref.watch(shooterProvider.select((s) => s.taking > 0));
     final p = context.yf;
-    if (ref.watch(waitsProvider).isNotEmpty) return const WaitingPhotos();
+    if (ref.watch(newestWaitsProvider)) return const WaitingPhotos();
     return Tap(
       label: last == null ? 'No photos yet' : 'Last photo',
       round: 14,
@@ -230,8 +230,11 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
   final _above = OverlayPortalController();
   int _start = 0;
   int _at = 0;
+  Offset _way = Offset.zero;
+  Timer? _on;
 
   static const _step = 40.0;
+  static const _rim = 26.0;
 
   void _open() {
     final hearts = ref.read(heartsProvider);
@@ -244,8 +247,28 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
     setState(_above.show);
   }
 
+  /// At the edge of the page the finger cannot go on, so the row does. Otherwise a long one would have an end that
+  /// nobody reaches.
+  void _edge(Offset at) {
+    final page = MediaQuery.sizeOf(context);
+    final (now, end) = widget.axis == Axis.vertical ? (at.dy, page.height) : (at.dx, page.width);
+    final by = now < _rim ? -1 : (now > end - _rim ? 1 : 0);
+    if (by == 0 || !_above.isShowing) {
+      _on?.cancel();
+      _on = null;
+      return;
+    }
+    _on ??= Timer.periodic(const Duration(milliseconds: 260), (_) {
+      final to = _at + by;
+      if (to < 0 || to >= ref.read(heartsProvider).length) return;
+      _start += by;
+      _pull(_way);
+    });
+  }
+
   void _pull(Offset way) {
     if (!_above.isShowing) return;
+    _way = way;
     final hearts = ref.read(heartsProvider);
     // Beside the picture a hand rather moves up and down.
     final by = widget.axis == Axis.vertical && way.dy.abs() > way.dx.abs() ? way.dy : way.dx;
@@ -257,7 +280,15 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
     ref.read(chosenProvider.notifier).use(hearts[now], way: way_);
   }
 
+  @override
+  void dispose() {
+    _on?.cancel();
+    super.dispose();
+  }
+
   void _leave() {
+    _on?.cancel();
+    _on = null;
     if (_above.isShowing) setState(_above.hide);
   }
 
@@ -275,7 +306,10 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
             () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 280)),
             (g) => g
               ..onLongPressStart = ((_) => _open())
-              ..onLongPressMoveUpdate = ((d) => _pull(d.localOffsetFromOrigin))
+              ..onLongPressMoveUpdate = ((d) {
+                _pull(d.localOffsetFromOrigin);
+                _edge(d.globalPosition);
+              })
               ..onLongPressEnd = ((_) => _leave())
               ..onLongPressCancel = _leave,
           ),

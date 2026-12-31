@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yfcm/core/files/places.dart';
@@ -55,6 +57,20 @@ void main() {
     await t.tap(heart);
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel('Take the heart away'), findsOneWidget);
+  });
+
+  testWidgets('photos that still wait are not shown, and the page says how many there are', (t) async {
+    final places = tempPlaces();
+    fillRoll(places, 3);
+    final index = places.file('index.json');
+    final all = jsonDecode(index.readAsStringSync()) as Map<String, Object?>;
+    (all.values.first! as Map<String, Object?>)['waits'] = {'until': '2099-01-01T09:00:00.000', 'of': 0};
+    index.writeAsStringSync(jsonEncode(all));
+    await t.pumpWidget(inApp(const GridPage(), places: places, others: {'/waiting': (_) => const Text('they wait')}));
+    await onDisk(t);
+    await t.tap(find.text('One photo waits'));
+    await t.pumpAndSettle();
+    expect(find.text('they wait'), findsOneWidget);
   });
 
   testWidgets('without photos the page says so', (t) async {

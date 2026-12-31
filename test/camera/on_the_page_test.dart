@@ -136,6 +136,32 @@ void main() {
     });
   }
 
+  testWidgets('at the edge of the page the favourites go on by themselves, so each can be reached', (t) async {
+    await open(
+      t,
+      const Align(
+        alignment: Alignment(-0.45, 0.8),
+        child: CameraButton(axis: Axis.horizontal),
+      ),
+      settings: const {
+        'favourites': ['ruby', 'frost', 'peach', 'lagoon', 'marigold', 'neon', 'plate'],
+        'camera': 'plate',
+      },
+    );
+    final g = await t.startGesture(t.getCenter(find.byType(CameraButton)));
+    await t.pump(const Duration(milliseconds: 400));
+    await g.moveTo(const Offset(6, 760));
+    await t.pump();
+    expect(now(), isNot('ruby'));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 270));
+    }
+    expect(now(), 'ruby');
+    await g.up();
+    await t.pumpAndSettle();
+    await rest(t);
+  });
+
   testWidgets('beside the picture the finger moves up and down', (t) async {
     await open(
       t,

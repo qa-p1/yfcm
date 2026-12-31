@@ -295,7 +295,7 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
         _nextLens(way);
       case BodyUse.roll:
         HapticFeedback.selectionClick();
-        if (ref.read(waitsProvider).isNotEmpty) {
+        if (ref.read(newestWaitsProvider)) {
           unawaited(context.push('/waiting'));
         } else if (ref.read(rollProvider).firstOrNull case final last?) {
           unawaited(context.push('/roll/${last.id}'));

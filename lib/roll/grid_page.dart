@@ -136,6 +136,36 @@ class _GridPageState extends ConsumerState<GridPage> {
                             ),
                           ),
                         ),
+                        if (_show == _Show.all && waits.isNotEmpty)
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                            sliver: SliverToBoxAdapter(
+                              child: Tap(
+                                label: waits.length == 1 ? 'One photo waits' : '${waits.length} photos wait',
+                                round: 16,
+                                tip: false,
+                                onTap: () => unawaited(context.push('/waiting')),
+                                child: Container(
+                                  constraints: const BoxConstraints(minHeight: 52),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(16)),
+                                  child: Row(
+                                    children: [
+                                      Icon(Ph.hourglassMedium, size: 20, color: p.inkSoft),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          waits.length == 1 ? 'One photo waits' : '${waits.length} photos wait',
+                                          style: YfType.strong.copyWith(color: p.ink),
+                                        ),
+                                      ),
+                                      Icon(Ph.caretRight, size: 16, color: p.inkFaint),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         if (shots.isEmpty)
                           SliverFillRemaining(
                             hasScrollBody: false,

@@ -64,6 +64,7 @@ pub(crate) enum Pass {
     Calm,
     Crisp,
     Print,
+    Under,
 }
 impl Pass {
     const ALL: [Self; 7] =
@@ -104,6 +105,7 @@ impl Pass {
             Self::Calm => "calm",
             Self::Crisp => "crisp",
             Self::Print => "print_",
+            Self::Under => "under",
         }
     }
 }

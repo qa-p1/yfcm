@@ -14,7 +14,7 @@ import 'package:yfcm/core/live.dart';
 import 'package:yfcm/core/looks.dart';
 import 'package:yfcm/core/rust.dart';
 import 'package:yfcm/core/settings.dart';
-import 'package:yfcm/core/shooter.dart';
+import 'package:yfcm/core/shooter.dart' hide Finder;
 import 'package:yfcm/core/shots.dart';
 import 'package:yfcm/core/slots.dart';
 

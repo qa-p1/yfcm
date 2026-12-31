@@ -9,6 +9,9 @@ abstract final class Paper {
   /// An instant photo in the first second, before anything is seen on it.
   static const unborn = Color(0xFF7C8B84);
 
+  /// A window that waits for its photo.
+  static const grey = Color(0xFF808085);
+
   static const papers = {
     '#f6f5f1': 'White',
     '#f3ead6': 'Cream',

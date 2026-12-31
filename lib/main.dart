@@ -12,8 +12,12 @@ import 'body/pen.dart' show Stuff;
 import 'body/picture.dart';
 import 'body/shapes.dart';
 import 'body/view.dart';
+import 'booth/stand.dart' show Party;
+import 'booth/tools.dart';
+import 'camera/modes.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
+import 'core/modes.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
 import 'core/slots.dart' hide BodyPicture;
@@ -54,6 +58,9 @@ Future<void> main() async {
           ({required picture, required onControls, required covered}) =>
               BodyViewPage(picture: picture, onControls: onControls, covered: covered),
         ),
+        modesProvider.overrideWithValue(cameraModes),
+        shotToolsProvider.overrideWith(boothTools),
+        partyProvider.overrideWith((ref) => Party.of(ref.watch(settingsProvider)) != null),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
         yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),
         bodyPartsProvider.overrideWithValue((

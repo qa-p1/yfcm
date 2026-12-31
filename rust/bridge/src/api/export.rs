@@ -6,7 +6,7 @@ use yfcm_engine::{Around, Picture, Space, in_space, inside, jpeg_in, pair, png, 
 
 use crate::{
     api::photo::{Develop, Made},
-    cut::make,
+    develop::make,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]

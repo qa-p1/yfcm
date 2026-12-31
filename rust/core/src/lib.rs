@@ -6,6 +6,7 @@ mod exif;
 pub mod look;
 mod measure;
 pub mod own;
+pub mod page;
 mod params;
 pub mod parts;
 mod recipe;

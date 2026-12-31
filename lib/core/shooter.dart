@@ -20,6 +20,7 @@ import 'live.dart';
 import 'log.dart';
 import 'look/extras.dart';
 import 'looks.dart';
+import 'modes.dart';
 import 'recipe.dart';
 import 'settings.dart';
 import 'shots.dart';
@@ -60,6 +61,18 @@ double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
   if (wide < 1) return wide / k;
   return lying ? wide * k : 1 / (wide * k);
 }
+
+/// What a mode or a page asks of the finder, whatever else is chosen: a shape, and no paper or date on the picture.
+typedef Finder = ({double? shape, bool plain});
+
+class FinderWish extends Notifier<Finder> {
+  static const none = (shape: null, plain: false);
+  @override
+  Finder build() => none;
+  void ask({double? shape, bool plain = false}) => state = (shape: shape, plain: plain);
+}
+
+final finderProvider = NotifierProvider<FinderWish, Finder>(FinderWish.new);
 
 final captureProvider = Provider<Capture>((ref) {
   if (FakeCapture.wanted) return FakeCapture();
@@ -189,7 +202,8 @@ class Shooter extends Notifier<Shooting> {
     });
     ref
       ..listen(chosenProvider, (_, _) => _relook())
-      ..listen(secondProvider, (_, _) => _relook());
+      ..listen(secondProvider, (_, _) => _relook())
+      ..listen(finderProvider, (_, _) => _relook());
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
       if (const [
@@ -244,7 +258,7 @@ class Shooter extends Notifier<Shooting> {
       // A camera that is not one of the 88 may still be read. Waiting for it is better than another one for a moment.
       if (_settings.pick(foundSetting).isNotEmpty) await ref.read(secretCamerasProvider.future);
       final c = ref.read(chosenProvider) ?? all.first;
-      state = state.copyWith(ratio: shapeOf(c, _settings, lying: state.lying));
+      state = state.copyWith(ratio: _ratio(c));
       final live = await ref.read(openLiveProvider)(_shape(), _recipe(c));
       _shown = c.id;
       state = state.copyWith(live: () => live);
@@ -312,8 +326,18 @@ class Shooter extends Notifier<Shooting> {
 
   // ---- the look
 
-  Recipe _recipe(Camera c, {DateTime? at}) =>
-      recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+  Recipe _recipe(Camera c, {DateTime? at}) {
+    final r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+    if (!ref.read(finderProvider).plain) return r;
+    return r.copyWith(
+      rest: {
+        for (final e in r.rest.entries)
+          if (e.key != Extra.frame.name && e.key != Extra.stamp.name) e.key: e.value,
+      },
+    );
+  }
+
+  double _ratio(Camera c) => ref.read(finderProvider).shape ?? shapeOf(c, _settings, lying: state.lying);
 
   /// The lamp lights the next shot for sure, so the flash of the camera shows on it.
   bool get flashes => state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash);
@@ -358,7 +382,7 @@ class Shooter extends Notifier<Shooting> {
   void _relook() {
     final c = ref.read(chosenProvider);
     if (c == null) return;
-    final ratio = shapeOf(c, _settings, lying: state.lying);
+    final ratio = _ratio(c);
     final other = ratio != state.ratio;
     if (other) state = state.copyWith(ratio: ratio);
     if (state.live != null) unawaited(_show(c));
@@ -450,19 +474,28 @@ class Shooter extends Notifier<Shooting> {
   void press() {
     if (state.countdown > 0) return cancelTimer();
     if (!state.capture.runs) return;
+    // What is on its way in a mode ends at once.
+    if (ref.read(runProvider).busy) return _go(1);
     final wait = _settings.pick(timerSetting).toInt();
     final row = _settings.pick(rowSetting).toInt().clamp(1, 10);
-    if (wait == 0) {
-      unawaited(shoot());
-      return;
-    }
+    if (wait == 0) return _go(1);
     state = state.copyWith(countdown: wait);
     _count = Timer.periodic(const Duration(seconds: 1), (t) {
       state = state.copyWith(countdown: state.countdown - 1);
       if (state.countdown > 0) return;
       t.cancel();
-      unawaited(_row(row));
+      _go(row);
     });
+  }
+
+  /// What the shutter does in the mode that is on.
+  void _go(int row) {
+    final own = ref.read(modeProvider).press;
+    if (own != null) {
+      unawaited(own(ref).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+    } else {
+      unawaited(row > 1 ? _row(row) : shoot());
+    }
   }
 
   void cancelTimer() {
@@ -477,20 +510,48 @@ class Shooter extends Notifier<Shooting> {
     }
   }
 
-  /// Takes one photo now, also while others are on their way.
-  Future<Shot?> shoot() async {
+  /// How a picture of this moment is developed, with the dust and leaks that are on the screen.
+  Recipe? recipeNow({DateTime? at}) {
+    final c = ref.read(chosenProvider);
+    if (c == null) return null;
+    final recipe = _recipe(c, at: at);
+    final mirror = _mirrored && _settings.pick(mirrorSetting);
+    final cut = max(1.0, state.capture.cut);
+    return recipe.copyWith(
+      rest: {...recipe.rest, 'shape': state.ratio, if (mirror) 'mirror': true, if (cut > 1) 'cut': cut},
+    );
+  }
+
+  /// The page blinks, and the next picture gets other dust. For pictures that a mode takes by itself.
+  void blink() {
+    state = state.copyWith(presses: state.presses + 1, trouble: () => null);
+    _nextSeed();
+  }
+
+  /// One more original for a shot that has some already, as a file in `folder`.
+  Future<Taken> takeMore(String folder) async {
+    state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
+    try {
+      await Directory(folder).create(recursive: true);
+      return await _capture.take(folder);
+    } finally {
+      if (ref.mounted) state = state.copyWith(taking: state.taking - 1);
+    }
+  }
+
+  void say(Object? e, Trouble or) => _trouble(e, or);
+
+  /// Takes one photo now, also while others are on their way. `more` goes into its recipe. One that `grows` gets more
+  /// originals, so it is not handed to the photos of the system yet.
+  Future<Shot?> shoot({Map<String, dynamic> more = const {}, bool grows = false}) async {
     final c = ref.read(chosenProvider);
     if (c == null || !state.capture.runs) return null;
     final shots = ref.read(shotsProvider.notifier);
     final ratio = state.ratio;
-    final mirror = _mirrored;
-    final cut = max(1.0, state.capture.cut);
     final at = DateTime.now();
     // This picture gets the dust and leaks that were on the screen, the next one gets others.
-    var recipe = _recipe(c, at: at);
-    recipe = recipe.copyWith(
-      rest: {...recipe.rest, 'shape': ratio, if (mirror) 'mirror': true, if (cut > 1) 'cut': cut},
-    );
+    var recipe = recipeNow(at: at)!;
+    recipe = recipe.copyWith(rest: {...recipe.rest, ...more});
     state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
     Directory? made;
     try {
@@ -514,6 +575,7 @@ class Shooter extends Notifier<Shooting> {
         albums: [?ref.read(albumProvider)?.name],
         ratio: turned ? 1 / ratio : ratio,
         rest: waitsFor(_settings, ref.read(shotsProvider), at),
+        saved: grows,
       );
       await shots.add(shot);
       if (ref.mounted) await endRolls(shots, ref.read(shotsProvider), _settings.pick(filmSetting).toInt());

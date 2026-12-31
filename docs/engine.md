@@ -61,6 +61,25 @@ Five parts of a recipe say what belongs to the shot and not to the camera: `glas
 **Two cameras on one shot.** `second` in a recipe is another camera: `camera`, its numbers `p`, `strength` and `mix`, 0 for only the first and 1 for only the second. The numbers of both are mixed before anything is drawn (`Params::between`), sizes in even steps of times, and so are their colours. So two looks cost no more than one. Date, paper and glass are those of the first.
 
 **Another look on the live picture.** `Live::run_look` draws both looks for 300 ms and lets the new one run over the old one along a soft edge, to the left, to the right or everywhere at once. `Live::compare` holds a line between two looks. Both use the pass `beside`. When neither is on, only one look is drawn, as before.
+**Several originals in one shot**
+
+`layers` came with version 3 of the recipe. The first original is always the photo itself, the others lie beside it. All stay as they were taken, so another way of mixing or another camera can be chosen later.
+
+- `kind`: `mix` (light on light), `places` (each in a place of its own, the frame says where), `clone` (one place, and what moved in it seen in each), `wide` (side by side), `wiggle` (shown one after the other)
+- `way` for `mix`: `film` (light is added and shared), `screen`, `lighten`, `darken`, `average`
+- `own`: the place of the first one. `pictures`: `file`, and a place of `x`, `y`, `size`, `turn`, `much`, with `cut` and `mirror` as they were when it was taken. Up to nine count for the first three kinds, up to 400 for the others
+- for `wiggle`: `at` is the point that stands still, `pace` the views in a second, `round` starts anew in place of going back
+- for `wide`: `upright` when it was pulled upwards, `focal` when the lens is known
+
+`mix`, `clone` and `wide` become one picture of light before step 1, so grain, glow and date lie on the whole and not on each part. `places` develops each one alone, like pictures on one piece of film. The code is in `rust/engine/src/join`: `mix.rs`, `clone.rs`, `wide.rs` and `sweep.rs` for the long ones, `wiggle.rs`, and `track.rs`, which finds how one picture lies on another. Nothing of it comes from another project.
+
+**A page** with several photos is no recipe but a document of its own, `page.json`, see `rust/core/src/page.rs`. Places are parts of the width and height, sizes are parts of the width, so the same document is drawn for the screen and for a print.
+
+- `ratio`, `ground` (`colour`, `to`, `pattern`, `second`, `blur`, `paper`), `seed`
+- `cells`: `at`, `shape` (`box`, `oval`, `heart`, `arch`, `points`), `round`, `turn`, `files`, the `recipe` they are developed with, `zoom`, `shift`, `edge`, `rim`, `foot`, `shadow`, `tape`. Several files in one cell are shown one after the other
+- `films`: strips with holes and numbers for a contact sheet. `words`, `stickers`, `strokes`, where `soft` is a wax pencil
+
+A page moves when a cell does. It goes on until all cells end together, at most 24 pictures.
 
 **Where they stand in the order.** Glass that bends, colours or doubles, the flash and the polariser act while the light is read, in step 2. Tilt, swirl, bubbles, ovals, star, sparkle, streaks and mist work on blurred copies of the light, in steps 2 and 3. `fade`, `yellow` and the colours of old film go into the colour table of step 5. Tape and digital faults come after step 7. Last come the date, which is light on the film and so lies under the grain, then leaks, grain, paper, folds, scratches, dust and hair. The frame goes around all of it. Their shaders are in `extras.wgsl`, and each pass is made and drawn only when a recipe asks for it.
 

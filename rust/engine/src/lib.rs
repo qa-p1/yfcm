@@ -12,19 +12,27 @@ mod files;
 mod find;
 mod gpu;
 mod hdr;
+pub mod join;
 mod lines;
 mod live;
 mod look;
 mod picture;
 mod plan;
 mod room;
+pub mod show;
 mod source;
 
 pub use compose::{Around, inside, pair};
-pub use draw::{Cutout, Gate, Layer, Layout, Room, STICKERS, Sheet, layout, sticker_picture};
+pub use draw::{
+    Cutout, Gate, Layer, Layout, Part, Room, STICKERS, Sheet, Shown, film_gates, layout, page_layer, page_picture,
+    shown, sticker_picture, wanted,
+};
 pub use edit::Grey;
 pub use fake::{Fake, FakeSettings};
-pub use files::{Opened, Raw, Space, in_space, jpeg, jpeg_exif, jpeg_in, open_dng, open_photo, png, save, tiff};
+pub use files::{
+    Opened, Paper, Printed, Raw, Space, gif, in_space, jpeg, jpeg_exif, jpeg_in, jpeg_size, open_dng, open_photo, pdf,
+    png, save, tiff,
+};
 pub use find::{cover, level, sky};
 pub use gpu::{EngineError, Gpu};
 pub use half::f16;

@@ -15,10 +15,14 @@ pub struct FakeSettings {
     /// Steps of light on top.
     pub ev: f32,
     pub flash: bool,
+    /// How far the camera went to the right and down, in parts of the scene.
+    pub pan: [f32; 2],
+    /// Somebody stands in the scene, this far from its left side. They are four times as close as the rest.
+    pub person: Option<f32>,
 }
 impl Default for FakeSettings {
     fn default() -> Self {
-        Self { scene: 0, lens: 1.0, focus: 1.0, ev: 0.0, flash: false }
+        Self { scene: 0, lens: 1.0, focus: 1.0, ev: 0.0, flash: false, pan: [0.0; 2], person: None }
     }
 }
 
@@ -70,8 +74,12 @@ impl Fake {
         // A hand is never still.
         let part = 0.5 / s.lens.max(0.5) * 0.94;
         let room = 0.5 - part / 2.0;
-        let x = room + ((seconds * 0.31).sin() * 0.02 + (seconds * 1.7).sin() * 0.002).clamp(-room, room);
-        let y = room + ((seconds * 0.23).cos() * 0.012).clamp(-room, room);
+        // While it is pulled to a side, it starts there and only shakes.
+        let pulled = s.pan != [0.0; 2];
+        let calm = if pulled { 0.1 } else { 1.0 };
+        let x = ((seconds * 0.31).sin() * 0.02 + (seconds * 1.7).sin() * 0.002) * calm + s.pan[0];
+        let y = (seconds * 0.23).cos() * 0.012 * calm + s.pan[1];
+        let (x, y) = (room + x.clamp(-room, room), room + y.clamp(-room, room));
         View::part(x, y, part, part)
     }
 
@@ -86,7 +94,9 @@ impl Fake {
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: wgpu::TextureFormat::Rgba8Unorm,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
                 texture_binding_view_dimension: None,
             });
@@ -99,6 +109,29 @@ impl Fake {
         let Some((texture, feed)) = &self.feed else { return Err(EngineError::Lost("no feed".into())) };
         let into = texture.create_view(&Default::default());
         self.engine.paint(&light, &look, &shot, &into, wgpu::TextureFormat::Rgba8Unorm)?;
+        if let Some(at) = s.person {
+            let view = shot.view;
+            for y in 0..FEED.1 {
+                let row: Vec<Option<[u8; 4]>> = (0..FEED.0).map(|x| person(&view, at, s.pan, x, y, FEED)).collect();
+                let Some(from) = row.iter().position(Option::is_some) else { continue };
+                let line: Vec<u8> = row[from..].iter().map_while(|c| *c).flatten().collect();
+                gpu.queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d { x: from as u32, y, z: 0 },
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &line,
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(line.len() as u32),
+                        rows_per_image: None,
+                    },
+                    wgpu::Extent3d { width: line.len() as u32 / 4, height: 1, depth_or_array_layers: 1 },
+                );
+            }
+        }
         Ok(feed.clone())
     }
 
@@ -106,6 +139,30 @@ impl Fake {
     pub fn photo(&mut self, s: &FakeSettings, seconds: f32) -> Result<Picture, EngineError> {
         let (light, look) = self.look(s);
         let shot = Shot { size: PHOTO, view: Self::view(s, seconds), ..Shot::new(1, 1, seconds.to_bits()) };
-        self.engine.develop(&light, &look, &shot)
+        let mut p = self.engine.develop(&light, &look, &shot)?;
+        if let (Some(at), crate::Pixels::Eight(px)) = (s.person, &mut p.pixels) {
+            for (i, o) in (0u32..).zip(px.as_chunks_mut::<4>().0) {
+                if let Some(c) = person(&shot.view, at, s.pan, i % PHOTO.0, i / PHOTO.0, PHOTO) {
+                    *o = c;
+                }
+            }
+        }
+        Ok(p)
     }
+}
+
+/// Somebody with a head, a striped shirt and trousers, or nothing at this pixel.
+fn person(view: &View, at: f32, pan: [f32; 2], x: u32, y: u32, size: (u32, u32)) -> Option<[u8; 4]> {
+    let p = view.at((x as f32 + 0.5) / size.0 as f32, (y as f32 + 0.5) / size.1 as f32);
+    // Close things go by faster.
+    let (u, v) = (p.0 - at + pan[0] * 3.0, p.1 - 0.52);
+    let part = |r: [u8; 3]| Some([r[0], r[1], r[2], 255]);
+    if (u / 0.018).powi(2) + ((v + 0.125) / 0.03).powi(2) < 1.0 {
+        return part(if v < -0.137 { [58, 40, 32] } else { [206, 158, 128] });
+    }
+    if u.abs() < 0.033 && (-0.093..0.03).contains(&v) {
+        let stripe = ((v + 0.093) * 90.0) as i32 % 2 == 0;
+        return part(if stripe { [186, 44, 40] } else { [236, 230, 220] });
+    }
+    if u.abs() < 0.026 && (0.03..0.17).contains(&v) { part([38, 48, 82]) } else { None }
 }

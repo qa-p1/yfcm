@@ -1,19 +1,15 @@
 //! From an original and a recipe to a picture: opening, cutting, developing.
-use std::sync::Mutex;
-
 use yfcm_core::Recipe;
-use yfcm_engine::{Engine, Look, Negative, Sheet, Shot, Source, View, open_photo};
+use yfcm_engine::{Look, Negative, Picture, Sheet, Shot, Source, View, open_photo};
 
 use crate::{
     api::photo::Develop,
+    develop::engine,
     native::{Seen, open_by_system},
-    rooms::{self, hold},
+    rooms,
 };
 
-/// One engine for photos. They are made one after the other, so that memory stays small and the live picture smooth.
-static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
-
-fn upright(orientation: u16) -> (u8, bool) {
+pub fn upright(orientation: u16) -> (u8, bool) {
     // Quarters clockwise, then mirrored from left to right.
     match orientation {
         2 => (0, true),
@@ -93,40 +89,30 @@ pub fn cut(d: &Develop, recipe: &Recipe, orientation: Option<u16>, size: (u32, u
     Cut { shot: Shot { size, view, negative: held, ..Shot::new(1, 1, recipe.seed) }, negative }
 }
 
-/// Makes a picture of light that is open already.
+/// Makes a picture of light that is open already. `others` are for the other places of a frame.
 pub fn picture(
     d: &Develop,
     recipe: &Recipe,
     source: &Source,
     orientation: Option<u16>,
     deep: bool,
-) -> Result<yfcm_engine::Picture, String> {
+    others: Option<Vec<Picture>>,
+) -> Result<Picture, String> {
     let gpu = rooms::gpu().map_err(|e| e.to_string())?;
     let look = Look::at_home(&gpu, recipe, &rooms::home());
     let shot = cut(d, recipe, orientation, source.size, look.stretch()).shot;
-    let mut engine = hold(&ENGINE);
-    let engine = engine.get_or_insert_with(|| Engine::with(gpu.clone()));
-    match Sheet::of(recipe) {
-        Some(sheet) => engine.develop_framed(source, &look, &shot, &sheet.load(&rooms::home()), d.longest),
+    engine(|e| match Sheet::of(recipe) {
+        Some(sheet) => {
+            let mut sheet = sheet.load(&rooms::home());
+            if let Some(o) = others {
+                sheet.others = o;
+            }
+            e.develop_framed(source, &look, &shot, &sheet, d.longest)
+        }
         // Paper is drawn in 8 bits. A picture alone can have more.
-        None if deep => engine.develop_deep(source, &look, &shot),
-        None => engine.develop(source, &look, &shot),
-    }
-    .map_err(|e| e.to_string())
-}
-
-pub fn make<T>(
-    d: &Develop,
-    deep: bool,
-    then: impl FnOnce(yfcm_engine::Picture, yfcm_core::Exif, &Recipe) -> Result<T, String>,
-) -> Result<T, String> {
-    let mut recipe = Recipe::read(&d.recipe).map_err(|e| e.to_string())?;
-    let (source, original) = open(&d.from, d.longest, d.zoom)?;
-    recipe.told(&original);
-    let picture = picture(d, &recipe, &source, original.orientation, deep)?;
-    drop(source);
-    let exif = yfcm_core::Exif { orientation: Some(1), ..original };
-    then(picture, exif, &recipe)
+        None if deep => e.develop_deep(source, &look, &shot),
+        None => e.develop(source, &look, &shot),
+    })
 }
 
 /// Brightness of a RAW photo in linear light, at a few thousand places.

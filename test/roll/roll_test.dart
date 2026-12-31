@@ -1,9 +1,14 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yf_kit/yf_kit.dart';
 import 'package:yfcm/core/files/places.dart';
+import 'package:yfcm/core/shots.dart';
+import 'package:yfcm/core/slots.dart';
 import 'package:yfcm/roll/grid_page.dart';
+import 'package:yfcm/roll/make_sheet.dart';
 import 'package:yfcm/roll/roll_page.dart';
 
 import '../help/app.dart';
@@ -76,5 +81,53 @@ void main() {
   testWidgets('without photos the page says so', (t) async {
     await open(t, const GridPage(), shots: 0);
     expect(find.text('No photos yet'), findsOneWidget);
+  });
+
+  testWidgets('share offers what can be made of these photos, and nothing else', (t) async {
+    asPhone(t, size: const Size(320, 568), words: 1.6);
+    final places = tempPlaces();
+    fillRoll(places, 2);
+    var sent = 0, made = 0;
+    await t.pumpWidget(
+      inApp(
+        Consumer(
+          builder: (context, ref, _) => TextButton(
+            onPressed: () => openMake(context, ref, ref.read(shotsProvider), title: 'Share', share: () async => sent++),
+            child: const Text('go'),
+          ),
+        ),
+        places: places,
+        overrides: [
+          shotToolsProvider.overrideWithValue([
+            ShotTool(
+              name: 'Collage',
+              says: 'Many in one',
+              icon: Ph.layout,
+              can: (s) => s.length > 1,
+              run: (_, _, _) async => made++,
+            ),
+            ShotTool(
+              name: 'Alone',
+              says: 'Only one',
+              icon: Ph.layout,
+              can: (s) => s.length == 1,
+              run: (_, _, _) async {},
+            ),
+          ]),
+        ],
+      ),
+    );
+    await onDisk(t);
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    expect(find.text('Alone'), findsNothing);
+    await t.tap(find.text('Collage'));
+    await t.pumpAndSettle();
+    expect((sent, made), (0, 1));
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Send 2 photos'));
+    await t.pumpAndSettle();
+    expect((sent, made), (1, 1));
   });
 }

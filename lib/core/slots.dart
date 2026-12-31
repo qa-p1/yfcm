@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'cameras.dart';
 import 'settings.dart';
+import 'shots.dart';
 
 // Folders of features do not know each other. Where one shows a part of another, the part stands here with a simple
 // stand-in, and `main.dart` puts the real one in.
@@ -63,3 +64,21 @@ final stealFromProvider = Provider<Future<void> Function(BuildContext context, S
 final openersProvider = Provider<Map<String, Future<void> Function(BuildContext context, String path)>>(
   (ref) => const {},
 );
+
+/// Something that can be made of one shot or of several: a collage, a strip, a picture that moves, paper.
+class ShotTool {
+  const ShotTool({required this.name, required this.says, required this.icon, required this.can, required this.run});
+  final String name;
+
+  /// One short sentence.
+  final String says;
+  final IconData icon;
+  final bool Function(List<Shot> shots) can;
+  final Future<void> Function(BuildContext context, WidgetRef ref, List<Shot> shots) run;
+}
+
+/// What the roll offers behind its button "Make".
+final shotToolsProvider = Provider<List<ShotTool>>((ref) => const []);
+
+/// The device stands at a party as a booth and is locked. Then the app opens there.
+final partyProvider = Provider<bool>((ref) => false);

@@ -12,7 +12,7 @@ import 'photo.dart';
 // These functions are ignored because they are not marked as `pub`: `bare`, `draw`, `easel`, `eight`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Easel`
 
-/// Opens the original of `d`. Its recipe and size do not matter yet. `enough` is the longest side that will be looked at.
+/// Opens the original of `d`, or the originals when its recipe joins several. Nothing else of the recipe matters yet. `enough` is the longest side that will be looked at.
 Future<EaselFacts> easelOpen({required Develop d, required int enough}) =>
     RustLib.instance.api.crateApiEaselEaselOpen(d: d, enough: enough);
 

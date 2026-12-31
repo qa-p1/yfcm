@@ -74,6 +74,8 @@ pub struct Room {
     /// Set when somebody holds a code before the camera, and what the code said.
     pub seek_code: AtomicBool,
     pub code: Arc<Mutex<Option<String>>>,
+    /// Somebody who takes frames out of the feed.
+    pub watch: Mutex<Option<crate::watch::Watcher>>,
     #[cfg(target_os = "android")]
     pub screen: Mutex<Option<crate::screen::Screen>>,
     /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
@@ -138,6 +140,11 @@ impl Room {
 
     /// Draws `source` and tells the system about it.
     pub fn show(&self, source: &Source) -> Result<bool, EngineError> {
+        if let Some(w) = hold(&self.watch).as_mut() {
+            let settings = hold(&self.live).settings;
+            // A frame that is missed here is followed by another. The live picture goes on in any case.
+            let _ = w.see(source, self.since(), &settings);
+        }
         #[cfg(target_os = "android")]
         if let Some(drawn) = self.show_on_screen(source) {
             return drawn;
@@ -203,6 +210,7 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         still: Mutex::default(),
         seek_code: AtomicBool::new(false),
         code: Arc::default(),
+        watch: Mutex::default(),
         #[cfg(target_os = "android")]
         screen: Mutex::default(),
         #[cfg(target_os = "android")]

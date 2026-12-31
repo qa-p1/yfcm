@@ -11,6 +11,7 @@ import '../core/paper.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
 import 'actions.dart';
+import 'make_sheet.dart';
 import 'photo.dart';
 
 /// One photo on black ground. Sideways to the next, down to go back, two fingers together for all of them.
@@ -219,7 +220,12 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  GlassButton(icon: Ph.export, label: 'Share', onTap: () => unawaited(act.share([shot]))),
+                  GlassButton(
+                    icon: Ph.export,
+                    label: 'Share',
+                    onTap: () =>
+                        unawaited(openMake(context, ref, [shot], title: 'Share', share: () => act.share([shot]))),
+                  ),
                   GlassButton(
                     icon: shot.heart ? PhFill.heart : Ph.heart,
                     label: shot.heart ? 'Take the heart away' : 'Heart',

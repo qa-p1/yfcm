@@ -245,6 +245,8 @@ class Shots extends Notifier<List<Shot>> {
     final names = [await for (final e in f.list()) p.basename(e.path)];
     final photo = names.where((n) => n.startsWith('original.') && !n.endsWith('.part')).toList()
       ..sort((a, b) => (a.endsWith('.dng') ? 1 : 0) - (b.endsWith('.dng') ? 1 : 0));
+    final page = names.contains('page.json');
+    if (page) photo.insert(0, 'page.jpg');
     // A press that never became a photo.
     if (photo.isEmpty) return null;
     var camera = 'clear', ratio = 0.75;
@@ -258,11 +260,12 @@ class Shots extends Notifier<List<Shot>> {
     return Shot(
       id: p.basename(f.path),
       folder: f.path,
-      taken: File(p.join(f.path, photo.first)).lastModifiedSync(),
+      taken: File(p.join(f.path, page ? 'page.json' : photo.first)).lastModifiedSync(),
       original: photo.first,
       raw: photo.first.endsWith('.dng') ? null : photo.where((n) => n.endsWith('.dng')).firstOrNull,
       camera: camera,
       ratio: ratio,
+      rest: {if (page) 'page': camera},
     );
   }
 

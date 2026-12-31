@@ -19,7 +19,8 @@ use yfcm_engine::{Picture, Pixels, Sheet, Source};
 
 use crate::{
     api::photo::{Develop, Small},
-    cut::{cut, open, picture},
+    cut::{cut, picture},
+    develop::{Ready, light_of},
     rooms::hold,
 };
 
@@ -27,6 +28,8 @@ struct Easel {
     from: Develop,
     source: Source,
     exif: Exif,
+    /// How the original lies in its file.
+    lies: Option<u16>,
     /// The bare negative, small, for things that are found by looking at it. Made when it is asked for.
     bare: Mutex<Option<Arc<Picture>>>,
 }
@@ -47,14 +50,16 @@ pub struct EaselFacts {
     pub exif: String,
 }
 
-/// Opens the original of `d`. Its recipe and size do not matter yet. `enough` is the longest side that will be looked at.
+/// Opens the original of `d`, or the originals when its recipe joins several. Nothing else of the recipe matters yet. `enough` is the longest side that will be looked at.
 pub fn easel_open(d: Develop, enough: u32) -> Result<EaselFacts, String> {
-    let (source, exif) = open(&d.from, enough, 1.0)?;
+    let recipe = Recipe::read(&d.recipe).map_err(|e| e.to_string())?;
+    let d = Develop { longest: enough, ..d };
+    let Ready { source, exif, lies, from } = light_of(&d, &recipe)?;
     let plain = Recipe::read(BARE).map_err(|e| e.to_string())?;
-    let (wide, high) = cut(&d, &plain, exif.orientation, source.size, 1.0).negative.size;
+    let (wide, high) = cut(&Develop { longest: 0, ..from.clone() }, &plain, lies, source.size, 1.0).negative.size;
     let json = serde_json::to_string(&exif).unwrap_or_default();
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
-    let one = Easel { from: d, source, exif, bare: Mutex::default() };
+    let one = Easel { from, source, exif, lies, bare: Mutex::default() };
     hold(&EASELS).get_or_insert_default().insert(id, Arc::new(one));
     Ok(EaselFacts { id, wide: wide.into(), high: high.into(), exif: json })
 }
@@ -77,7 +82,7 @@ fn eight(p: Picture) -> Result<Small, String> {
 impl Easel {
     fn draw(&self, recipe: &Recipe, longest: u32) -> Result<Picture, String> {
         let d = Develop { longest, ..self.from.clone() };
-        picture(&d, recipe, &self.source, self.exif.orientation, false)
+        picture(&d, recipe, &self.source, self.lies, false, None)
     }
 
     /// The whole upright negative without a camera, 1024 pixels large.
@@ -118,7 +123,7 @@ pub fn easel_shape(id: u32, recipe: String) -> Option<EaselShape> {
     let e = easel(id).ok()?;
     let r = Recipe::read(&recipe).ok()?;
     let stretch = r.glass.as_ref().map_or(1.0, |g| g.stretch());
-    let c = cut(&Develop { longest: 0, ..e.from.clone() }, &r, e.exif.orientation, e.source.size, stretch);
+    let c = cut(&Develop { longest: 0, ..e.from.clone() }, &r, e.lies, e.source.size, stretch);
     let (wide, high) = (f64::from(c.shot.size.0), f64::from(c.shot.size.1));
     let map = c.shot.negative.cut(&c.shot.view);
     let (ratio, hole) = match Sheet::of(&r) {

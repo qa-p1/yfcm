@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use crate::{Beside, Engine, EngineError, Gpu, Look, Negative, Picture, Shot, Source, View, gpu::Pass};
+use crate::{Beside, Engine, EngineError, Gpu, Look, Negative, Picture, Shot, Source, View, gpu::Pass, join::Under};
 
 /// What the live picture shows. The look is set apart, because making one takes a moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -90,14 +90,28 @@ impl Live {
     }
 
     pub fn set_look(&mut self, look: Look) {
+        let under = self.look.under.take();
         self.look = look;
+        self.look.under = under;
         self.last = None;
+    }
+
+    pub fn look(&self) -> &Look {
+        &self.look
+    }
+
+    /// Shows the next exposure on top of others, or alone. It stays when the camera is changed.
+    pub fn set_under(&mut self, under: Option<Under>) {
+        let gpu = self.engine.gpu.clone();
+        self.look = self.look.clone().with_under(&gpu, under);
     }
 
     /// Lets a new look run over the one that is there. It costs a second look for this moment and nothing afterwards.
     pub fn run_look(&mut self, look: Look, way: Way, long: Duration) {
         let _ = self.gpu().warm(&[Pass::Beside]);
         let look = std::mem::replace(&mut self.look, look);
+        // The exposures below stay when the camera is changed.
+        self.look.under = look.under.clone();
         self.leaves = Some(Leaves { look, way, long, since: None });
         self.last = None;
     }

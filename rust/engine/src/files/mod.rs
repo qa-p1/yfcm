@@ -1,5 +1,7 @@
 //! Photos on the disk. A file is whole or it is not there: it is written under another name first.
 mod deep;
+mod gif;
+mod pdf;
 mod raw;
 
 use std::{fs, io::Write as _, path::Path};
@@ -12,6 +14,9 @@ use zune_jpeg::{
     JpegDecoder,
     zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions},
 };
+
+pub use gif::gif;
+pub use pdf::{Paper, Printed, pdf};
 
 use crate::{EngineError, Picture, Pixels};
 
@@ -66,6 +71,16 @@ pub fn jpeg_exif(data: &[u8]) -> Option<Exif> {
     let mut d = JpegDecoder::new(ZCursor::new(data));
     d.decode_headers().ok()?;
     d.exif().and_then(|b| read_exif(b))
+}
+
+/// Its size, without looking at the picture.
+pub fn jpeg_size(data: &[u8]) -> Option<(u32, u32)> {
+    if !data.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+    let mut d = JpegDecoder::new(ZCursor::new(data));
+    d.decode_headers().ok()?;
+    d.dimensions().map(|(w, h)| (w as u32, h as u32))
 }
 
 /// A JPEG of a finished picture. `quality` goes to 100.

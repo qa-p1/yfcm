@@ -6,6 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import 'booth/booth_page.dart';
+import 'booth/page_doc.dart' show PageKind;
+import 'booth/page_editor.dart';
+import 'booth/print_page.dart';
 import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
@@ -57,6 +61,22 @@ class _YfcmAppState extends State<YfcmApp> {
         pageBuilder: (_, s) => _over(s, BuilderPage(own: s.uri.queryParameters['own'] ?? '')),
       ),
       GoRoute(path: '/scan', pageBuilder: (_, s) => _over(s, const ScanPage())),
+      GoRoute(path: '/booth', pageBuilder: (_, s) => _over(s, const BoothPage())),
+      GoRoute(
+        path: '/page',
+        pageBuilder: (_, s) => _over(
+          s,
+          PageEditor(
+            kind: PageKind.values.asNameMap()[s.uri.queryParameters['kind']] ?? PageKind.collage,
+            ids: _ids(s),
+            open: s.uri.queryParameters['open'],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/paper',
+        pageBuilder: (_, s) => _over(s, PaperPage(ids: _ids(s))),
+      ),
       GoRoute(path: '/shelf', pageBuilder: (_, s) => _sheet(s, const ShelfPage())),
       GoRoute(
         path: '/shelf/:id',
@@ -75,6 +95,11 @@ class _YfcmAppState extends State<YfcmApp> {
       ),
     ],
   );
+
+  static List<String> _ids(GoRouterState s) => [
+    for (final id in (s.uri.queryParameters['ids'] ?? '').split(','))
+      if (id.isNotEmpty) id,
+  ];
 
   /// A page that fades in while the photo that was tapped grows into it. The camera stays alive behind it.
   static Page<void> _over(GoRouterState s, Widget child) => CustomTransitionPage(

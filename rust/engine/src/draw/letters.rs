@@ -12,6 +12,8 @@ pub enum Font {
     Plain,
     /// One of those for own words. They hold the letters of Latin scripts and nothing else, to be small.
     Own(Typeface),
+    /// The letters of the yf series, strong.
+    Bold,
 }
 
 fn face(f: Font) -> Option<&'static Face<'static>> {
@@ -32,6 +34,16 @@ fn face(f: Font) -> Option<&'static Face<'static>> {
         Font::Own(Typeface::Typewriter) => file!("WordsTypewriter"),
         Font::Own(Typeface::Groove) => file!("WordsGroove"),
         Font::Own(Typeface::Pixel) => file!("WordsPixel"),
+        Font::Bold => {
+            static BOLD: OnceLock<Option<Face<'static>>> = OnceLock::new();
+            BOLD.get_or_init(|| {
+                let font = include_bytes!("../../../../packages/yf_kit/fonts/BricolageGrotesque.ttf");
+                let mut face = Face::parse(font, 0).ok()?;
+                face.set_variation(ttf_parser::Tag::from_bytes(b"wght"), 750.0);
+                Some(face)
+            })
+            .as_ref()
+        }
     }
 }
 
@@ -236,7 +248,7 @@ mod tests {
     fn words_have_a_width_and_a_shape() {
         use Typeface::{Groove, Pixel, Round, Sans, Script, Serif, Tall, Typewriter};
         let own = [Sans, Serif, Round, Tall, Script, Typewriter, Groove, Pixel].map(Font::Own);
-        for f in [Font::Hand, Font::Plain].into_iter().chain(own) {
+        for f in [Font::Hand, Font::Plain, Font::Bold].into_iter().chain(own) {
             let (p, w) = words(f, "Goa 2026", 1.0);
             let b = p.around().unwrap();
             assert!(w > 1.2 && b[2] <= w + 0.2 && b[1] < -0.3, "{f:?} {w} {b:?}");

@@ -255,8 +255,14 @@ pub fn measure_curve(feed: &[f32], light: &[f32]) -> Option<[f32; 256]> {
     Some(out)
 }
 
+/// `film` of the shader file: light of the scene to the screen.
+pub(crate) fn film(x: f32) -> f32 {
+    let x = x.max(0.0);
+    ((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)).clamp(0.0, 1.0).powf(1.0 / 2.2)
+}
+
 /// `film_back` of the shader file.
-fn film_back(v: f32) -> f32 {
+pub(crate) fn film_back(v: f32) -> f32 {
     let y = v.max(0.0).powf(2.2).min(1.0);
     let (a, b) = (2.51 - 2.43 * y, 0.03 - 0.59 * y);
     ((-b + (b * b + 4.0 * a * 0.14 * y).sqrt()) / (2.0 * a)).max(0.0)

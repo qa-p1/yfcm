@@ -102,8 +102,11 @@ pub fn layout(f: &Frame, ratio: f32, own: Option<&Cutout>) -> Layout {
         }
         Kind::Grid => {
             let (m, gap) = (0.09, 0.05);
-            let g = (0..4).map(|i| [m + (i % 2) as f32 * (w + gap), m + (i / 2) as f32 * (h + gap), w, h]).collect();
-            (2.0 * w + gap + 2.0 * m, 2.0 * h + gap + 2.0 * m, g)
+            let n = f.across.clamp(2, 3);
+            let g =
+                (0..n * n).map(|i| [m + (i % n) as f32 * (w + gap), m + (i / n) as f32 * (h + gap), w, h]).collect();
+            let n = n as f32;
+            (n * w + (n - 1.0) * gap + 2.0 * m, n * h + (n - 1.0) * gap + 2.0 * m, g)
         }
         Kind::Slide => {
             // Mounts are square, and the hole is as wide as 36 of its 50 mm.
@@ -264,7 +267,7 @@ pub fn draw(s: &Sheet, l: &Layout, b: &mut Board, small: Option<&Picture>) {
 }
 
 /// Ink of a pen: a little uneven, as paper takes it. Light inks are thick and cover all.
-fn pen(c: Hex, wide: f32, salt: u32) -> impl Fn(f32, f32) -> Ink {
+pub(super) fn pen(c: Hex, wide: f32, salt: u32) -> impl Fn(f32, f32) -> Ink {
     let c = ink(c.0);
     let k = 1.0 / wide.max(0.001);
     let thick = light_of(c) > 0.55;
@@ -275,7 +278,7 @@ fn pen(c: Hex, wide: f32, salt: u32) -> impl Fn(f32, f32) -> Ink {
 }
 
 /// The surface of paper: a fine tooth, and light that comes from the upper left.
-fn sheet(c: Ink, unit: f32, rough: f32, salt: u32) -> impl Fn(f32, f32) -> Ink + Copy {
+pub(super) fn sheet(c: Ink, unit: f32, rough: f32, salt: u32) -> impl Fn(f32, f32) -> Ink + Copy {
     let k = 1.0 / unit;
     move |x, y| {
         let (u, v) = (x * k * 230.0, y * k * 230.0);
@@ -369,16 +372,19 @@ fn print_shape(f: &Frame, l: &Layout, salt: u32) -> Path {
 }
 
 fn pattern(f: &Frame, l: &Layout, b: &mut Board, base: Ink, inside: &Path) {
-    if f.pattern == Pattern::None {
-        return;
+    if f.pattern != Pattern::None {
+        pattern_on(f.pattern, f.second, l, b, base, inside);
     }
+}
+
+pub(super) fn pattern_on(pattern: Pattern, second: Option<Hex>, l: &Layout, b: &mut Board, base: Ink, inside: &Path) {
     let u = l.unit;
-    let c = f.second.map_or_else(|| shade(base, if light_of(base) > 0.5 { -0.16 } else { 0.22 }), |h| ink(h.0));
+    let c = second.map_or_else(|| shade(base, if light_of(base) > 0.5 { -0.16 } else { 0.22 }), |h| ink(h.0));
     let field = 0.062 * u;
     let mut m = Board::new(b.scale, b.window);
     let (x0, y0) = (l.paper.x, l.paper.y);
     let (nx, ny) = ((l.paper.w / field) as i32 + 2, (l.paper.h / field / 0.80) as i32 + 2);
-    match f.pattern {
+    match pattern {
         Pattern::Stripes => m.fill_by(inside, |x, y| {
             let t = ((x - y) / (field * 0.72)).rem_euclid(1.0);
             let e = 1.0 / (field * 0.72 * b.scale);
@@ -411,7 +417,7 @@ fn pattern(f: &Frame, l: &Layout, b: &mut Board, base: Ink, inside: &Path) {
                     let at = [x0 + (i as f32 + odd) * field, y0 + (j as f32 * 0.87) * field];
                     let r = field * 0.21;
                     let any = |n| dots(i, j, n);
-                    match f.pattern {
+                    match pattern {
                         Pattern::Dots => m.fill(&Path::circle(at, r * 0.82), c),
                         Pattern::Stars => {
                             m.fill(&Path::star(at, 5, r * 1.25, r * 0.55, -1.57 + (any(3) - 0.5) * 0.9), c);
@@ -429,7 +435,7 @@ fn pattern(f: &Frame, l: &Layout, b: &mut Board, base: Ink, inside: &Path) {
                         _ => {
                             let colours =
                                 [[238, 92, 84], [250, 190, 70], [84, 172, 214], [116, 190, 122], [186, 132, 220]];
-                            let c = if f.second.is_some() { c } else { ink(colours[(any(5) * 4.99) as usize]) };
+                            let c = if second.is_some() { c } else { ink(colours[(any(5) * 4.99) as usize]) };
                             let at = [at[0] + (any(6) - 0.5) * field * 0.6, at[1] + (any(7) - 0.5) * field * 0.6];
                             m.fill(&Path::rect(-r * 0.8, -r * 0.3, r * 1.6, r * 0.6).placed(at, 1.0, any(8) * 3.1), c);
                         }
@@ -688,7 +694,7 @@ fn strip(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
 }
 
 /// Film edges as they come out on a contact sheet.
-fn film_edge_dark(b: &mut Board, g: &Gate, edge: f32, lying: bool, unit: f32, n: u32) {
+pub(super) fn film_edge_dark(b: &mut Board, g: &Gate, edge: f32, lying: bool, unit: f32, n: u32) {
     let mm = unit / 24.0;
     let long = if lying { g.w } else { g.h };
     let count = ((long + 2.0 * mm) / (4.75 * mm)).round().max(1.0);
@@ -1174,7 +1180,7 @@ fn held(f: &Frame, l: &Layout, b: &mut Board, salt: u32) {
 }
 
 /// Clear tape gone a little yellow: torn ends, a dull shine, small folds.
-fn strip_of_tape(b: &mut Board, at: Point, long: f32, wide: f32, turn: f32, salt: u32) {
+pub(super) fn strip_of_tape(b: &mut Board, at: Point, long: f32, wide: f32, turn: f32, salt: u32) {
     let mut o: Vec<Point> = Vec::new();
     const TEETH: usize = 9;
     for i in 0..=TEETH * 2 {

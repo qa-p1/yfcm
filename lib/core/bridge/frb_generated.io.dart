@@ -8,7 +8,9 @@ import 'api/export.dart';
 import 'api/fake.dart';
 import 'api/frame.dart';
 import 'api/live.dart';
+import 'api/many.dart';
 import 'api/own.dart';
+import 'api/page.dart';
 import 'api/photo.dart';
 
 import 'dart:async';
@@ -46,6 +48,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExportAs dco_decode_box_autoadd_export_as(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_32(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -61,10 +66,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveShape dco_decode_box_autoadd_live_shape(dynamic raw);
 
   @protected
+  (int, int) dco_decode_box_autoadd_record_u_32_u_32(dynamic raw);
+
+  @protected
   Small dco_decode_box_autoadd_small(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  Watched dco_decode_box_autoadd_watched(dynamic raw);
+
+  @protected
+  Watching dco_decode_box_autoadd_watching(dynamic raw);
 
   @protected
   Code dco_decode_code(dynamic raw);
@@ -136,6 +150,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<PrintCut> dco_decode_list_print_cut(dynamic raw);
+
+  @protected
+  List<PrintPhoto> dco_decode_list_print_photo(dynamic raw);
+
+  @protected
+  List<PrintSheet> dco_decode_list_print_sheet(dynamic raw);
+
+  @protected
+  List<WatchedFrame> dco_decode_list_watched_frame(dynamic raw);
+
+  @protected
   LiveNumbers dco_decode_live_numbers(dynamic raw);
 
   @protected
@@ -151,7 +177,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Code? dco_decode_opt_box_autoadd_code(dynamic raw);
 
   @protected
+  Develop? dco_decode_opt_box_autoadd_develop(dynamic raw);
+
+  @protected
   EaselShape? dco_decode_opt_box_autoadd_easel_shape(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -163,16 +195,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveNumbers? dco_decode_opt_box_autoadd_live_numbers(dynamic raw);
 
   @protected
+  (int, int)? dco_decode_opt_box_autoadd_record_u_32_u_32(dynamic raw);
+
+  @protected
   Small? dco_decode_opt_box_autoadd_small(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
+  Watched? dco_decode_opt_box_autoadd_watched(dynamic raw);
+
+  @protected
   Float32List? dco_decode_opt_list_prim_f_32_strict(dynamic raw);
 
   @protected
+  PrintCut dco_decode_print_cut(dynamic raw);
+
+  @protected
+  PrintPhoto dco_decode_print_photo(dynamic raw);
+
+  @protected
+  PrintSheet dco_decode_print_sheet(dynamic raw);
+
+  @protected
   (List<CubeFile>, int) dco_decode_record_list_cube_file_u_32(dynamic raw);
+
+  @protected
+  (int, int) dco_decode_record_u_32_u_32(dynamic raw);
 
   @protected
   Small dco_decode_small(dynamic raw);
@@ -193,6 +243,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  Watched dco_decode_watched(dynamic raw);
+
+  @protected
+  WatchedFrame dco_decode_watched_frame(dynamic raw);
+
+  @protected
+  Watching dco_decode_watching(dynamic raw);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -211,6 +270,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExportAs sse_decode_box_autoadd_export_as(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -226,10 +288,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveShape sse_decode_box_autoadd_live_shape(SseDeserializer deserializer);
 
   @protected
+  (int, int) sse_decode_box_autoadd_record_u_32_u_32(SseDeserializer deserializer);
+
+  @protected
   Small sse_decode_box_autoadd_small(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  Watched sse_decode_box_autoadd_watched(SseDeserializer deserializer);
+
+  @protected
+  Watching sse_decode_box_autoadd_watching(SseDeserializer deserializer);
 
   @protected
   Code sse_decode_code(SseDeserializer deserializer);
@@ -301,6 +372,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<PrintCut> sse_decode_list_print_cut(SseDeserializer deserializer);
+
+  @protected
+  List<PrintPhoto> sse_decode_list_print_photo(SseDeserializer deserializer);
+
+  @protected
+  List<PrintSheet> sse_decode_list_print_sheet(SseDeserializer deserializer);
+
+  @protected
+  List<WatchedFrame> sse_decode_list_watched_frame(SseDeserializer deserializer);
+
+  @protected
   LiveNumbers sse_decode_live_numbers(SseDeserializer deserializer);
 
   @protected
@@ -316,7 +399,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Code? sse_decode_opt_box_autoadd_code(SseDeserializer deserializer);
 
   @protected
+  Develop? sse_decode_opt_box_autoadd_develop(SseDeserializer deserializer);
+
+  @protected
   EaselShape? sse_decode_opt_box_autoadd_easel_shape(SseDeserializer deserializer);
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
@@ -328,16 +417,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveNumbers? sse_decode_opt_box_autoadd_live_numbers(SseDeserializer deserializer);
 
   @protected
+  (int, int)? sse_decode_opt_box_autoadd_record_u_32_u_32(SseDeserializer deserializer);
+
+  @protected
   Small? sse_decode_opt_box_autoadd_small(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  Watched? sse_decode_opt_box_autoadd_watched(SseDeserializer deserializer);
+
+  @protected
   Float32List? sse_decode_opt_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
+  PrintCut sse_decode_print_cut(SseDeserializer deserializer);
+
+  @protected
+  PrintPhoto sse_decode_print_photo(SseDeserializer deserializer);
+
+  @protected
+  PrintSheet sse_decode_print_sheet(SseDeserializer deserializer);
+
+  @protected
   (List<CubeFile>, int) sse_decode_record_list_cube_file_u_32(SseDeserializer deserializer);
+
+  @protected
+  (int, int) sse_decode_record_u_32_u_32(SseDeserializer deserializer);
 
   @protected
   Small sse_decode_small(SseDeserializer deserializer);
@@ -358,6 +465,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  Watched sse_decode_watched(SseDeserializer deserializer);
+
+  @protected
+  WatchedFrame sse_decode_watched_frame(SseDeserializer deserializer);
+
+  @protected
+  Watching sse_decode_watching(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -376,6 +492,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_export_as(ExportAs self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -391,10 +510,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_live_shape(LiveShape self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_record_u_32_u_32((int, int) self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_small(Small self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_watched(Watched self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_watching(Watching self, SseSerializer serializer);
 
   @protected
   void sse_encode_code(Code self, SseSerializer serializer);
@@ -466,6 +594,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_print_cut(List<PrintCut> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_print_photo(List<PrintPhoto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_print_sheet(List<PrintSheet> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_watched_frame(List<WatchedFrame> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_live_numbers(LiveNumbers self, SseSerializer serializer);
 
   @protected
@@ -481,7 +621,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_code(Code? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_develop(Develop? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_easel_shape(EaselShape? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
@@ -493,16 +639,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_live_numbers(LiveNumbers? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_record_u_32_u_32((int, int)? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_small(Small? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_watched(Watched? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_prim_f_32_strict(Float32List? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_print_cut(PrintCut self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_print_photo(PrintPhoto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_print_sheet(PrintSheet self, SseSerializer serializer);
+
+  @protected
   void sse_encode_record_list_cube_file_u_32((List<CubeFile>, int) self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_record_u_32_u_32((int, int) self, SseSerializer serializer);
 
   @protected
   void sse_encode_small(Small self, SseSerializer serializer);
@@ -521,6 +685,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watched(Watched self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watched_frame(WatchedFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watching(Watching self, SseSerializer serializer);
 }
 
 // Section: wire_class

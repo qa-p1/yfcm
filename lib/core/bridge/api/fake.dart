@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `pulled`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Running`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `from`
 
@@ -30,16 +31,20 @@ class FakeShape {
   final double ev;
   final bool flash;
 
+  /// Somebody stands in the scene, this far from its left side.
+  final double? person;
+
   const FakeShape({
     required this.scene,
     required this.lens,
     required this.focus,
     required this.ev,
     required this.flash,
+    this.person,
   });
 
   @override
-  int get hashCode => scene.hashCode ^ lens.hashCode ^ focus.hashCode ^ ev.hashCode ^ flash.hashCode;
+  int get hashCode => scene.hashCode ^ lens.hashCode ^ focus.hashCode ^ ev.hashCode ^ flash.hashCode ^ person.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -50,5 +55,6 @@ class FakeShape {
           lens == other.lens &&
           focus == other.focus &&
           ev == other.ev &&
-          flash == other.flash;
+          flash == other.flash &&
+          person == other.person;
 }

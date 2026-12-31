@@ -3,7 +3,9 @@ pub mod export;
 pub mod fake;
 pub mod frame;
 pub mod live;
+pub mod many;
 pub mod own;
+pub mod page;
 pub mod photo;
 
 #[flutter_rust_bridge::frb(init)]

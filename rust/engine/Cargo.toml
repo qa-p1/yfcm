@@ -18,6 +18,8 @@ wgpu.workspace = true
 zune-jpeg = "0.5.19"
 
 [dev-dependencies]
+# Only for tests: a reader of GIF that is not ours.
+gif_reader = { package = "gif", version = "0.14" }
 serde_json.workspace = true
 half.workspace = true
 

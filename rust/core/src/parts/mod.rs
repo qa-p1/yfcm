@@ -4,6 +4,7 @@
 pub mod edit;
 mod frame;
 mod glass;
+mod layers;
 mod second;
 mod stamp;
 mod texture;
@@ -13,6 +14,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de::DeserializeOwn
 pub use edit::{Crop, Edit};
 pub use frame::{Data, Fill, Frame, Hold, Kind, Pattern, Shape, Sticker, Stroke, Typeface, Words};
 pub use glass::{Bend, Cine, Glass, Graded, Mirrors, Prism, PrismKind, Star, Tilt, TiltKind, Tint};
+pub use layers::{Held, Join, Layers, Place, Way};
 pub use second::Second;
 pub use stamp::{Corner, DateStamp, Line, Side, When, Written};
 pub use texture::{Digital, Edges, Grain, LeakColour, LeakPlace, Leaks, Mist, MistKind, Pixels, Tape, Texture};

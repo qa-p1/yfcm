@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/darkroom.dart';
+import '../core/moving.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
 
@@ -85,7 +86,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
     if (close == _close) return;
     _close = close;
     widget.onZoom(close);
-    if (close && _full == null) _develop();
+    if (close && _full == null && !widget.shot.moves) _develop();
   }
 
   Future<void> _develop() async {
@@ -144,7 +145,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
                 child: AnimatedSwitcher(
                   duration: pace(context, 160),
                   child: _full == null
-                      ? SmallPhoto(shot, size: 720, fit: BoxFit.contain)
+                      ? (shot.moves && shot.seen > 0 ? _Moving(shot) : SmallPhoto(shot, size: 720, fit: BoxFit.contain))
                       : Image.file(
                           _full!,
                           key: ValueKey(_full!.path),
@@ -159,4 +160,22 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
       ),
     );
   }
+}
+
+/// Views from side to side, or a page whose photos move. With reduced motion it stands still.
+class _Moving extends StatelessWidget {
+  const _Moving(this.shot);
+  final Shot shot;
+
+  @override
+  Widget build(BuildContext context) => context.yfCalm
+      ? SmallPhoto(shot, size: 720, fit: BoxFit.contain)
+      : Image.file(
+          File(shot.movingPath),
+          key: ValueKey('${shot.id}-${shot.seen}-moves'),
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => SmallPhoto(shot, size: 720, fit: BoxFit.contain),
+        );
 }

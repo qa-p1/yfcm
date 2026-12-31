@@ -10,7 +10,6 @@ import '../core/modes.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/shots.dart';
-import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'shutter_row.dart' show ShutterRing;
 

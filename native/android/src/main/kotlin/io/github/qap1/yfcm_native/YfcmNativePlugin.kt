@@ -40,6 +40,7 @@ class YfcmNativePlugin :
     private lateinit var camera: CameraSession
     private lateinit var photos: Photos
     private lateinit var around: Around
+    private lateinit var senses: Senses
     private val main = Handler(Looper.getMainLooper())
 
     /** For what takes a moment: asking the phone about its cameras, copying into the photos. */
@@ -75,6 +76,7 @@ class YfcmNativePlugin :
         shake = EventChannel(binding.binaryMessenger, "yfcm/shake").also { it.setStreamHandler(Shake(context)) }
         photos = Photos(context, binding.binaryMessenger, work, main)
         around = Around(context, binding.binaryMessenger, work, main) { activity }
+        senses = Senses(context, binding.binaryMessenger) { then -> permit(EARS, Senses.RIGHT, then) }
         // Both save time for the first picture.
         work.execute { cameras.lenses }
         camera.warmUp()
@@ -88,6 +90,7 @@ class YfcmNativePlugin :
         door.setMethodCallHandler(null)
         photos.end()
         around.end()
+        senses.end()
         paper.setMethodCallHandler(null)
         states.setStreamHandler(null)
         tilt.setStreamHandler(null)
@@ -262,5 +265,6 @@ class YfcmNativePlugin :
     private companion object {
         const val CAMERA = 7101
         const val PHOTOS = 7102
+        const val EARS = 7104
     }
 }

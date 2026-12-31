@@ -29,7 +29,9 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>To reach your other device when you connect the two with a code. Nothing goes to the internet.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>For the sound of your films. It stays on this device.</string>
+	<string>For the sound of your films, and for the word that shoots when you turn it on. It stays on this device.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To hear the word that shoots. It is understood on this device and nothing is sent.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>To put finished photos into your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

@@ -22,6 +22,7 @@
 
 #include "around.h"
 #include "desk.h"
+#include "ears.h"
 #include "main_thread.h"
 #include "opener.h"
 #include "webcam.h"
@@ -163,6 +164,7 @@ class YfcmNativePlugin : public flutter::Plugin {
         }));
     desk_ = std::make_unique<Desk>(registrar, &main_);
     around_ = std::make_unique<Around>(registrar);
+    ears_ = std::make_unique<Ears>(registrar);
     webcam_ = std::make_unique<Webcam>([this](const Webcam::State& s) { Tell(s); });
     OpenerStart();
   }
@@ -298,6 +300,7 @@ class YfcmNativePlugin : public flutter::Plugin {
   std::unique_ptr<flutter::EventSink<EncodableValue>> sink_;
   std::unique_ptr<Desk> desk_;
   std::unique_ptr<Around> around_;
+  std::unique_ptr<Ears> ears_;
   std::unique_ptr<Webcam> webcam_;
   std::thread taking_;
   std::map<int64_t, std::unique_ptr<LiveTexture>> lives_;

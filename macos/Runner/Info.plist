@@ -75,6 +75,10 @@
 	<string>To reach your other device when you connect the two with a code. Nothing goes to the internet.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>For the sound of your films, and for the word that shoots when you turn it on. It stays on this Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To hear the word that shoots. It is understood on this Mac and nothing is sent.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>yfcm adds your finished photos to your library.</string>
 	<key>NSPrincipalClass</key>

@@ -12,6 +12,7 @@ add_library(${PLUGIN_NAME} SHARED
   "opener.cpp"
   "desk.cpp"
   "around.cpp"
+  "ears.cpp"
   "main_thread.cpp"
   "words.cpp"
 )
@@ -26,7 +27,7 @@ target_include_directories(${PLUGIN_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/i
 target_link_libraries(${PLUGIN_NAME} PRIVATE
   flutter flutter_wrapper_plugin
   mf.lib mfplat.lib mfreadwrite.lib mfuuid.lib strmiids.lib
-  windowscodecs.lib ole32.lib oleaut32.lib shell32.lib user32.lib gdi32.lib propsys.lib shlwapi.lib psapi.lib
+  windowscodecs.lib ole32.lib oleaut32.lib shell32.lib user32.lib gdi32.lib propsys.lib shlwapi.lib psapi.lib sapi.lib
 )
 
 # The last word is a symbol that the linker must find in the library.

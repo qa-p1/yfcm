@@ -1,5 +1,5 @@
 //! Pages with several photos, and paper for a printer.
-use std::{path::Path, sync::Arc, time::Instant};
+use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
 
 use yfcm_core::{
     Exif,
@@ -15,7 +15,7 @@ use crate::{
 
 /// A photo of a cell in the size it is needed. With a recipe it is an original and is developed.
 fn cell_photo(c: &Cell, folder: &str, which: usize, ratio: f32, wide: u32) -> Option<Shown> {
-    let name = c.files.get(which.min(c.files.len().checked_sub(1)?))?;
+    let name = c.files.get(which.checked_rem(c.files.len())?)?;
     let path = file_of(&format!("{folder}/page.json"), name)?;
     let (w, h) = wanted(c, ratio, wide);
     let picture = match &c.recipe {
@@ -99,7 +99,8 @@ pub fn page_make(
     Ok(Made { wide: out.wide, high: out.high, ms: began.elapsed().as_millis() as u32 })
 }
 
-/// Writes a page whose photos move as a GIF, `pace` pictures in a second, there and back unless `round`.
+/// Writes a page whose photos move as a GIF, `pace` pictures in a second, there and back unless `round`. Each photo
+/// begins again when its own pictures are over.
 pub fn page_moving(
     page: String,
     folder: String,
@@ -109,10 +110,18 @@ pub fn page_moving(
     round: bool,
 ) -> Result<Made, String> {
     let p = Page::read(&page)?;
-    let n = p.frames().min(24);
+    let n = p.frames();
     let mut frames = Vec::with_capacity(n);
+    // Each file is opened once, also when it is shown on the way there and back, or stands still.
+    let mut known: Vec<HashMap<&str, Option<Shown>>> = vec![HashMap::new(); p.cells.len()];
     for i in 0..n {
-        frames.push(page_picture(&p, &photos(&p, &folder, i, wide), wide).map_err(|e| e.to_string())?);
+        let all: Vec<Option<Shown>> = (p.cells.iter().zip(&mut known))
+            .map(|(c, known)| {
+                let which = i.checked_rem(c.files.len())?;
+                (known.entry(c.files.get(which)?)).or_insert_with(|| cell_photo(c, &folder, which, p.ratio, wide)).clone()
+            })
+            .collect();
+        frames.push(page_picture(&p, &all, wide).map_err(|e| e.to_string())?);
     }
     let time = (100.0 / pace.clamp(1.0, 50.0)).round() as u16;
     let show: Vec<(usize, u16)> = yfcm_engine::join::order(n, round).into_iter().map(|i| (i, time)).collect();

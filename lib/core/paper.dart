@@ -6,6 +6,9 @@ abstract final class Paper {
   static const black = Color(0xFF000000);
   static const white = Color(0xFFFFFFFF);
 
+  /// A window that waits for its photo.
+  static const grey = Color(0xFF808085);
+
   static const papers = {
     '#f6f5f1': 'White',
     '#f3ead6': 'Cream',

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import 'bridge/api/many.dart' as rust;
 import 'bridge/api/page.dart' as rust;
 import 'bridge/api/photo.dart' show Made;
 import 'darkroom.dart' show developOf;
+import 'rust.dart';
 import 'shots.dart';
 
 /// Longest side of a picture that moves: on the screen of the roll, and as it is shared.
@@ -15,13 +18,42 @@ const movingFull = 1080;
 
 /// Shots that are more than one still photo.
 extension Moves on Shot {
+  /// The name of the original of a page.
+  static const pageName = 'page.jpg';
+
   /// Its views are shown one after the other.
   bool get moves => rest['moves'] == true;
   String get movingPath => p.join(folder, 'view.gif');
 
-  /// A page with several photos. Its document can be opened again.
+  /// A page with several photos. Its document can be opened again, and its original is what the document looks like.
   bool get isPage => rest['page'] != null;
   File get pageFile => File(p.join(folder, 'page.json'));
+}
+
+/// A page is only a document at first. The darkroom makes the picture of it, which then is the original of the shot, and
+/// makes it again when the document was changed and the picture taken away.
+Future<void> readyPage(Shot shot) async {
+  if (!shot.isPage || File(shot.originalPath).existsSync()) return;
+  await (_pages[shot.id] ??= _makePage(shot).whenComplete(() {
+    // The value is not given back, or it would wait for itself.
+    unawaited(_pages.remove(shot.id));
+  }));
+}
+
+final _pages = <String, Future<void>>{};
+
+Future<void> _makePage(Shot shot) async {
+  final page = await shot.pageFile.readAsString();
+  final made = (jsonDecode(page) as Map<String, dynamic>)['made'] as Map<String, dynamic>?;
+  await Rust.ready();
+  await rust.pageMake(
+    page: page,
+    folder: shot.folder,
+    wide: ((made?['wide'] as num?) ?? 2400).toInt(),
+    to: shot.originalPath,
+    quality: 95,
+    taken: shot.taken.toIso8601String().substring(0, 19).replaceAll('-', ':').replaceAll('T', ' '),
+  );
 }
 
 /// Makes the picture that moves as a GIF: views of a wiggle, or a page whose photos move.

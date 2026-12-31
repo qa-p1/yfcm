@@ -120,6 +120,7 @@ class Darkroom extends Notifier<DarkroomState> {
         final shot = ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
         if (shot == null || shot.isFilm) continue;
         try {
+          await readyPage(shot);
           await (small ? _view(shot) : _finish(shot));
         } on Object catch (e) {
           final t = e is YfTrouble ? e.trouble : (isFull(e) ? Trouble.diskFull : Trouble.saveFailed);
@@ -149,6 +150,7 @@ class Darkroom extends Notifier<DarkroomState> {
     if (shot.isFilm) return File(shot.originalPath);
     await out.parent.create(recursive: true);
     await Rust.ready();
+    await readyPage(shot);
     final part = '${out.path}.part';
     if (shot.moves) {
       await makeMoving(shot, part, longest: movingFull);

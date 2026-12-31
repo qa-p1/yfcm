@@ -109,7 +109,7 @@ pub struct Slit {
 
 impl Slit {
     pub fn new(wide: u32, high: u32, runs: bool, down: bool) -> Self {
-        Self { wide, high, runs, down, rgba: [0, 0, 0, 255].repeat((wide * high) as usize), done: 0 }
+        Self { wide, high, runs, down, rgba: vec![0; (wide * high * 4) as usize], done: 0 }
     }
 
     fn end(&self) -> u32 {
@@ -149,7 +149,7 @@ impl Slit {
         self.done += n;
     }
 
-    /// All of it. The rest is still black.
+    /// All of it. What is not done yet is clear, so the live picture is seen through it.
     pub fn picture(&self) -> &[u8] {
         &self.rgba
     }
@@ -237,6 +237,7 @@ mod tests {
         let mut s = Slit::new(20, 10, false, false);
         let (n, _) = s.due(0.4).unwrap();
         s.put(&[9; 8 * 10 * 4], n);
+        assert_eq!(s.picture()[8 * 4 + 3], 0);
         let (w, h, px) = s.cut();
         assert_eq!((w, h, px.len()), (8, 10, 320));
         assert!(px.iter().all(|v| *v == 9));

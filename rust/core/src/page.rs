@@ -227,9 +227,19 @@ impl Page {
         Ok(p)
     }
 
-    /// Pictures that a page which moves shows one after the other. 1 is a page that stands still.
+    /// Pictures that a page which moves shows one after the other. 1 is a page that stands still. When photos have
+    /// different numbers of pictures it goes on until all of them end together, if that is not too long.
     pub fn frames(&self) -> usize {
-        self.cells.iter().map(|c| c.files.len()).max().unwrap_or(1).max(1)
+        const MOST: usize = 24;
+        let each = || self.cells.iter().map(|c| c.files.len()).filter(|n| *n > 0);
+        let all = each().fold(1, |a, b| {
+            let (mut x, mut y) = (a, b);
+            while y > 0 {
+                (x, y) = (y, x % y);
+            }
+            (a / x).saturating_mul(b)
+        });
+        if all <= MOST { all } else { each().max().unwrap_or(1).min(MOST) }
     }
 }
 
@@ -264,6 +274,15 @@ mod tests {
         assert_eq!((p.version, p.cells[0].zoom, p.frames()), (PAGE_VERSION, 1.0, 2));
         assert_eq!(Page::read(&serde_json::to_string(&p).unwrap()).unwrap(), p);
         assert!(p.strokes[0].soft && p.strokes[0].stroke.points.len() == 4);
+    }
+
+    #[test]
+    fn photos_that_move_end_together() {
+        let page = |n: &[usize]| Page {
+            cells: n.iter().map(|n| Cell { files: vec!["1.jpg".into(); *n], ..Cell::default() }).collect(),
+            ..Page::default()
+        };
+        assert_eq!([page(&[]), page(&[1, 0, 1]), page(&[4, 6, 1]), page(&[14, 6]), page(&[40])].map(|p| p.frames()), [1, 1, 12, 14, 24]);
     }
 
     #[test]

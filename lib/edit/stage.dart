@@ -152,7 +152,8 @@ class StageState extends ConsumerState<Stage> {
       if (!mounted) return image.dispose();
       setState(() {
         _before?.dispose();
-        (_before, _beforeOf) = (image, of);
+        _before = image;
+        _beforeOf = of;
       });
     } on Object catch (e) {
       Log.say('before', e);
@@ -339,7 +340,8 @@ class _OneFingerState extends State<OneFinger> {
       _down.add(e.pointer);
       if (_down.length == 1 && e.buttons == kPrimaryButton) {
         _first = e.localPosition;
-        (_on, _moved) = (true, false);
+        _on = true;
+        _moved = false;
       } else if (_on) {
         if (_moved) widget.onCancel?.call();
         _on = false;

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'looks.dart';
 import 'settings.dart';
+import 'shots.dart';
 
 /// The album that new shots go into, or an empty word.
 const albumSetting = Setting('album', '');
@@ -66,3 +67,8 @@ class AlbumState extends Notifier<Album?> {
 }
 
 final albumProvider = NotifierProvider<AlbumState, Album?>(AlbumState.new);
+
+/// Every album that has a photo, the newest first.
+final albumNamesProvider = Provider<List<String>>(
+  (ref) => {for (final s in ref.watch(rollProvider)) ...s.albums}.toList(),
+);

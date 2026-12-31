@@ -94,7 +94,7 @@ class ExportWish {
 final canHeifProvider = FutureProvider<bool>((ref) async {
   if (!Platform.isIOS && !Platform.isMacOS && !Platform.isAndroid) return false;
   try {
-    return await const MethodChannel('yfcm/capture').invokeMethod<bool>('canHeif') ?? false;
+    return await const MethodChannel('yfcm/photos').invokeMethod<bool>('canHeif') ?? false;
   } on Object {
     return false;
   }
@@ -140,7 +140,7 @@ class Exporter {
         ),
       );
       if (first.path != to.path) {
-        final ok = await const MethodChannel('yfcm/capture')
+        final ok = await const MethodChannel('yfcm/photos')
             .invokeMethod<bool>('toHeif', {'from': first.path, 'to': to.path, 'quality': w.quality / 100});
         await first.delete();
         if (ok != true) throw YfTrouble(Trouble.saveFailed, 'no HEIF');

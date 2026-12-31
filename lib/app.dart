@@ -4,6 +4,7 @@ import 'package:yf_kit/yf_kit.dart';
 
 import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
+import 'edit/edit_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/shelf_page.dart';
@@ -26,6 +27,10 @@ class _YfcmAppState extends State<YfcmApp> {
         pageBuilder: (_, s) => _over(s, RollPage(start: s.pathParameters['id']!)),
       ),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
+      GoRoute(
+        path: '/edit/:id',
+        pageBuilder: (_, s) => _over(s, EditPage(id: s.pathParameters['id']!)),
+      ),
       GoRoute(path: '/shelf', pageBuilder: (_, s) => _sheet(s, const ShelfPage())),
     ],
   );

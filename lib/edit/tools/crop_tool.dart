@@ -341,7 +341,7 @@ class CropTool extends StatelessWidget {
       ),
       Rail(
         label: 'Closer',
-        value: (1 - max(cut.wide, cut.high)).clamp(0, 0.97),
+        value: (1 - max(cut.wide, cut.high)).clamp(0.0, 0.97).toDouble(),
         max: 0.97,
         onChanged: (v) => onChanged('Crop', cut.scaled((1 - v) / max(cut.wide, cut.high))),
       ),

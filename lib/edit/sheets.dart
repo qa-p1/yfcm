@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
@@ -56,44 +55,6 @@ Future<void> showHistory(BuildContext context, String id) => showYfSheet<void>(
     },
   ),
 );
-
-/// Asks which parts of the work are copied. True when something was.
-Future<bool> showCopy(BuildContext context, WidgetRef ref, Recipe recipe) async {
-  final filled = recipe.filled;
-  var parts = {
-    for (final e in filled)
-      if (!e.own) e,
-  };
-  final yes = await showYfSheet<bool>(
-    context,
-    builder: (_) => StatefulBuilder(
-      builder: (context, set) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _title(context, 'Copy settings'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final e in EditPart.values)
-                if (filled.contains(e))
-                  SwitchChip(
-                    e.label,
-                    on: parts.contains(e),
-                    onTap: (on) => set(() => parts = on ? {...parts, e} : ({...parts}..remove(e))),
-                  ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          YfPrimaryButton(label: 'Copy', onTap: parts.isEmpty ? null : () => Navigator.pop(context, true)),
-        ],
-      ),
-    ),
-  );
-  if (yes == true) ref.read(editCopyProvider.notifier).take(recipe, parts);
-  return yes ?? false;
-}
 
 /// Keeps the look of a photo as a camera of one's own. Hands back its name.
 Future<String?> showKeep(BuildContext context, WidgetRef ref, Recipe recipe) async {
@@ -157,9 +118,9 @@ Map<String, Object?> cameraOf(Recipe r, {required String name, Camera? from}) {
 const _sizes = {0: 'All pixels', 4096: '4096', 2048: '2048', 1080: '1080'};
 
 /// Shapes that other apps show, and how they are called there: by what they are for, not by whose they are.
-const _shapes = {
-  0.0: 'As it is',
-  1.0: 'Square',
+final _shapes = <double, String>{
+  0: 'As it is',
+  1: 'Square',
   0.8: 'Post 4:5',
   0.75: '3:4',
   0.5625: 'Story 9:16',
@@ -167,14 +128,17 @@ const _shapes = {
 };
 
 /// Gives a photo away: kind, size, colours, data, shape, before and after.
-Future<void> showExport(BuildContext context, Shot shot, Recipe recipe, Recipe before) =>
-    showYfSheet<void>(context, builder: (_) => _Export(shot, recipe, before));
+Future<void> showExport(BuildContext context, Shot shot, Recipe recipe, Recipe before, {bool placed = false}) =>
+    showYfSheet<void>(context, builder: (_) => _Export(shot, recipe, before, placed));
 
 class _Export extends ConsumerStatefulWidget {
-  const _Export(this.shot, this.recipe, this.before);
+  const _Export(this.shot, this.recipe, this.before, this.placed);
   final Shot shot;
   final Recipe recipe;
   final Recipe before;
+
+  /// The photo knows where it was taken.
+  final bool placed;
 
   @override
   ConsumerState<_Export> createState() => _ExportState();
@@ -295,11 +259,12 @@ class _ExportState extends ConsumerState<_Export> {
                 on: _w.data,
                 onTap: (v) => put(_w.copyWith(data: v)),
               ),
-              SwitchChip(
-                'Place',
-                on: _w.place,
-                onTap: (v) => put(_w.copyWith(place: v)),
-              ),
+              if (widget.placed)
+                SwitchChip(
+                  'Place',
+                  on: _w.place,
+                  onTap: (v) => put(_w.copyWith(place: v)),
+                ),
             ],
           ),
         ] else
@@ -335,23 +300,4 @@ class _ExportState extends ConsumerState<_Export> {
     await ref.read(handOverProvider)(f, _name);
     await shareFiles([f.path]);
   }, '');
-}
-
-/// Puts the copied settings onto photos and says so, with a way back.
-Future<void> pasteOnto(BuildContext context, WidgetRef ref, List<Shot> shots) async {
-  final copy = ref.read(editCopyProvider.notifier);
-  unawaited(HapticFeedback.selectionClick());
-  try {
-    final was = await copy.paste(shots);
-    if (!context.mounted || was.isEmpty) return;
-    showYfToast(
-      context,
-      was.length == 1 ? 'Settings pasted.' : 'Settings pasted onto ${was.length} photos.',
-      action: 'Undo',
-      onAction: () => unawaited(copy.putBack(was)),
-    );
-  } on Object catch (e) {
-    final t = e is YfTrouble ? e.trouble : YfTrouble(Trouble.saveFailed, e).trouble;
-    if (context.mounted) showYfToast(context, '${t.what} ${t.out}');
-  }
 }

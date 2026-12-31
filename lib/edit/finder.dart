@@ -16,7 +16,7 @@ class Finder {
   const Finder(this._places);
   final Places _places;
 
-  static const _door = MethodChannel('yfcm/capture');
+  static const _door = MethodChannel('yfcm/photos');
 
   /// The name of the grey picture inside of the folder of yfcm, or null when there is no such thing in the photo.
   Future<String?> find(String kind, Shot shot, Easel easel) async {
@@ -41,7 +41,7 @@ final finderProvider = Provider<Finder>((ref) => Finder(ref.watch(placesProvider
 final foundKindsProvider = FutureProvider<List<String>>((ref) async {
   if (!Platform.isIOS && !Platform.isMacOS) return const [];
   try {
-    final can = await const MethodChannel('yfcm/capture').invokeMethod<bool>('canFindPerson') ?? false;
+    final can = await const MethodChannel('yfcm/photos').invokeMethod<bool>('canFindPerson') ?? false;
     return can ? const ['person', 'background'] : const [];
   } on Object {
     return const [];

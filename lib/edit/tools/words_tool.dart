@@ -4,7 +4,6 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../../core/look/extras.dart';
 import '../../core/look/pieces.dart';
-import '../../core/paper.dart';
 import '../../core/widgets/rail.dart';
 import 'colour_tools.dart' show Hint;
 import 'knobs.dart';

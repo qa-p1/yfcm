@@ -6,10 +6,8 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../../core/edits.dart';
 import '../../core/look/extras.dart';
-import '../../core/look/pieces.dart';
 import '../../core/paper.dart';
 import '../../core/recipe.dart';
-import '../../core/widgets/glass.dart';
 import '../../core/widgets/rail.dart';
 import '../stage.dart';
 import 'colour_tools.dart' show Hint;

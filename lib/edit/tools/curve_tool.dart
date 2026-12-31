@@ -12,7 +12,6 @@ import '../../core/look/extras.dart';
 import '../../core/look/pieces.dart';
 import '../../core/paper.dart';
 import '../../core/recipe.dart';
-import '../../core/widgets/glass.dart';
 import 'knobs.dart';
 
 const _names = {'all': 'All', 'red': 'Red', 'green': 'Green', 'blue': 'Blue', 'bright': 'Brightness'};

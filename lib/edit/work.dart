@@ -163,7 +163,9 @@ class Work extends Notifier<WorkState?> {
           await writeWhole(_file(s.shot), bytes);
           await writeWhole(s.shot.recipeFile, utf8.encode(s.now.write()));
         })
-        .onError((e, _) => Log.say('history', e));
+        .onError((e, _) {
+          Log.say('history', e);
+        });
   }
 
   /// Everything is on the disk.

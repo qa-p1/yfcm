@@ -98,6 +98,8 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
           const SingleActivator(LogicalKeyboardKey.keyH): () => unawaited(act.heart([shot])),
           const SingleActivator(LogicalKeyboardKey.keyI): () => unawaited(act.details(shot)),
           const SingleActivator(LogicalKeyboardKey.keyG): _toGrid,
+          if (!shot.isFilm)
+            const SingleActivator(LogicalKeyboardKey.keyE): () => unawaited(context.push('/edit/${shot.id}')),
           const SingleActivator(LogicalKeyboardKey.delete): () => unawaited(act.delete([shot])),
         },
         child: Focus(
@@ -223,6 +225,12 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                     on: shot.heart,
                     onTap: () => unawaited(act.heart([shot])),
                   ),
+                  if (!shot.isFilm)
+                    GlassButton(
+                      icon: Ph.slidersHorizontal,
+                      label: 'Edit',
+                      onTap: () => unawaited(context.push('/edit/${shot.id}')),
+                    ),
                   GlassButton(icon: Ph.info, label: 'Details', onTap: () => unawaited(act.details(shot))),
                   GlassButton(icon: Ph.trash, label: 'Delete', onTap: () => unawaited(act.delete([shot]))),
                 ],

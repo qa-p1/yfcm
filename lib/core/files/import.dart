@@ -5,8 +5,11 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show IconData;
 import 'package:path/path.dart' as p;
+import 'package:yf_kit/yf_kit.dart' show Ph;
 
+import '../albums.dart';
 import '../bridge/api/photo.dart' as rust;
 import '../darkroom.dart';
 import '../errors.dart';
@@ -15,7 +18,7 @@ import '../recipe.dart';
 import '../rust.dart';
 import '../shots.dart';
 
-const _door = MethodChannel('yfcm/capture');
+const _door = MethodChannel('yfcm/photos');
 
 /// Kinds of files that this system can open. RAW files of single makers need the system, which only phones and the Mac
 /// have. DNG opens everywhere.
@@ -41,9 +44,14 @@ final photoEndings = [
 
 /// Where photos come from.
 enum PhotoSource {
-  library,
-  files,
-  clipboard;
+  library('Photo library', 'As many as you like', Ph.images),
+  files('Files', 'Photos and RAW files', Ph.folderOpen),
+  clipboard('Clipboard', 'A photo that you copied', Ph.clipboardText);
+
+  const PhotoSource(this.label, this.says, this.icon);
+  final String label;
+  final String says;
+  final IconData icon;
 
   /// A computer has no photo library that a program can ask.
   static List<PhotoSource> get here => [
@@ -125,6 +133,7 @@ class Importer {
           original: p.basename(to.path),
           camera: recipe.camera,
           ratio: small.wide / small.high,
+          albums: [?_ref.read(albumProvider)?.name],
           // It is among the photos already. Only an edited one is handed over again.
           saved: true,
           rest: {'from': p.basename(f.path)},

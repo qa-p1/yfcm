@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
@@ -24,7 +25,7 @@ import '../core/look/place.dart';
 import '../core/look/stamp_editor.dart';
 import '../core/paper.dart';
 import '../core/recipe.dart';
-import '../core/shots.dart';
+import '../core/widgets/copy_sheet.dart';
 import '../core/widgets/glass.dart';
 import 'finder.dart';
 import 'sheets.dart';
@@ -86,6 +87,7 @@ class EditPage extends ConsumerStatefulWidget {
 
 class _EditPageState extends ConsumerState<EditPage> {
   final _stage = GlobalKey<StageState>();
+  final _chips = {for (final t in EditTool.values) t: GlobalKey()};
   Easel? _easel;
   EditTool _tool = EditTool.light;
   bool _comparing = false;
@@ -156,6 +158,9 @@ class _EditPageState extends ConsumerState<EditPage> {
       _wish = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_chips[t]?.currentContext case final c? when c.mounted) {
+        unawaited(Scrollable.ensureVisible(c, alignment: 0.5, duration: pace(c, 220), curve: YfMotion.curve));
+      }
       if (mounted && t != EditTool.words && t.part == null) ref.read(targetProvider.notifier).aim(null);
     });
   }
@@ -282,9 +287,10 @@ class _EditPageState extends ConsumerState<EditPage> {
           children: [
             _bar(context, s),
             Expanded(child: stage),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: (box.maxHeight * 0.38).clamp(120, 340)),
-              child: panel,
+            // Always the same room, or the photo would jump with each tool.
+            SizedBox(
+              height: (box.maxHeight * 0.36).clamp(120, 300),
+              child: Align(alignment: Alignment.topCenter, child: panel),
             ),
             _strip(context, s),
           ],
@@ -317,7 +323,7 @@ class _EditPageState extends ConsumerState<EditPage> {
           icon: Ph.export,
           label: 'Export',
           size: 44,
-          onTap: () => unawaited(showExport(context, s.shot, s.now, _before(s))),
+          onTap: () => unawaited(showExport(context, s.shot, s.now, _before(s), placed: _placed)),
         ),
       ],
     ),
@@ -327,50 +333,52 @@ class _EditPageState extends ConsumerState<EditPage> {
     final p = context.yf;
     return SizedBox(
       height: 46 + MediaQuery.textScalerOf(context).scale(14),
-      child: ListView(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        children: [
-          for (final t in _tools)
-            Tap(
-              key: ValueKey(t),
-              label: t.label,
-              value: t.on(s.now) ? 'In use' : null,
-              selected: t == _tool,
-              round: 14,
-              tip: false,
-              onTap: () => _choose(t),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 64),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Icon(t.icon, size: 22, color: t == _tool ? p.accentText : p.inkSoft),
-                        if (t != EditTool.camera && t.on(s.now))
-                          Positioned(
-                            right: -5,
-                            top: -2,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
-                              child: const SizedBox.square(dimension: 6),
+        child: Row(
+          children: [
+            for (final t in _tools)
+              Tap(
+                key: _chips[t],
+                label: t.label,
+                value: t.on(s.now) ? 'In use' : null,
+                selected: t == _tool,
+                round: 14,
+                tip: false,
+                onTap: () => _choose(t),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 64),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(t.icon, size: 22, color: t == _tool ? p.accentText : p.inkSoft),
+                          if (t != EditTool.camera && t.on(s.now))
+                            Positioned(
+                              right: -5,
+                              top: -2,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
+                                child: const SizedBox.square(dimension: 6),
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      t.label,
-                      maxLines: 1,
-                      style: YfType.small.copyWith(color: t == _tool ? p.accentText : p.inkSoft),
-                    ),
-                  ],
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        t.label,
+                        maxLines: 1,
+                        style: YfType.small.copyWith(color: t == _tool ? p.accentText : p.inkSoft),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -381,6 +389,11 @@ class _EditPageState extends ConsumerState<EditPage> {
   Recipe _before(WorkState s) {
     final first = s.steps.first.recipe;
     return first.withEdit('crop', s.now.edit['crop']).withRest('frame', s.now.rest['frame']);
+  }
+
+  bool get _placed {
+    final said = _easel?.facts?.exif ?? '';
+    return said.isNotEmpty && (jsonDecode(said) as Map<String, Object?>)['place'] != null;
   }
 
   double get _ratio => _easel?.ratio ?? 0.75;

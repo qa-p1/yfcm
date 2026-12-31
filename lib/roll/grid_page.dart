@@ -6,10 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/albums.dart';
+import '../core/edits.dart';
+import '../core/look/pieces.dart';
 import '../core/paper.dart';
 import '../core/shots.dart';
+import '../core/widgets/album_sheet.dart';
+import '../core/widgets/copy_sheet.dart';
 import '../core/widgets/glass.dart';
 import 'actions.dart';
+import 'bring_in.dart';
 import 'photo.dart';
 
 enum _Show { all, hearts, bin }
@@ -24,6 +30,7 @@ class GridPage extends ConsumerStatefulWidget {
 
 class _GridPageState extends ConsumerState<GridPage> {
   var _show = _Show.all;
+  String? _album;
   final _picked = <String>{};
   bool _picking = false;
   double _columns = 0;
@@ -49,8 +56,10 @@ class _GridPageState extends ConsumerState<GridPage> {
           _Show.hearts => s.gone == null && s.heart,
           _Show.bin => s.gone != null,
         })
-          s,
+          if (_album == null || s.albums.contains(_album)) s,
     ];
+    final albums = ref.watch(albumNamesProvider);
+    if (_album != null && !albums.contains(_album)) _album = null;
     final p = context.yf;
     final wide = MediaQuery.sizeOf(context).width;
     if (_columns == 0) _columns = (wide / 130).clamp(3, 9).roundToDouble();
@@ -104,6 +113,23 @@ class _GridPageState extends ConsumerState<GridPage> {
                                     style: YfType.heading.copyWith(color: p.ink),
                                   ),
                                 ),
+                                if (!_picking) ...[
+                                  GlassButton(
+                                    icon: Ph.folder,
+                                    label: 'Albums',
+                                    size: 44,
+                                    on: ref.watch(albumProvider) != null,
+                                    value: ref.watch(albumProvider)?.name,
+                                    onTap: () => unawaited(showAlbums(context)),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  GlassButton(
+                                    icon: Ph.plus,
+                                    label: 'Bring photos in',
+                                    size: 44,
+                                    onTap: () => unawaited(bringIn(context, ref)),
+                                  ),
+                                ],
                                 if (shots.isNotEmpty)
                                   Tap(
                                     label: _picking ? 'Done' : 'Choose',
@@ -134,6 +160,21 @@ class _GridPageState extends ConsumerState<GridPage> {
                             ),
                           ),
                         ),
+                        if (albums.isNotEmpty)
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 0, 4),
+                            sliver: SliverToBoxAdapter(
+                              child: Chips<String>(
+                                label: 'Album',
+                                values: {'': 'All albums', for (final a in albums) a: a},
+                                selected: _album ?? '',
+                                onTap: (a) => setState(() {
+                                  _album = a.isEmpty ? null : a;
+                                  _picked.clear();
+                                }),
+                              ),
+                            ),
+                          ),
                         if (shots.isEmpty)
                           SliverFillRemaining(
                             hasScrollBody: false,
@@ -237,6 +278,16 @@ class _GridPageState extends ConsumerState<GridPage> {
             : [
                 GlassButton(icon: Ph.export, label: 'Share', onTap: () => unawaited(act.share(picked))),
                 GlassButton(icon: Ph.heart, label: 'Heart', onTap: () => unawaited(act.heart(picked))),
+                if (ref.watch(editCopyProvider) != null)
+                  GlassButton(
+                    icon: Ph.clipboardText,
+                    label: 'Paste settings',
+                    onTap: () {
+                      unawaited(pasteOnto(context, ref, picked));
+                      _stop();
+                    },
+                  ),
+                GlassButton(icon: Ph.dotsThree, label: 'More', onTap: () => unawaited(_more(picked))),
                 GlassButton(
                   icon: Ph.trash,
                   label: 'Delete',
@@ -248,6 +299,59 @@ class _GridPageState extends ConsumerState<GridPage> {
               ],
       ),
     );
+  }
+
+  Future<void> _more(List<Shot> picked) async {
+    final one = picked.length == 1 && !picked.single.isFilm ? picked.single : null;
+    final what = await showYfSheet<String>(
+      context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (one != null)
+            YfRow(
+              icon: Ph.copy,
+              title: 'Copy settings',
+              detail: 'To put them onto other photos',
+              onTap: () => Navigator.pop(context, 'copy'),
+            ),
+          YfRow(icon: Ph.folderPlus, title: 'Put into an album', onTap: () => Navigator.pop(context, 'album')),
+          if (_album != null)
+            YfRow(
+              icon: Ph.folderMinus,
+              title: 'Take out of $_album',
+              detail: 'They stay in the roll',
+              onTap: () => Navigator.pop(context, 'out'),
+            ),
+        ],
+      ),
+    );
+    if (what == null || !mounted) return;
+    final shots = ref.read(shotsProvider.notifier);
+    switch (what) {
+      case 'copy':
+        final recipe = await one!.recipe();
+        if (!mounted || !await showCopy(context, ref, recipe) || !mounted) return;
+        setState(_picked.clear);
+        showYfToast(context, 'Copied. Choose photos and paste.');
+      case 'album':
+        final name = await askAlbum(context);
+        if (name == null) return;
+        for (final s in picked) {
+          await shots.change(s.id, (x) => x.copyWith(albums: {...x.albums, name}.toList()));
+        }
+        if (mounted) {
+          _stop();
+          showYfToast(context, 'In $name.');
+        }
+      case 'out':
+        final name = _album;
+        for (final s in picked) {
+          await shots.change(s.id, (x) => x.copyWith(albums: [...x.albums]..remove(name)));
+        }
+        if (mounted) _stop();
+    }
   }
 
   Future<void> _forGood(List<Shot> picked) async {

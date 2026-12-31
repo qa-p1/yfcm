@@ -174,7 +174,7 @@ class WiggleOver extends ConsumerWidget {
     final now = s.now;
     final done = now?.done ?? 0.0;
     final text = switch (now) {
-      null => 'Tap what should stand still. Press, then move to the right',
+      null => 'Tap what should stand still, then press',
       final n when n.lost => 'Go back a little',
       final n when n.across.abs() > 0.05 => 'Keep the height',
       final n when n.along < -0.015 => 'The other way',

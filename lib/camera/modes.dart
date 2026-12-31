@@ -70,7 +70,7 @@ final cameraModes = <ShootMode>[
     leave: leaveGrowing,
     says: (run) => run.have == 0 ? 'Take the first picture' : 'Take picture ${run.have + 1}',
     panel: (_) => const ClonePanel(),
-    over: (_) => const CountOver(words: 'Hold still, or lean the phone. Then somebody walks on'),
+    over: (_) => const CountOver(words: 'The phone stays, somebody walks on'),
   ),
   ShootMode(
     id: 'slit',

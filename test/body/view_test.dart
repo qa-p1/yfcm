@@ -1,4 +1,6 @@
 // The back of the camera as the whole page: every part of it does what it says.
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,8 +76,9 @@ void main() {
       ),
     );
     await t.pump();
-    await t.runAsync(() => ref.read(shooterProvider.notifier).open());
-    await t.pumpAndSettle();
+    // Some of it waits for the clock of the test and some for the real one, so both go on in turns.
+    unawaited(ref.read(shooterProvider.notifier).open());
+    await onDisk(t);
   }
 
   Future<void> rest(WidgetTester t) async {
@@ -106,7 +109,6 @@ void main() {
     await t.pumpAndSettle();
     expect(controls, 1);
     await t.tap(part(BodyUse.turn));
-    // The camera was opened outside of the clock of the test, and what it does next waits there.
     await onDisk(t);
     expect(ref.read(shooterProvider).side, Side.front);
     await t.tap(find.bySemanticsLabel('Cameras').first);

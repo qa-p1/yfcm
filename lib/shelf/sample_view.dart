@@ -155,15 +155,12 @@ class Stage extends StatelessWidget {
     final hue = HSLColor.fromColor(own).saturation > 0.18 ? own : second;
     return DecoratedBox(
       decoration: BoxDecoration(
-        // Along a line: round ones break off half way on OpenGL (seen with Flutter 3.50 on Linux).
+        // Along a line and with two colours: round ones, and those with more colours, break off half way on OpenGL (seen
+        // with Flutter 3.50 on Linux).
         gradient: LinearGradient(
           begin: const Alignment(-0.9, -1),
-          end: const Alignment(0.5, 1),
-          colors: [
-            for (final (own, light) in const [(0.36, 0.12), (0.27, 0.05), (0.17, 0.0), (0.07, 0.0)])
-              Color.lerp(Color.lerp(p.surface, hue, own), p.ink, light)!,
-            p.surface,
-          ],
+          end: const Alignment(0.6, 1),
+          colors: [Color.lerp(Color.lerp(p.surface, hue, 0.36), p.ink, 0.1)!, p.surface],
         ),
       ),
       child: child,

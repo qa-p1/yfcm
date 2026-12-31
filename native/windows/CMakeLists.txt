@@ -11,6 +11,7 @@ add_library(${PLUGIN_NAME} SHARED
   "webcam.cpp"
   "opener.cpp"
   "desk.cpp"
+  "roll_doors.cpp"
   "main_thread.cpp"
   "words.cpp"
 )

@@ -23,6 +23,7 @@
 #include "desk.h"
 #include "main_thread.h"
 #include "opener.h"
+#include "roll_doors.h"
 #include "webcam.h"
 #include "words.h"
 #include "yfcm.h"
@@ -161,6 +162,7 @@ class YfcmNativePlugin : public flutter::Plugin {
           return nullptr;
         }));
     desk_ = std::make_unique<Desk>(registrar, &main_);
+    roll_ = std::make_unique<RollDoors>(registrar);
     webcam_ = std::make_unique<Webcam>([this](const Webcam::State& s) { Tell(s); });
     OpenerStart();
   }
@@ -295,6 +297,7 @@ class YfcmNativePlugin : public flutter::Plugin {
   std::unique_ptr<flutter::EventChannel<EncodableValue>> states_;
   std::unique_ptr<flutter::EventSink<EncodableValue>> sink_;
   std::unique_ptr<Desk> desk_;
+  std::unique_ptr<RollDoors> roll_;
   std::unique_ptr<Webcam> webcam_;
   std::thread taking_;
   std::map<int64_t, std::unique_ptr<LiveTexture>> lives_;

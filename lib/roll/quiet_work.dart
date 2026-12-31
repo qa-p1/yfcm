@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/friends.dart';
 import '../core/originals.dart';
 import '../core/place.dart';
 import '../core/seen.dart';
@@ -25,9 +26,13 @@ class _QuietWorkState extends ConsumerState<QuietWork> {
   Timer? _once;
   Timer? _again;
 
+  /// Another yf app may have come meanwhile.
+  late final AppLifecycleListener _back = AppLifecycleListener(onResume: () => ref.invalidate(friendsThereProvider));
+
   @override
   void initState() {
     super.initState();
+    _back;
     ref.listenManual(placeKeeperProvider, (_, _) {});
     _once = Timer(widget.later, () {
       ref.read(seenProvider.notifier).watch();
@@ -43,6 +48,7 @@ class _QuietWorkState extends ConsumerState<QuietWork> {
 
   @override
   void dispose() {
+    _back.dispose();
     _once?.cancel();
     _again?.cancel();
     super.dispose();

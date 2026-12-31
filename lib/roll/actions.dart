@@ -12,6 +12,8 @@ import '../core/closet.dart';
 import '../core/errors.dart';
 import '../core/give.dart';
 import '../core/originals.dart';
+import '../core/place.dart';
+import '../core/seen.dart';
 import '../core/settings.dart';
 import '../core/shots.dart';
 import '../core/words_of_time.dart';
@@ -121,6 +123,8 @@ class _Details extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.yf;
+    final spot = ref.watch(spotOfProvider)(shot);
+    final place = spot == null ? null : ref.watch(worldProvider).value?.nameOf(spot) ?? spot.words;
     final all = ref.watch(cameraByIdProvider), camera = all[shot.camera] ?? all[shot.camera.split('~').first];
     return FutureBuilder(
       future: rust.facts(path: shot.viewPath),
@@ -138,6 +142,7 @@ class _Details extends ConsumerWidget {
         final rows = [
           ('Taken', '${dayWords(shot.taken)}, ${two(shot.taken.hour)}:${two(shot.taken.minute)}'),
           if (camera != null) ('Camera', '${camera.name}, ${camera.year}'),
+          if (place != null) ('Place', place),
           if (light.isNotEmpty) ('Light', light.join('  ')),
           if (shot.rest['wide'] != null) ('Size', '${shot.rest['wide']} × ${shot.rest['high']}'),
           if (shot.isFlat)

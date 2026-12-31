@@ -39,7 +39,7 @@ class CamerasList extends ConsumerStatefulWidget {
 }
 
 class _CamerasListState extends ConsumerState<CamerasList> {
-  late final _typed = TextEditingController(text: ref.read(shelfLookProvider).typed);
+  late final TextEditingController _typed;
   final _field = FocusNode();
   int _throws = 0;
   int _knocks = 0;
@@ -49,6 +49,7 @@ class _CamerasListState extends ConsumerState<CamerasList> {
   @override
   void initState() {
     super.initState();
+    _typed = TextEditingController(text: ref.read(shelfLookProvider).typed);
     _field.addListener(() {
       if (_field.hasFocus) widget.onSearch();
     });

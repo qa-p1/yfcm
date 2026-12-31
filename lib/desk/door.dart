@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/log.dart';
 
 /// Whether this is a computer: files, a mouse, a window.
-final isDesk = Platform.isLinux || Platform.isWindows || Platform.isMacOS;
+bool isDesk = Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
 /// What the desktop says.
 sealed class DeskEvent {

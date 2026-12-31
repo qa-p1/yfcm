@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'app.dart';
 import 'around/follow.dart';
@@ -70,62 +71,70 @@ Future<void> main(List<String> words) async {
   await speakFirst(settings);
   // Seen without a phone: YFCM_ERRAND=locked, or one-photo.
   final errand = Errand.of([...words, if (kDebugMode) '--${Platform.environment['YFCM_ERRAND']}']);
-  runApp(
-    ProviderScope(
-      overrides: [
-        placesProvider.overrideWithValue(places),
-        settingsProvider.overrideWith(() => Settings(settings)),
-        errandProvider.overrideWithValue(errand),
-        bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
-        // `size` is its height here, and its width is what the shape gives.
-        bodyPngProvider.overrideWithValue(bodyPng),
-        bodyBackProvider.overrideWithValue(
-          (camera, size) => BodyPicture(camera, size: size * BodySide.back.size.aspectRatio, side: BodySide.back),
-        ),
-        bodyViewProvider.overrideWithValue(
-          ({required picture, required onControls, required covered}) =>
-              BodyViewPage(picture: picture, onControls: onControls, covered: covered),
-        ),
-        modesProvider.overrideWithValue(cameraModes),
-        shotToolsProvider.overrideWith((ref) => [...rollTools(ref), ...boothTools(ref), ...filmTools(ref)]),
-        partyProvider.overrideWith((ref) => !errand.closed && Party.of(ref.watch(settingsProvider)) != null),
-        framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
-        yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),
-        bodyPartsProvider.overrideWithValue((
-          shapes: bodyShapes.keys.toList(),
-          stuff: [for (final s in Stuff.values) s.name],
-        )),
-        stealFromProvider.overrideWithValue(stealFrom),
-        followLinkProvider.overrideWith(followLink),
-        nearPagesProvider.overrideWithValue(const {remotePurpose: '/remote', photosPurpose: '/near'}),
-        cameraSignsProvider.overrideWithValue(const [RemoteSign(), HandsFreeSign()]),
-        openLinkProvider.overrideWithValue(openLookLink),
-        settingEntriesProvider.overrideWithValue([
-          ...cameraSettings(),
-          ...handsFreeSettings(),
-          ...rollSettings(),
-          ...boothSettings(),
-          ...deskSettings(),
-          ...aroundSettings(),
-        ]),
-        quietSettingsProvider.overrideWithValue(cameraQuiet),
-        openersProvider.overrideWithValue({
-          for (final e in lookEndings) e: openLook,
-          for (final e in filmEndings) e: openFilm,
-        }),
-        if (isDesk) ...[
-          shelfPanelProvider.overrideWithValue((close) => ShelfPage(onClose: close)),
-          deskButtonProvider.overrideWithValue(const DeskButton()),
-          startPageProvider.overrideWithValue(StartPage.new),
-          photoFilesProvider.overrideWithValue((path) => isPhoto(path: path)),
-          // Files behind the name of the program. The words of a Mac are none.
-          startFilesProvider.overrideWithValue([
-            for (final w in words)
-              if (w.startsWith('yfcm:')) w else if (!w.startsWith('-')) File(w).absolute.path,
-          ]),
-        ],
-      ],
-      child: YfcmApp(errand: errand),
-    ),
-  );
+  runApp(wholeApp(places, settings, errand: errand, words: words));
 }
+
+/// The app with all its parts put in. Tests of the whole app put their own over them with [more].
+Widget wholeApp(
+  Places places,
+  Map<String, Object?> settings, {
+  Errand errand = Errand.none,
+  List<String> words = const [],
+  List<Override> more = const [],
+}) => ProviderScope(
+  overrides: [
+    placesProvider.overrideWithValue(places),
+    settingsProvider.overrideWith(() => Settings(settings)),
+    errandProvider.overrideWithValue(errand),
+    bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
+    // `size` is its height here, and its width is what the shape gives.
+    bodyPngProvider.overrideWithValue(bodyPng),
+    bodyBackProvider.overrideWithValue(
+      (camera, size) => BodyPicture(camera, size: size * BodySide.back.size.aspectRatio, side: BodySide.back),
+    ),
+    bodyViewProvider.overrideWithValue(
+      ({required picture, required onControls, required covered}) =>
+          BodyViewPage(picture: picture, onControls: onControls, covered: covered),
+    ),
+    modesProvider.overrideWithValue(cameraModes),
+    shotToolsProvider.overrideWith((ref) => [...rollTools(ref), ...boothTools(ref), ...filmTools(ref)]),
+    partyProvider.overrideWith((ref) => !errand.closed && Party.of(ref.watch(settingsProvider)) != null),
+    framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
+    yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),
+    bodyPartsProvider.overrideWithValue((
+      shapes: bodyShapes.keys.toList(),
+      stuff: [for (final s in Stuff.values) s.name],
+    )),
+    stealFromProvider.overrideWithValue(stealFrom),
+    followLinkProvider.overrideWith(followLink),
+    nearPagesProvider.overrideWithValue(const {remotePurpose: '/remote', photosPurpose: '/near'}),
+    cameraSignsProvider.overrideWithValue(const [RemoteSign(), HandsFreeSign()]),
+    openLinkProvider.overrideWithValue(openLookLink),
+    settingEntriesProvider.overrideWithValue([
+      ...cameraSettings(),
+      ...handsFreeSettings(),
+      ...rollSettings(),
+      ...boothSettings(),
+      ...deskSettings(),
+      ...aroundSettings(),
+    ]),
+    quietSettingsProvider.overrideWithValue(cameraQuiet),
+    openersProvider.overrideWithValue({
+      for (final e in lookEndings) e: openLook,
+      for (final e in filmEndings) e: openFilm,
+    }),
+    if (isDesk) ...[
+      shelfPanelProvider.overrideWithValue((close) => ShelfPage(onClose: close)),
+      deskButtonProvider.overrideWithValue(const DeskButton()),
+      startPageProvider.overrideWithValue(StartPage.new),
+      photoFilesProvider.overrideWithValue((path) => isPhoto(path: path)),
+      // Files behind the name of the program. The words of a Mac are none.
+      startFilesProvider.overrideWithValue([
+        for (final w in words)
+          if (w.startsWith('yfcm:')) w else if (!w.startsWith('-')) File(w).absolute.path,
+      ]),
+    ],
+    ...more,
+  ],
+  child: YfcmApp(errand: errand),
+);

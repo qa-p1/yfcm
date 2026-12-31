@@ -239,23 +239,28 @@ class StageState extends ConsumerState<Stage> {
               // A tool has the single finger. Two always zoom.
               panEnabled: layer == null && _close,
               child: Center(
-                child: GestureDetector(
-                  onLongPressStart: layer == null ? (_) => _hold(true) : null,
-                  onLongPressEnd: layer == null ? (_) => _hold(false) : null,
-                  onLongPressCancel: layer == null && _held ? () => _hold(false) : null,
-                  onDoubleTapDown: layer == null ? (d) => _twice(d.globalPosition - _corner(context)) : null,
-                  child: SizedBox.fromSize(
-                    size: whole,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        RawImage(
-                          image: image,
-                          fit: BoxFit.fill,
-                          filterQuality: _full != null ? FilterQuality.low : FilterQuality.medium,
-                        ),
-                        if (layer != null && !back) layer(context, lay),
-                      ],
+                child: Semantics(
+                  container: true,
+                  label: YfWords.of('The photo'),
+                  hint: layer == null ? YfWords.of('Hold to see it as it was') : null,
+                  child: GestureDetector(
+                    onLongPressStart: layer == null ? (_) => _hold(true) : null,
+                    onLongPressEnd: layer == null ? (_) => _hold(false) : null,
+                    onLongPressCancel: layer == null && _held ? () => _hold(false) : null,
+                    onDoubleTapDown: layer == null ? (d) => _twice(d.globalPosition - _corner(context)) : null,
+                    child: SizedBox.fromSize(
+                      size: whole,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          RawImage(
+                            image: image,
+                            fit: BoxFit.fill,
+                            filterQuality: _full != null ? FilterQuality.low : FilterQuality.medium,
+                          ),
+                          if (layer != null && !back) layer(context, lay),
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -42,10 +42,10 @@ class BoothPage extends ConsumerStatefulWidget {
 
 class _BoothPageState extends ConsumerState<BoothPage> {
   late final StreamSubscription<Press> _buttons;
-  late final FinderWish _finder = ref.read(finderProvider.notifier);
-  late final Shooter _shooter = ref.read(shooterProvider.notifier);
-  late final Booth _booth = ref.read(boothProvider.notifier);
-  late final Stand _stand = ref.read(standProvider);
+  late final FinderWish _finder;
+  late final Shooter _shooter;
+  late final Booth _booth;
+  late final Stand _stand;
   bool _turned = false;
   Timer? _next;
   int _wait = 0;
@@ -58,6 +58,10 @@ class _BoothPageState extends ConsumerState<BoothPage> {
   @override
   void initState() {
     super.initState();
+    _booth = ref.read(boothProvider.notifier);
+    _finder = ref.read(finderProvider.notifier);
+    _shooter = ref.read(shooterProvider.notifier);
+    _stand = ref.read(standProvider);
     _buttons = ref.read(captureProvider).buttons.listen((b) {
       if (mounted && b == Press.down && ModalRoute.of(context)!.isCurrent) _press();
     });
@@ -726,7 +730,13 @@ class _PaperSheet extends ConsumerStatefulWidget {
 }
 
 class _PaperSheetState extends ConsumerState<_PaperSheet> {
-  late final _words = TextEditingController(text: ref.read(settingsProvider).pick(boothWords));
+  late final TextEditingController _words;
+
+  @override
+  void initState() {
+    super.initState();
+    _words = TextEditingController(text: ref.read(settingsProvider).pick(boothWords));
+  }
 
   @override
   void dispose() {

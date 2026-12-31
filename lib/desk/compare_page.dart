@@ -255,7 +255,8 @@ class _Pane extends ConsumerWidget {
           height: 48,
           child: Row(
             children: [
-              if (camera != null) ...[
+              // Four of them on a small phone leave no room for a body beside the name.
+              if (camera != null && MediaQuery.sizeOf(context).width > 480) ...[
                 SizedBox(width: 44, child: Center(child: ref.watch(bodyPictureProvider)(camera!, 40))),
                 const SizedBox(width: 6),
               ],

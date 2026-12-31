@@ -110,7 +110,13 @@ class WordSheet extends ConsumerStatefulWidget {
 }
 
 class _WordSheetState extends ConsumerState<WordSheet> {
-  late final _word = TextEditingController(text: ref.read(settingsProvider).pick(wordSetting));
+  late final TextEditingController _word;
+
+  @override
+  void initState() {
+    super.initState();
+    _word = TextEditingController(text: ref.read(settingsProvider).pick(wordSetting));
+  }
 
   @override
   void dispose() {

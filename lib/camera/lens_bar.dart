@@ -84,66 +84,74 @@ class _LensBarState extends ConsumerState<LensBar> {
     if (steps.isEmpty) return const SizedBox();
     // The button of the lens in use is the last one that is not above the zoom.
     final here = steps.lastWhere((f) => f <= s.zoom + 0.005, orElse: () => steps.first);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onLongPressStart: (_) {
-        HapticFeedback.mediumImpact();
-        _open();
-      },
-      // It tells the whole way since the start, so take off what was done.
-      onLongPressMoveUpdate: (d) => _pull(d.localOffsetFromOrigin.dx + _pulled),
-      onLongPressEnd: (_) => _leave(),
-      onHorizontalDragStart: (_) => _open(),
-      onHorizontalDragUpdate: (d) => _pull(d.delta.dx),
-      onHorizontalDragEnd: (_) => _leave(),
-      child: AnimatedSwitcher(
-        duration: pace(context, 200),
-        layoutBuilder: (now, before) => Stack(alignment: Alignment.bottomCenter, children: [...before, ?now]),
-        child: _dial
-            ? const ZoomDial(key: ValueKey('dial'))
-            : Padding(
-                key: const ValueKey('bar'),
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Glass(
-                  radius: 24,
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final f in steps)
-                        Tap(
-                          label: 'Zoom ${zoomWords(f)}',
-                          selected: f == here,
-                          tip: false,
-                          onTap: () =>
-                              ref.read(filmingProvider) ? ref.read(filmsProvider.notifier).glide(f) : _shooter.zoom(f),
-                          child: AnimatedContainer(
-                            duration: pace(context, 200),
-                            curve: YfMotion.curve,
-                            width: f == here ? 40 : 32,
-                            height: f == here ? 40 : 32,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: f == here ? CameraColours.shade : CameraColours.clear,
-                            ),
-                            child: Turned(
-                              quarters: s.turned,
-                              child: YfText(
-                                f == here ? '${zoomWords(s.zoom)}×' : zoomWords(f),
-                                textScaler: TextScaler.noScaling,
-                                style: YfType.small.copyWith(
-                                  color: f == here ? CameraColours.lamp : CameraColours.ink,
-                                  fontFeatures: const [FontFeature.tabularFigures()],
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: YfWords.of('Zoom'),
+      onLongPress: _open,
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        behavior: HitTestBehavior.opaque,
+        onLongPressStart: (_) {
+          HapticFeedback.mediumImpact();
+          _open();
+        },
+        // It tells the whole way since the start, so take off what was done.
+        onLongPressMoveUpdate: (d) => _pull(d.localOffsetFromOrigin.dx + _pulled),
+        onLongPressEnd: (_) => _leave(),
+        onHorizontalDragStart: (_) => _open(),
+        onHorizontalDragUpdate: (d) => _pull(d.delta.dx),
+        onHorizontalDragEnd: (_) => _leave(),
+        child: AnimatedSwitcher(
+          duration: pace(context, 200),
+          layoutBuilder: (now, before) => Stack(alignment: Alignment.bottomCenter, children: [...before, ?now]),
+          child: _dial
+              ? const ZoomDial(key: ValueKey('dial'))
+              : Padding(
+                  key: const ValueKey('bar'),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Glass(
+                    radius: 24,
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final f in steps)
+                          Tap(
+                            label: 'Zoom ${zoomWords(f)}',
+                            selected: f == here,
+                            tip: false,
+                            onTap: () => ref.read(filmingProvider)
+                                ? ref.read(filmsProvider.notifier).glide(f)
+                                : _shooter.zoom(f),
+                            child: AnimatedContainer(
+                              duration: pace(context, 200),
+                              curve: YfMotion.curve,
+                              width: f == here ? 40 : 32,
+                              height: f == here ? 40 : 32,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: f == here ? CameraColours.shade : CameraColours.clear,
+                              ),
+                              child: Turned(
+                                quarters: s.turned,
+                                child: YfText(
+                                  f == here ? '${zoomWords(s.zoom)}×' : zoomWords(f),
+                                  textScaler: TextScaler.noScaling,
+                                  style: YfType.small.copyWith(
+                                    color: f == here ? CameraColours.lamp : CameraColours.ink,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }

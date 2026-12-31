@@ -51,7 +51,7 @@ class _ModeStripState extends ConsumerState<ModeStrip> with SingleTickerProvider
         max(
           44,
           (TextPainter(
-                text: TextSpan(text: m.name, style: _style),
+                text: TextSpan(text: YfWords.say(m.name), style: _style),
                 textScaler: scaler,
                 textDirection: TextDirection.ltr,
               )..layout()).width +

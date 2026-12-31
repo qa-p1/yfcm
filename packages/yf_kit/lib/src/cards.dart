@@ -307,27 +307,30 @@ class YfEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.yf;
+    // It scrolls where there is no height for it, as over a keyboard or in a low window.
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            YfBadge(icon, size: 64),
-            const SizedBox(height: YfSpace.xl),
-            YfText(
-              title,
-              textAlign: TextAlign.center,
-              style: YfType.heading.copyWith(color: p.ink),
-            ),
-            const SizedBox(height: YfSpace.s),
-            YfText(
-              detail,
-              textAlign: TextAlign.center,
-              style: YfType.body.copyWith(color: p.inkSoft),
-            ),
-            if (action != null) ...[const SizedBox(height: YfSpace.xl), action!],
-          ],
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              YfBadge(icon, size: 64),
+              const SizedBox(height: YfSpace.xl),
+              YfText(
+                title,
+                textAlign: TextAlign.center,
+                style: YfType.heading.copyWith(color: p.ink),
+              ),
+              const SizedBox(height: YfSpace.s),
+              YfText(
+                detail,
+                textAlign: TextAlign.center,
+                style: YfType.body.copyWith(color: p.inkSoft),
+              ),
+              if (action != null) ...[const SizedBox(height: YfSpace.xl), action!],
+            ],
+          ),
         ),
       ),
     );

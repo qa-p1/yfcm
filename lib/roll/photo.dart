@@ -144,38 +144,42 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
                 unawaited(ref.read(filmPlayProvider(shot.id).notifier).once());
               },
         onLongPressEnd: !shot.lives ? null : (_) => unawaited(ref.read(filmPlayProvider(shot.id).notifier).stop()),
-        child: InteractiveViewer(
-          transformationController: _at,
-          minScale: 0.5,
-          maxScale: 12,
-          panEnabled: _close,
-          onInteractionUpdate: (d) {
-            if (d.pointerCount > 1 && !_close && d.scale < 0.72) widget.onPinchOut();
-          },
-          onInteractionEnd: (_) {
-            if (_at.value.getMaxScaleOnAxis() < 1) _at.value = Matrix4.identity();
-          },
-          child: Center(
-            child: AspectRatio(
-              aspectRatio: shot.ratio,
-              child: Hero(
-                tag: 'shot-${shot.id}',
-                child: AnimatedSwitcher(
-                  duration: pace(context, 160),
-                  child: shot.isFilm
-                      ? shot.asFilmed
-                            ? FilmPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
-                            : FilmView(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
-                      : shot.lives && _full == null
-                      ? MomentPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
-                      : _full == null
-                      ? (shot.moves && shot.seen > 0 ? _Moving(shot) : SmallPhoto(shot, size: 720, fit: BoxFit.contain))
-                      : Image.file(
-                          _full!,
-                          key: ValueKey(_full!.path),
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
-                        ),
+        child: ExcludeSemantics(
+          child: InteractiveViewer(
+            transformationController: _at,
+            minScale: 0.5,
+            maxScale: 12,
+            panEnabled: _close,
+            onInteractionUpdate: (d) {
+              if (d.pointerCount > 1 && !_close && d.scale < 0.72) widget.onPinchOut();
+            },
+            onInteractionEnd: (_) {
+              if (_at.value.getMaxScaleOnAxis() < 1) _at.value = Matrix4.identity();
+            },
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: shot.ratio,
+                child: Hero(
+                  tag: 'shot-${shot.id}',
+                  child: AnimatedSwitcher(
+                    duration: pace(context, 160),
+                    child: shot.isFilm
+                        ? shot.asFilmed
+                              ? FilmPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                              : FilmView(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                        : shot.lives && _full == null
+                        ? MomentPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                        : _full == null
+                        ? (shot.moves && shot.seen > 0
+                              ? _Moving(shot)
+                              : SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                        : Image.file(
+                            _full!,
+                            key: ValueKey(_full!.path),
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.medium,
+                          ),
+                  ),
                 ),
               ),
             ),

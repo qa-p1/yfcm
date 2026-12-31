@@ -191,7 +191,13 @@ class _ReadingSheet extends ConsumerStatefulWidget {
 }
 
 class _ReadingSheetState extends ConsumerState<_ReadingSheet> {
-  late final _text = TextEditingController(text: ref.read(settingsProvider).pick(readText));
+  late final TextEditingController _text;
+
+  @override
+  void initState() {
+    super.initState();
+    _text = TextEditingController(text: ref.read(settingsProvider).pick(readText));
+  }
 
   @override
   void dispose() {

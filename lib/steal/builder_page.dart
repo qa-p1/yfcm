@@ -55,12 +55,18 @@ class BuilderPage extends ConsumerStatefulWidget {
 
 class _BuilderPageState extends ConsumerState<BuilderPage> {
   late String _open = widget.own.isEmpty ? 'Start' : 'Light';
-  late final _name = TextEditingController(text: ref.read(benchProvider(widget.own)).camera.name);
+  late final TextEditingController _name;
   final _chips = <String, GlobalKey>{};
   bool _left = false;
   Timer? _still;
 
   Bench get _bench => ref.read(benchProvider(widget.own).notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: ref.read(benchProvider(widget.own)).camera.name);
+  }
 
   @override
   void dispose() {

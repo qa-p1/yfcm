@@ -289,42 +289,50 @@ class _CameraButtonState extends ConsumerState<CameraButton> {
     return OverlayPortal(
       controller: _above,
       overlayChildBuilder: (_) => HeartsWheel(at: _at, button: this.context, axis: widget.axis),
-      child: RawGestureDetector(
-        gestures: {
-          LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-            () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 280)),
-            (g) => g
-              ..onLongPressStart = ((_) => _open())
-              ..onLongPressMoveUpdate = ((d) {
-                _pull(d.localOffsetFromOrigin);
-                _edge(d.globalPosition);
-              })
-              ..onLongPressEnd = ((_) => _leave())
-              ..onLongPressCancel = _leave,
-          ),
-        },
-        child: Tap(
-          label: 'Cameras',
-          value: c?.name,
-          // The name in a bubble waits for a long press too, and would win it.
-          tip: false,
-          onTap: widget.onTap ?? () => context.push('/shelf'),
-          child: SizedBox.square(
-            dimension: 48,
-            child: Glass(
-              radius: 24,
-              child: Center(
-                child: Turned(
-                  quarters: turned,
-                  child: AnimatedSwitcher(
-                    duration: pace(context, 220),
-                    transitionBuilder: (child, a) => FadeTransition(
-                      opacity: a,
-                      child: context.yfCalm
-                          ? child
-                          : ScaleTransition(scale: Tween(begin: 0.7, end: 1.0).animate(a), child: child),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: YfWords.of('Favourite cameras'),
+        hint: YfWords.of('Hold to choose one'),
+        onLongPress: _open,
+        child: RawGestureDetector(
+          excludeFromSemantics: true,
+          gestures: {
+            LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 280)),
+              (g) => g
+                ..onLongPressStart = ((_) => _open())
+                ..onLongPressMoveUpdate = ((d) {
+                  _pull(d.localOffsetFromOrigin);
+                  _edge(d.globalPosition);
+                })
+                ..onLongPressEnd = ((_) => _leave())
+                ..onLongPressCancel = _leave,
+            ),
+          },
+          child: Tap(
+            label: 'Cameras',
+            value: c?.name,
+            // The name in a bubble waits for a long press too, and would win it.
+            tip: false,
+            onTap: widget.onTap ?? () => context.push('/shelf'),
+            child: SizedBox.square(
+              dimension: 48,
+              child: Glass(
+                radius: 24,
+                child: Center(
+                  child: Turned(
+                    quarters: turned,
+                    child: AnimatedSwitcher(
+                      duration: pace(context, 220),
+                      transitionBuilder: (child, a) => FadeTransition(
+                        opacity: a,
+                        child: context.yfCalm
+                            ? child
+                            : ScaleTransition(scale: Tween(begin: 0.7, end: 1.0).animate(a), child: child),
+                      ),
+                      child: c == null ? const SizedBox() : KeyedSubtree(key: ValueKey(c.id), child: body(c, 36)),
                     ),
-                    child: c == null ? const SizedBox() : KeyedSubtree(key: ValueKey(c.id), child: body(c, 36)),
                   ),
                 ),
               ),

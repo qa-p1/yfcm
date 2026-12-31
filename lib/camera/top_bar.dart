@@ -54,18 +54,26 @@ class TopBar extends ConsumerWidget {
         ),
       ),
     );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: YfWords.of('Buttons at the top'),
+      hint: YfWords.of('Hold to choose them'),
       onLongPress: () => chooseTopBar(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            ?ref.watch(deskButtonProvider),
-            for (final t in mine.take(half)) button(t),
-            const Expanded(child: _State()),
-            for (final t in mine.skip(half)) button(t),
-          ],
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        behavior: HitTestBehavior.opaque,
+        onLongPress: () => chooseTopBar(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              ?ref.watch(deskButtonProvider),
+              for (final t in mine.take(half)) button(t),
+              const Expanded(child: _State()),
+              for (final t in mine.skip(half)) button(t),
+            ],
+          ),
         ),
       ),
     );

@@ -211,7 +211,7 @@ class _Making extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(batchProvider);
-    final show = !hidden && (s.running || s.trouble != null);
+    final show = !hidden && (s.busy || s.trouble != null);
     return Align(
       alignment: Alignment.bottomLeft,
       child: AnimatedSwitcher(

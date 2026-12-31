@@ -48,6 +48,9 @@ final class Desk: NSObject, FlutterStreamHandler {
     case "region": result(nil)
     case "remember": result(remember(call.arguments as? String ?? ""))
     case "enter": result(enter(call.arguments as? String ?? ""))
+    case "show":
+      NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: call.arguments as? String ?? "/")])
+      result(nil)
     default: result(FlutterMethodNotImplemented)
     }
   }
@@ -105,7 +108,7 @@ private final class DropView: NSView {
     super.init(frame: frame)
     registerForDraggedTypes([.fileURL])
   }
-  required init?(coder: NSCoder) { nil }
+  required init?(coder _: NSCoder) { return nil }
 
   override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 

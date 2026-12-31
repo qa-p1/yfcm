@@ -241,6 +241,11 @@ static void on_call(FlMethodChannel*, FlMethodCall* call, gpointer user_data) {
     g_autoptr(FlValue) all = fl_value_new_list();
     for (const std::string& f : Webcam::Facts()) fl_value_append_take(all, fl_value_new_string(f.c_str()));
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(all));
+  } else if (strcmp(name, "places") == 0) {
+    g_autoptr(FlValue) m = fl_value_new_map();
+    const gchar* pictures = g_get_user_special_dir(G_USER_DIRECTORY_PICTURES);
+    if (pictures != nullptr) fl_value_set_string_take(m, "pictures", fl_value_new_string(pictures));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(m));
   } else if (strcmp(name, "memory") == 0) {
     g_autoptr(FlValue) mb = fl_value_new_float(memory());
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(mb));

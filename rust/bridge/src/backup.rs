@@ -2,6 +2,7 @@
 //! program can open it. It can be broken off and goes on where it was. Bringing one back adds what is missing and never
 //! deletes or changes a file that is there.
 use std::{
+    collections::{HashMap, HashSet},
     fs::{self, File},
     io::{self, BufReader, Read, Seek, SeekFrom, Write},
     path::{Component, Path, PathBuf},
@@ -77,7 +78,7 @@ fn time_of(t: SystemTime) -> u32 {
     let (day, month) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
     let year = yoe + era * 400 + i64::from(month <= 2);
     let date = ((year - 1980).clamp(0, 127) << 9 | month << 5 | day) as u32;
-    date << 16 | (rest / 3600 << 11 | rest / 60 % 60 << 5 | rest % 60 / 2) as u32
+    date << 16 | ((rest / 3600) << 11 | (rest / 60 % 60) << 5 | (rest % 60 / 2)) as u32
 }
 
 struct Pen(Vec<u8>);
@@ -183,7 +184,8 @@ fn read_header(f: &mut File, at: u64) -> Done<Option<(Entry, u64)>> {
     Ok(Some((e, at + 30 + (name + more) as u64)))
 }
 
-/// Everything that belongs to a person, by its name inside. What can be made again and what is half written stays out.
+/// Everything that belongs to a person, by its name inside. What can be made again, what is half written and what makes sense
+/// only on this computer stays out.
 fn everything(home: &Path) -> io::Result<Vec<(String, PathBuf, u64, u32)>> {
     let mut out = Vec::new();
     let mut open = vec![(String::new(), home.to_path_buf())];
@@ -194,7 +196,7 @@ fn everything(home: &Path) -> io::Result<Vec<(String, PathBuf, u64, u32)>> {
             let kind = e.file_type()?;
             let top = before.is_empty();
             let ours = !(name.starts_with('.') || name.ends_with(".part"))
-                && !(top && matches!(name.as_str(), "cache" | "pictures" | "index.json" | "window.ini" | ABOUT));
+                && !(top && matches!(name.as_str(), "cache" | "pictures" | "index.json" | "window.ini" | "watch.json" | ABOUT));
             if !ours || kind.is_symlink() {
                 continue;
             }
@@ -243,20 +245,25 @@ pub fn write(home: &Path, to: &Path, watch: Watch<'_>) -> Done<Step> {
     let files = everything(home)?;
     let mut step = Step { all: files.iter().map(|f| f.2).sum(), ..Step::default() };
     go_on(&step, watch)?;
-    let part = part_of(to);
-    let mut out = File::options().read(true).write(true).create(true).truncate(false).open(&part)?;
+    let mut open = File::options();
+    open.read(true).write(true).create(true).truncate(false);
+    // A Mac lets an app write into the file that a person named, and into none beside it. Then that file grows itself.
+    let part = Some(part_of(to)).filter(|p| open.open(p).is_ok());
+    let mut out = open.open(part.as_deref().unwrap_or(to))?;
 
     // What an earlier run did and what did not change since.
+    let known: HashMap<&str, (u64, u32)> = files.iter().map(|f| (f.0.as_str(), (f.2, f.3))).collect();
     let mut ready: Vec<Entry> = Vec::new();
+    let mut done = HashSet::new();
     let mut end = 0;
     while let Some((e, data)) = read_header(&mut out, end)? {
-        let same = files.iter().any(|f| f.0 == e.name && f.2 == e.size && f.3 == e.time);
+        let same = known.get(e.name.as_str()) == Some(&(e.size, e.time));
         let whole = sum_of(&mut (&out), e.size, |_| Ok(())).is_ok_and(|s| s == e.sum);
         if !whole {
             break;
         }
         end = data + e.size;
-        if same {
+        if same && done.insert(e.name.clone()) {
             step.done += e.size;
             step.files += 1;
             go_on(&step, watch)?;
@@ -267,7 +274,7 @@ pub fn write(home: &Path, to: &Path, watch: Watch<'_>) -> Done<Step> {
     out.seek(SeekFrom::Start(end))?;
 
     for (name, path, _, time) in &files {
-        if ready.iter().any(|e| &e.name == name) {
+        if done.contains(name) {
             continue;
         }
         let mut from = match File::open(path) {
@@ -321,7 +328,9 @@ pub fn write(home: &Path, to: &Path, watch: Watch<'_>) -> Done<Step> {
         })?;
     }
     drop(out);
-    fs::rename(&part, to)?;
+    if let Some(part) = part {
+        fs::rename(&part, to)?;
+    }
     if let Some(Ok(folder)) = to.parent().map(File::open) {
         let _ = folder.sync_all();
     }
@@ -617,6 +626,26 @@ mod tests {
         let other = Home::new();
         assert_eq!(read(&zip, &other.0, &mut go).unwrap().new, 3);
         assert_eq!(h.get("shots/2026/12/b/original.dng"), other.get("shots/2026/12/b/original.dng"));
+    }
+
+    #[test]
+    fn without_a_place_beside_it_the_file_itself_grows() {
+        let (h, away) = (filled(), Home::new());
+        let zip = away.0.join("all.zip");
+        // Something that cannot be opened as a file, as the sandbox of a Mac answers.
+        fs::create_dir(part_of(&zip)).unwrap();
+        assert!(matches!(write(&h.0, &zip, &mut |s| s.done < 800_000), Err(Trouble::Stopped)));
+        assert!(zip.exists());
+        write(&h.0, &zip, &mut go).unwrap();
+        assert_eq!(read(&zip, &Home::new().0, &mut go).unwrap().new, 4);
+        // Over a whole one, after a shot is gone and one came.
+        fs::remove_dir_all(h.0.join("shots/2026/12/b")).unwrap();
+        h.put("shots/2027/01/c/original.jpg", b"new");
+        write(&h.0, &zip, &mut go).unwrap();
+        let other = Home::new();
+        assert_eq!(read(&zip, &other.0, &mut go).unwrap().new, 4);
+        assert_eq!(other.get("shots/2026/12/b/original.dng"), None);
+        assert_eq!(other.get("shots/2027/01/c/original.jpg").unwrap(), b"new");
     }
 
     #[test]

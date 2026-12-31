@@ -20,6 +20,7 @@ import '../core/settings.dart';
 import '../core/slots.dart';
 import '../core/widgets/glass.dart';
 import 'batch.dart';
+import 'door.dart';
 import 'files.dart';
 import 'pick_camera.dart';
 import 'preview.dart';
@@ -41,7 +42,7 @@ class _BatchPageState extends ConsumerState<BatchPage> {
   void _go() {
     final s = ref.read(batchProvider);
     if (s.running) return _batch.pause();
-    if (s.count(BatchStep.waiting) > 0) _batch.start();
+    if (s.asking > 0) _batch.start();
   }
 
   @override
@@ -488,7 +489,13 @@ class _PreviewState extends ConsumerState<_Preview> {
         future: _head,
         builder: (context, got) {
           if (got.hasError) {
-            return Center(child: Hint(batchWords(got.error!)));
+            return Center(
+              child: Text(
+                batchWords(got.error!),
+                textAlign: TextAlign.center,
+                style: YfType.caption.copyWith(color: c.inkSoft),
+              ),
+            );
           }
           final head = got.data;
           final (recipe, shape) = head == null
@@ -522,14 +529,19 @@ class _Folder extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final to = look.folder ?? ref.watch(placesProvider).pictures?.path;
+    final usual = usualFolder(ref.watch(placesProvider));
+    final to = look.folder ?? usual;
     return YfRow(
       icon: Ph.folder,
       title: to == null ? 'Beside each photo' : p.basename(to),
-      detail: to == null ? 'Choose a folder to have them together' : p.dirname(to),
+      detail: to == null
+          ? 'Choose a folder to have them together'
+          : to == usual
+          ? 'In your pictures'
+          : p.dirname(to),
       onTap: () async {
         final f = await getDirectoryPath(initialDirectory: to != null && Directory(to).existsSync() ? to : null);
-        if (f != null) ref.read(batchProvider.notifier).use(look.copyWith(folder: () => f));
+        if (f != null) await ref.read(batchProvider.notifier).into(f);
       },
     );
   }
@@ -621,13 +633,15 @@ class _Start extends ConsumerWidget {
     final s = ref.watch(batchProvider);
     final look = ref.watch(batchLookProvider);
     final batch = ref.read(batchProvider.notifier);
-    final waiting = s.count(BatchStep.waiting), working = s.count(BatchStep.working) > 0;
+    final waiting = s.asking, working = s.items.where((i) => i.step == BatchStep.working).firstOrNull;
+    final begun = s.items.any((i) => i.look == null && i.step != BatchStep.waiting);
     if (s.items.isEmpty) return const SizedBox();
     final part = s.over / s.items.length;
     final done = s.count(BatchStep.done);
     final many = done == 1 ? 'One photo is ready' : '$done photos are ready';
     Future<void> show() async {
       final last = s.items.lastWhere((i) => i.out != null).out!;
+      if (Platform.isMacOS) return ref.read(deskDoorProvider).show(last);
       try {
         await shareFiles([last]);
       } on YfTrouble catch (e) {
@@ -641,7 +655,7 @@ class _Start extends ConsumerWidget {
       children: [
         if (s.trouble != null)
           Text('${s.trouble!.what} ${s.trouble!.out}', style: YfType.strong.copyWith(color: c.warn)),
-        if (s.over > 0 || s.running) ...[
+        if (s.over > 0 || s.busy) ...[
           Semantics(
             liveRegion: true,
             child: Row(
@@ -653,7 +667,8 @@ class _Start extends ConsumerWidget {
                   ),
                 ),
                 if (s.running && s.left != null) Hint(s.left!),
-                if (!s.running && working) const Hint('Finishing the one at hand'),
+                if (!s.running && working != null)
+                  Hint(working.look == null ? 'Finishing the one at hand' : 'From the watched folder'),
               ],
             ),
           ),
@@ -666,7 +681,7 @@ class _Start extends ConsumerWidget {
           YfPrimaryButton(label: 'Pause', icon: Ph.pause, onTap: batch.pause)
         else if (waiting > 0)
           YfPrimaryButton(
-            label: s.over > 0 ? 'Go on' : (waiting == 1 ? 'Develop one photo' : 'Develop $waiting photos'),
+            label: begun ? 'Go on' : (waiting == 1 ? 'Develop one photo' : 'Develop $waiting photos'),
             icon: Ph.play,
             onTap: batch.start,
           )

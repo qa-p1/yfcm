@@ -10,6 +10,7 @@
 #include <flutter/standard_method_codec.h>
 #include <psapi.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 #include <map>
 #include <memory>
@@ -23,6 +24,7 @@
 #include "main_thread.h"
 #include "opener.h"
 #include "webcam.h"
+#include "words.h"
 #include "yfcm.h"
 
 using flutter::EncodableList;
@@ -117,6 +119,26 @@ double Memory() {
   return static_cast<double>(m.PrivateUsage) / 1048576.0;
 }
 
+// The folder for pictures, also when the cloud of Windows moved it.
+EncodableValue Places() {
+  EncodableMap out;
+  wchar_t* path = nullptr;
+  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Pictures, KF_FLAG_DEFAULT, nullptr, &path))) {
+    out[EncodableValue("pictures")] = EncodableValue(Utf8(path));
+  }
+  CoTaskMemFree(path);
+  return EncodableValue(std::move(out));
+}
+
+// Opens the folder of a file, with the file chosen in it.
+bool ShowFile(const std::string& path) {
+  PIDLIST_ABSOLUTE item = nullptr;
+  if (FAILED(SHParseDisplayName(Wide(path).c_str(), nullptr, &item, 0, nullptr))) return false;
+  const bool shown = SUCCEEDED(SHOpenFolderAndSelectItems(item, 0, nullptr, 0));
+  CoTaskMemFree(item);
+  return shown;
+}
+
 class YfcmNativePlugin : public flutter::Plugin {
  public:
   explicit YfcmNativePlugin(flutter::PluginRegistrarWindows* registrar)
@@ -177,9 +199,10 @@ class YfcmNativePlugin : public flutter::Plugin {
 
   void Take(std::string folder, Result result) {
     std::shared_ptr<flutter::MethodResult<EncodableValue>> r = std::move(result);
-    // A photo takes a moment, and the next one may be asked for meanwhile. The camera puts them in a row.
-    if (taking_.joinable()) taking_.join();
-    taking_ = std::thread([this, folder = std::move(folder), r] {
+    // A photo takes a moment, and the next one may be asked for meanwhile. It waits for the one before, and the window does
+    // not wait at all.
+    taking_ = std::thread([this, before = std::move(taking_), folder = std::move(folder), r]() mutable {
+      if (before.joinable()) before.join();
       const std::string why = webcam_->Take(folder);
       main_.Post([r, folder, why] {
         if (!why.empty()) return r->Error(why);
@@ -248,6 +271,16 @@ class YfcmNativePlugin : public flutter::Plugin {
           std::move(result));
     } else if (name == "memory") {
       result->Success(EncodableValue(Memory()));
+    } else if (name == "places") {
+      result->Success(Places());
+    } else if (name == "share") {
+      const EncodableValue* paths = In(args, "paths");
+      const auto* list = paths == nullptr ? nullptr : std::get_if<EncodableList>(paths);
+      if (list != nullptr && !list->empty() && ShowFile(Text(&list->front()))) {
+        result->Success();
+      } else {
+        result->Error("failed");
+      }
     } else if (name == "settings") {
       ShellExecuteW(nullptr, L"open", L"ms-settings:privacy-webcam", nullptr, nullptr, SW_SHOWNORMAL);
       result->Success();

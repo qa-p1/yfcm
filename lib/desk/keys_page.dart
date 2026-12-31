@@ -72,13 +72,15 @@ class _Place extends StatelessWidget {
             MergeSemantics(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
+                // Large words push the caps into a line of their own.
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 12,
+                  runSpacing: 4,
                   children: [
-                    Expanded(
-                      child: Text(k.words, style: YfType.body.copyWith(color: p.inkSoft)),
-                    ),
-                    Flexible(child: KeyCaps(k)),
+                    Text(k.words, style: YfType.body.copyWith(color: p.inkSoft)),
+                    KeyCaps(k),
                   ],
                 ),
               ),

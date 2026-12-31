@@ -71,7 +71,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         let base = FileManager.default.urls(for: d, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("yfcm", isDirectory: true).path
       }
-      result(["data": find(.applicationSupportDirectory), "cache": find(.cachesDirectory)])
+      result(["data": find(.applicationSupportDirectory), "cache": find(.cachesDirectory), "many": find(.picturesDirectory)])
     case "addToPhotos": Album.add(args["path"] as? String ?? "") { result($0) }
     case "share":
       share(args["paths"] as? [String] ?? [])

@@ -17,6 +17,7 @@ import '../core/looks.dart';
 import '../core/recipe.dart';
 import '../core/rust.dart';
 import '../core/settings.dart';
+import 'door.dart';
 
 /// How many photos are finished: with which camera, how large, and where to.
 @immutable
@@ -142,7 +143,7 @@ class BatchItem {
   final String path;
   final BatchStep step;
 
-  /// Set for photos that a watched folder brought: they keep their own look.
+  /// Set for photos that a watched folder brought: they keep their own look, and nobody has to start them.
   final BatchLook? look;
 
   /// The finished file.
@@ -162,7 +163,7 @@ typedef BatchMaker = Future<String> Function(String path, BatchLook look, int nu
 String batchWords(Object e) {
   if (e is YfTrouble) return e.trouble.what;
   final s = '$e';
-  if (s.contains('not known here')) return 'yfcm does not know this kind of file.';
+  if (s.contains('not known here')) return 'It is damaged, or of a kind that yfcm does not know.';
   if (s.contains('saved')) return 'It could not be saved there.';
   if (s.contains('No such file') || s.contains('os error 2)')) return 'It is not there any more.';
   if (s.contains('cannot be read')) return 'This file is damaged or closed for yfcm.';
@@ -171,6 +172,9 @@ String batchWords(Object e) {
 
 bool _noRoom(Object e) =>
     e is YfTrouble ? e.trouble == Trouble.diskFull : RegExp(r'os error (28|39|112)\)').hasMatch('$e');
+
+/// Where finished photos go while nobody chose a folder. Null is beside each photo.
+String? usualFolder(Places places) => (places.pictures ?? places.many)?.path;
 
 final batchMakerProvider = Provider<BatchMaker>(
   (ref) => (path, look, number) async {
@@ -184,7 +188,8 @@ final batchMakerProvider = Provider<BatchMaker>(
     }
     final head = await rust.photoHead(path: path);
     final (recipe, shape) = look.recipe(c, from, path, head);
-    final folder = Directory(look.folder ?? ref.read(placesProvider).pictures?.path ?? p.dirname(path));
+    final folder = Directory(look.folder ?? usualFolder(ref.read(placesProvider)) ?? p.dirname(path));
+    await ref.read(batchProvider.notifier).enter(folder.path);
     await folder.create(recursive: true);
     final name = rust.finishedName(pattern: look.name, photo: path, camera: c.id, number: number, taken: head.taken);
     var to = p.join(folder.path, '$name.jpg');
@@ -214,6 +219,12 @@ class BatchState {
   final Duration? pace;
 
   int count(BatchStep s) => items.where((i) => i.step == s).length;
+
+  /// Those that a person has to start.
+  int get asking => items.where((i) => i.step == BatchStep.waiting && i.look == null).length;
+
+  /// Something is being made, by the button or by a watched folder.
+  bool get busy => running || count(BatchStep.working) > 0;
   int get over => items.length - count(BatchStep.waiting) - count(BatchStep.working);
   bool get finished => items.isNotEmpty && over == items.length;
 
@@ -236,6 +247,9 @@ class BatchState {
 
 const _look = Setting<Map<String, Object?>>('batch', {});
 
+/// The folder that was chosen, and what lets yfcm into it after the next start of a Mac.
+const _mark = Setting<Map<String, Object?>>('batchFolder', {});
+
 /// Many photos with one look, one after the other. It goes on while other pages are open.
 class Batch extends Notifier<BatchState> {
   bool _busy = false;
@@ -251,6 +265,24 @@ class Batch extends Notifier<BatchState> {
   }
 
   String? _camera;
+
+  /// The person chose where finished photos go.
+  Future<void> into(String folder) async {
+    use(look.copyWith(folder: () => folder));
+    _entered = folder;
+    final mark = await ref.read(deskDoorProvider).remember(folder);
+    if (mark != null) ref.read(settingsProvider.notifier).set(_mark, {'folder': folder, 'mark': mark});
+  }
+
+  String? _entered;
+
+  /// Asks the Mac once in each start to let yfcm into that folder. Elsewhere nobody has to be asked.
+  Future<void> enter(String folder) async {
+    if (_entered == folder) return;
+    _entered = folder;
+    final j = ref.read(settingsProvider).pick(_mark);
+    if (j['folder'] == folder && j['mark'] is String) await ref.read(deskDoorProvider).enter(j['mark']! as String);
+  }
 
   void use(BatchLook look) {
     if (look.camera != this.look.camera) _camera = look.camera;
@@ -285,9 +317,10 @@ class Batch extends Notifier<BatchState> {
     state = BatchState(
       items: [
         for (final i in state.items)
-          if (i.step == BatchStep.working) i,
+          if (i.step == BatchStep.working || (i.step == BatchStep.waiting && i.look != null)) i,
       ],
     );
+    startOwn();
   }
 
   /// Those that went wrong get another try.
@@ -303,6 +336,12 @@ class Batch extends Notifier<BatchState> {
     unawaited(_work());
   }
 
+  /// Makes only the photos with a look of their own. Those that a person still chooses a look for wait on.
+  void startOwn() {
+    state = state.copyWith(trouble: () => null);
+    unawaited(_work());
+  }
+
   /// The photo that is being made is finished first.
   void pause() => state = state.copyWith(running: false);
 
@@ -315,10 +354,12 @@ class Batch extends Notifier<BatchState> {
     if (_busy) return;
     _busy = true;
     try {
-      while (ref.mounted && state.running) {
-        final next = state.items.where((i) => i.step == BatchStep.waiting).firstOrNull;
+      while (ref.mounted && state.trouble == null) {
+        final next = state.items
+            .where((i) => i.step == BatchStep.waiting && (state.running || i.look != null))
+            .firstOrNull;
         if (next == null) {
-          state = state.copyWith(running: false);
+          if (state.running) state = state.copyWith(running: false);
           break;
         }
         _put(next.path, (i) => i.to(BatchStep.working));

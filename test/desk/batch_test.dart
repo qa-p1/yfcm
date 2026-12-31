@@ -45,6 +45,15 @@ void main() {
     return c;
   }
 
+  /// Waits for something that takes as long as the machine is busy.
+  Future<void> until(Future<bool> Function() yes) async {
+    for (var i = 0; i < 400; i++) {
+      if (await yes()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    fail('it did not come');
+  }
+
   Future<void> rest() => Future<void>.delayed(const Duration(milliseconds: 20));
 
   test('photos are made one after the other, each once, with a number', () async {
@@ -109,6 +118,21 @@ void main() {
     expect(s.items.map((i) => i.step), [BatchStep.done, BatchStep.waiting, BatchStep.waiting]);
   });
 
+  test('photos of a watched folder are made at once, those that a person chooses a look for wait', () async {
+    final c = room();
+    const ruby = BatchLook(camera: 'ruby');
+    final b = c.read(batchProvider.notifier)
+      ..add(['mine'])
+      ..add(['theirs'], look: ruby)
+      ..startOwn();
+    await rest();
+    expect(made.map((m) => m.$1), ['theirs']);
+    expect((c.read(batchProvider).asking, c.read(batchProvider).running), (1, false));
+    b.start();
+    await rest();
+    expect(made.map((m) => m.$1), ['theirs', 'mine']);
+  });
+
   test('the look is kept, without its camera, which follows the one in use', () {
     final c = room();
     final b = c.read(batchProvider.notifier);
@@ -142,6 +166,17 @@ void main() {
     await rest();
     expect(made.length, 1);
 
+    // One that was not finished before yfcm was closed comes again.
+    before = (_) => Completer<void>().future;
+    put('late.jpg', 4);
+    await until(() async {
+      await w.look();
+      return c.read(batchProvider).count(BatchStep.working) == 1;
+    });
+    await until(() async => places.file('watch.json').readAsStringSync().contains('new.jpg'));
+    expect(places.file('watch.json').readAsStringSync(), isNot(contains('late.jpg')));
+    c.dispose();
+
     // The same home, another start.
     final again = ProviderContainer(
       overrides: [
@@ -159,15 +194,18 @@ void main() {
     put('meanwhile.jpg', 3);
     final v = again.read(watcherProvider.notifier);
     await v.resume();
-    await rest();
-    await v.look();
-    await rest();
-    expect(made.map((m) => m.$1.split('/').last), ['new.jpg', 'meanwhile.jpg']);
+    await until(() async {
+      await v.look();
+      return made.length == 3;
+    });
+    expect({for (final m in made) m.$1.split('/').last}, {'new.jpg', 'meanwhile.jpg', 'late.jpg'});
     expect(again.read(watcherProvider)!.look.camera, 'ruby');
 
     folder.renameSync('${folder.path}-gone');
-    await v.look();
-    expect(again.read(watcherProvider)!.there, false);
+    await until(() async {
+      await v.look();
+      return !again.read(watcherProvider)!.there;
+    });
     await v.end();
     expect(places.file('watch.json').existsSync(), false);
   });

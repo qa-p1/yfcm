@@ -75,6 +75,9 @@ class DeskDoor {
   /// Asks the Mac to let yfcm into a folder after the next start too. Returns what [enter] needs, or null where nobody asks.
   Future<String?> remember(String folder) => _ask<String>('remember', folder);
   Future<bool> enter(String mark) async => await _ask<bool>('enter', mark) ?? false;
+
+  /// Shows a file in the Finder.
+  Future<void> show(String path) => _ask<void>('show', path);
 }
 
 final deskDoorProvider = Provider((ref) => DeskDoor());

@@ -70,7 +70,12 @@ class Watcher extends Notifier<Watched?> {
 
   @override
   Watched? build() {
-    ref.onDispose(_stop);
+    ref
+      ..onDispose(_stop)
+      // Each photo that is ready is written down, and those that are not come again after the next start.
+      ..listen(batchProvider.select((s) => _open(s).length), (_, _) {
+        if (state != null) unawaited(_save());
+      });
     return null;
   }
 
@@ -114,11 +119,7 @@ class Watcher extends Notifier<Watched?> {
   Future<void> end() async {
     _stop();
     state = null;
-    try {
-      if (_file.existsSync()) await _file.delete();
-    } on Object catch (e) {
-      Log.say('watch', e);
-    }
+    await _save();
   }
 
   void _stop() {
@@ -182,7 +183,7 @@ class Watcher extends Notifier<Watched?> {
       );
       ref.read(batchProvider.notifier)
         ..add([for (final f in fresh) p.join(w.folder, f)], look: w.look.copyWith(folder: () => w.out))
-        ..start();
+        ..startOwn();
       await _save();
     } on FileSystemException catch (e) {
       if (state?.there ?? false) {
@@ -194,15 +195,36 @@ class Watcher extends Notifier<Watched?> {
     }
   }
 
-  Future<void> _save() async {
+  /// The photos of the watched folder that are not made yet, by their names.
+  Set<String> _open(BatchState s) => {
+    for (final i in s.items)
+      if (i.look != null && (i.step == BatchStep.waiting || i.step == BatchStep.working)) p.basename(i.path),
+  };
+
+  /// One after the other, so that the newest state is the one that stays.
+  Future<void> _line = Future.value();
+  Future<void> _save() => _line = _line.then((_) => ref.mounted ? _write() : null);
+
+  Future<void> _write() async {
     final w = state;
-    if (w == null) return;
+    if (w == null) {
+      try {
+        if (_file.existsSync()) await _file.delete();
+      } on Object catch (e) {
+        Log.say('watch', e);
+      }
+      return;
+    }
+    final open = _open(ref.read(batchProvider));
     final j = {
       'folder': w.folder,
       'mark': ?_mark,
       'look': {...w.look.write(), 'camera': w.look.camera},
       'on': w.on,
-      'known': w.known,
+      'known': {
+        for (final k in w.known.entries)
+          if (!open.contains(k.key)) k.key: k.value,
+      },
     };
     try {
       await writeWhole(_file, utf8.encode(jsonEncode(j)));

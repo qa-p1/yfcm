@@ -11,6 +11,7 @@ mod params;
 pub mod parts;
 mod recipe;
 mod table;
+mod usual;
 pub mod zip;
 
 pub use camera::{Aspect, Body, Camera, Flash, Front, Mode, Stamp, cameras};

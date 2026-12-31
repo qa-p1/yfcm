@@ -28,10 +28,7 @@ class YfSegmented<T> extends StatelessWidget {
     return Container(
       height: 52,
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: p.raised,
-        borderRadius: BorderRadius.circular(YfRadii.quiet),
-      ),
+      decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(YfRadii.quiet)),
       child: Stack(
         children: [
           AnimatedAlign(
@@ -66,10 +63,7 @@ class YfSegmented<T> extends StatelessWidget {
                             child: Text(
                               labels[i],
                               maxLines: 1,
-                              style: YfType.strong.copyWith(
-                                fontSize: 14,
-                                color: i == index ? p.ink : p.inkSoft,
-                              ),
+                              style: YfType.strong.copyWith(fontSize: 14, color: i == index ? p.ink : p.inkSoft),
                             ),
                           ),
                         ),
@@ -136,12 +130,7 @@ class YfChips<T> extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.choice,
-    required this.selected,
-    required this.color,
-    required this.onTap,
-  });
+  const _Chip({required this.choice, required this.selected, required this.color, required this.onTap});
 
   final YfChoice<Object?> choice;
   final bool selected;

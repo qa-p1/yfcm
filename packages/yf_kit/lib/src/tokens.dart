@@ -59,9 +59,5 @@ abstract final class YfMotion {
   static const Curve spring = Cubic(0.32, 1.28, 0.42, 1);
 
   /// Letting go of something you dragged.
-  static final SpringDescription release = SpringDescription.withDampingRatio(
-    mass: 1,
-    stiffness: 380,
-    ratio: 0.72,
-  );
+  static final SpringDescription release = SpringDescription.withDampingRatio(mass: 1, stiffness: 380, ratio: 0.72);
 }

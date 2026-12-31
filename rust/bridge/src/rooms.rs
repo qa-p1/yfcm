@@ -10,6 +10,8 @@ use std::{
 
 use yfcm_engine::{Curve, EngineError, Frame, Gpu, Live, LiveSettings, Look, Picture, Planes, Source};
 
+use crate::feeds::Planes2;
+
 /// Where a finished still goes.
 pub type StillTo = Sender<Result<Picture, EngineError>>;
 
@@ -66,6 +68,8 @@ pub struct Room {
     /// Colour of a frame in the order of the engine, when the system has another one.
     #[cfg(target_os = "android")]
     pub pairs: Mutex<Vec<u8>>,
+    /// A frame of a webcam in the order of the engine.
+    pub frame: Mutex<Planes2>,
     /// Set when somebody wants to know what the camera sees right now, and what it was.
     pub look_now: AtomicBool,
     pub seen: Mutex<Option<Vec<f32>>>,
@@ -205,6 +209,7 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         planes: Mutex::default(),
         #[cfg(target_os = "android")]
         pairs: Mutex::default(),
+        frame: Mutex::default(),
         look_now: AtomicBool::new(false),
         seen: Mutex::default(),
         still: Mutex::default(),

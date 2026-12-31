@@ -1,3 +1,4 @@
+pub mod desk;
 pub mod easel;
 pub mod export;
 pub mod fake;

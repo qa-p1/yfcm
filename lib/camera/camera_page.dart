@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../core/capture/capture.dart';
 import '../core/capture/native.dart';
 import '../core/darkroom.dart';
 import '../core/errors.dart';
+import '../core/keys.dart';
 import '../core/live.dart';
 import '../core/look/extras.dart';
 import '../core/look/paper_view.dart';
@@ -46,6 +48,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   late final AppLifecycleListener _life;
   late final StreamSubscription<Press> _buttons;
   bool _controls = false;
+  bool _shelf = false;
 
   Shooter get _shooter => ref.read(shooterProvider.notifier);
 
@@ -93,58 +96,95 @@ class _CameraPageState extends ConsumerState<CameraPage> {
 
   void _show({required bool controls}) => setState(() => _controls = controls);
 
-  Map<ShortcutActivator, VoidCallback> get _keys => {
-    const SingleActivator(LogicalKeyboardKey.space): _shooter.press,
-    const SingleActivator(LogicalKeyboardKey.arrowRight): () => ref.read(chosenProvider.notifier).step(1),
-    const SingleActivator(LogicalKeyboardKey.arrowLeft): () => ref.read(chosenProvider.notifier).step(-1),
-    const SingleActivator(LogicalKeyboardKey.arrowUp): () => _shooter.zoom(ref.read(shooterProvider).zoom * 1.1),
-    const SingleActivator(LogicalKeyboardKey.arrowDown): () => _shooter.zoom(ref.read(shooterProvider).zoom / 1.1),
-    const SingleActivator(LogicalKeyboardKey.keyF): () => toolOf('flash')!.next(ref),
-    const SingleActivator(LogicalKeyboardKey.keyT): () => toolOf('timer')!.next(ref),
-    const SingleActivator(LogicalKeyboardKey.keyG): () => toolOf('grid')!.next(ref),
-    const SingleActivator(LogicalKeyboardKey.keyR): () => unawaited(_shooter.turnAround()),
-    const SingleActivator(LogicalKeyboardKey.keyL): () => ref.read(chosenProvider.notifier).luck(),
-    const SingleActivator(LogicalKeyboardKey.keyB): () =>
-        ref.remember(bodyViewSetting, !ref.read(settingsProvider).pick(bodyViewSetting)),
-    const SingleActivator(LogicalKeyboardKey.keyA): () => unawaited(context.push('/all')),
-    const SingleActivator(LogicalKeyboardKey.keyV): () {
+  /// The shelf as a sheet, or on a computer as a panel beside the picture.
+  void _cameras() {
+    final beside = ref.read(shelfPanelProvider) != null && _roomBeside(MediaQuery.sizeOf(context));
+    if (!beside) return unawaited(context.push('/shelf'));
+    setState(() => _shelf = !_shelf);
+  }
+
+  static bool _roomBeside(Size page) => page.width >= 860 && page.width > page.height;
+
+  void _tool(String id) => toolOf(id)!.next(ref);
+
+  Map<YfKey, void Function(int)> get _keys => {
+    YfKey.shoot: (_) => _shooter.press(),
+    YfKey.next: (_) => ref.read(chosenProvider.notifier).step(1),
+    YfKey.before: (_) => ref.read(chosenProvider.notifier).step(-1),
+    YfKey.favourite: (i) {
+      final hearts = ref.read(heartsProvider);
+      if (i < hearts.length) ref.read(chosenProvider.notifier).use(hearts[i]);
+    },
+    YfKey.closer: (_) => _shooter.zoom(ref.read(shooterProvider).zoom * 1.1),
+    YfKey.farther: (_) => _shooter.zoom(ref.read(shooterProvider).zoom / 1.1),
+    YfKey.brighter: (_) => _light(1 / 3),
+    YfKey.darker: (_) => _light(-1 / 3),
+    YfKey.usual: (_) => _usual(),
+    YfKey.cameras: (_) => _cameras(),
+    YfKey.controls: (_) => _show(controls: !_controls),
+    YfKey.heartCamera: (_) {
+      final c = ref.read(chosenProvider);
+      if (c == null) return;
+      final hearts = ref.read(settingsProvider).pick(favourites);
+      ref.remember(favourites, [
+        for (final h in hearts)
+          if (h != c.id) h,
+        if (!hearts.contains(c.id)) c.id,
+      ]);
+    },
+    YfKey.flash: (_) {
+      if (ref.read(shooterProvider).hasFlash) _tool('flash');
+    },
+    YfKey.timer: (_) => _tool('timer'),
+    YfKey.grid: (_) => _tool('grid'),
+    YfKey.shape: (_) => _tool('shape'),
+    YfKey.date: (_) => _tool('stamp'),
+    YfKey.frame: (_) => _tool('frame'),
+    YfKey.turn: (_) => unawaited(_shooter.turnAround()),
+    YfKey.luck: (_) => ref.read(chosenProvider.notifier).luck(),
+    YfKey.bodyView: (_) => ref.remember(bodyViewSetting, !ref.read(settingsProvider).pick(bodyViewSetting)),
+    YfKey.allLooks: (_) => unawaited(context.push('/all')),
+    YfKey.beside: (_) {
       final beside = ref.read(besideProvider.notifier);
       ref.read(besideProvider).open ? beside.close() : beside.open();
     },
-    const SingleActivator(LogicalKeyboardKey.keyM): () => ref.read(modeProvider.notifier).step(1),
-    const SingleActivator(LogicalKeyboardKey.keyM, shift: true): () => ref.read(modeProvider.notifier).step(-1),
-    const SingleActivator(LogicalKeyboardKey.keyC): () => unawaited(context.push('/shelf')),
-    const SingleActivator(LogicalKeyboardKey.tab, control: true): () => _show(controls: !_controls),
-    const SingleActivator(LogicalKeyboardKey.escape): () {
-      _show(controls: false);
-      _shooter.letGo();
-      ref.read(besideProvider.notifier).close();
+    YfKey.mode: (_) => ref.read(modeProvider.notifier).step(1),
+    YfKey.modeBefore: (_) => ref.read(modeProvider.notifier).step(-1),
+    YfKey.roll: (_) {
+      final last = ref.read(rollProvider).where((s) => s.seen > 0).firstOrNull;
+      if (last != null) unawaited(context.push('/roll/${last.id}'));
     },
-    for (final (i, k) in const [
-      LogicalKeyboardKey.digit1,
-      LogicalKeyboardKey.digit2,
-      LogicalKeyboardKey.digit3,
-      LogicalKeyboardKey.digit4,
-      LogicalKeyboardKey.digit5,
-      LogicalKeyboardKey.digit6,
-      LogicalKeyboardKey.digit7,
-      LogicalKeyboardKey.digit8,
-      LogicalKeyboardKey.digit9,
-    ].indexed)
-      SingleActivator(k): () {
-        final hearts = ref.read(heartsProvider);
-        if (i < hearts.length) ref.read(chosenProvider.notifier).use(hearts[i]);
-      },
+    YfKey.leave: (_) {
+      if (_controls || _shelf) {
+        setState(() => _controls = _shelf = false);
+      } else {
+        _shooter.letGo();
+        ref.read(besideProvider.notifier).close();
+      }
+    },
   };
+
+  void _light(double by) {
+    final s = ref.read(shooterProvider);
+    if (s.canLight) _shooter.light(s.ev + by);
+  }
+
+  void _usual() => _shooter
+    ..zoom(1)
+    ..letGo();
 
   @override
   Widget build(BuildContext context) => Theme(
     data: yfTheme(YfBrand.yfcm.dark),
     child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: CallbackShortcuts(
-        bindings: _keys,
-        child: Focus(
+      // The middle button of a mouse goes back to the usual zoom and light.
+      child: Listener(
+        onPointerDown: (e) {
+          if (e.kind == PointerDeviceKind.mouse && e.buttons & kMiddleMouseButton != 0) _usual();
+        },
+        child: KeyBinds(
+          binds: _keys,
           autofocus: true,
           onKeyEvent: _held,
           // Another page that opens meanwhile hears the end of the key, and this one does not.
@@ -174,18 +214,24 @@ class _CameraPageState extends ConsumerState<CameraPage> {
 
   /// X held down shows the picture without its look.
   KeyEventResult _held(FocusNode _, KeyEvent e) {
-    if (e.logicalKey != LogicalKeyboardKey.keyX || e is KeyRepeatEvent) return KeyEventResult.ignored;
+    if (!YfKey.bare.any.contains(e.logicalKey) || e is KeyRepeatEvent) return KeyEventResult.ignored;
     ref.read(besideProvider.notifier).bare(on: e is KeyDownEvent);
     return KeyEventResult.handled;
   }
 
-  Widget _pictureOrWhy({ValueChanged<int>? onSide}) {
-    final status = ref.watch(shooterProvider.select((s) => s.capture.status));
-    final there = const {CaptureStatus.closed, CaptureStatus.opening, CaptureStatus.running}.contains(status);
-    return there
-        ? _picture(onSide: onSide)
-        : NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings()));
-  }
+  /// There is no picture, and somebody must do something about it.
+  bool get _none => !const {
+    CaptureStatus.closed,
+    CaptureStatus.opening,
+    CaptureStatus.running,
+  }.contains(ref.watch(shooterProvider.select((s) => s.capture.status)));
+
+  Widget _pictureOrWhy({ValueChanged<int>? onSide}) => _none
+      ? NoPicture(
+          status: ref.read(shooterProvider).capture.status,
+          settings: () => unawaited(NativeCapture.systemSettings()),
+        )
+      : _picture(onSide: onSide);
 
   /// The whole page is the back of the camera in use. The controls come over it as they always do.
   Widget _fromBehind(BuildContext context, BodyView back, Size page, EdgeInsets side) => Stack(
@@ -329,7 +375,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
           left: 0,
           right: 0,
           bottom: max(foot, page.height - rect.bottom),
-          child: part == null ? _low() : const SizedBox(),
+          child: part == null && !_none ? _low() : const SizedBox(),
         ),
         if (part == null)
           Positioned(left: 12, right: 12, bottom: low - strip + 4, height: ModeStrip.height, child: const ModeStrip()),
@@ -354,9 +400,13 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     final ratio = ref.watch(shooterProvider.select((s) => s.ratio));
     const column = 92.0, bar = 48.0, strip = 52.0;
     final right = side.right + 8;
-    final roomW = page.width - side.left - right - column, roomH = page.height - side.top - side.bottom - bar - strip;
+    // The shelf stands beside the picture, which makes room for it.
+    final shelf = _roomBeside(page) && _shelf ? ref.watch(shelfPanelProvider) : null;
+    final beside = shelf == null ? 0.0 : min(380.0, page.width * 0.36);
+    final left = side.left + (shelf == null ? 0 : beside + 16);
+    final roomW = page.width - left - right - column, roomH = page.height - side.top - side.bottom - bar - strip;
     final part = _part;
-    final all = Rect.fromLTWH(side.left, side.top + bar, roomW, roomH);
+    final all = Rect.fromLTWH(left, side.top + bar, roomW, roomH);
     final panel = part == null ? 420.0 : min(420.0, roomW * 0.55);
     // An editor stands beside the picture.
     final open = part == null ? all : Rect.fromLTRB(all.left + 8, all.top, all.right - panel - 12, all.bottom);
@@ -369,12 +419,22 @@ class _CameraPageState extends ConsumerState<CameraPage> {
           curve: YfMotion.curve,
           child: ClipRRect(borderRadius: BorderRadius.circular(8), child: _picture()),
         ),
-        Positioned(left: side.left, width: roomW, top: side.top, height: bar, child: const TopBar()),
-        Positioned(
+        AnimatedPositioned(
+          duration: pace(context),
+          curve: YfMotion.curve,
+          left: left,
+          width: roomW,
+          top: side.top,
+          height: bar,
+          child: const TopBar(),
+        ),
+        AnimatedPositioned(
+          duration: pace(context),
+          curve: YfMotion.curve,
           left: rect.left,
           width: rect.width,
           bottom: page.height - rect.bottom,
-          child: part == null ? _low() : const SizedBox(),
+          child: part == null && !_none ? _low() : const SizedBox(),
         ),
         if (part == null)
           Positioned(
@@ -394,15 +454,28 @@ class _CameraPageState extends ConsumerState<CameraPage> {
               constraints: const BoxConstraints(maxHeight: 460),
               child: ShutterRow(
                 axis: Axis.vertical,
+                onCameras: _cameras,
                 controls: _controls,
                 onControls: () => _show(controls: !_controls),
               ),
             ),
           ),
         ),
+        AnimatedPositioned(
+          duration: pace(context),
+          curve: YfMotion.curve,
+          left: shelf == null ? -min(380.0, page.width * 0.36) - 20 : side.left + 8,
+          width: min(380.0, page.width * 0.36),
+          top: side.top + 8,
+          bottom: side.bottom + 8,
+          child: AnimatedSwitcher(
+            duration: pace(context, 200),
+            child: shelf == null ? const SizedBox() : shelf(() => setState(() => _shelf = false)),
+          ),
+        ),
         ..._over(
           context,
-          rect,
+          _none ? open : rect,
           part == null
               ? Rect.fromLTRB(max(rect.left, rect.right - 420), 0, rect.right, rect.bottom - 8)
               : Rect.fromLTRB(all.right - panel, 0, all.right, all.bottom),
@@ -433,12 +506,14 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   /// What comes and goes over the picture: a reason why there is none, a word about a trouble, the controls.
   List<Widget> _over(BuildContext context, Rect picture, Rect panel, double most, {bool none = true}) {
     final status = ref.watch(shooterProvider.select((s) => s.capture.status));
-    final missing = !const {CaptureStatus.closed, CaptureStatus.opening, CaptureStatus.running}.contains(status);
+    final start = ref.watch(startPageProvider);
     return [
-      if (none && missing)
+      if (none && _none)
         Positioned.fromRect(
           rect: picture,
-          child: NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings())),
+          child: start != null
+              ? ColoredBox(color: CameraColours.ground, child: start(status))
+              : NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings())),
         ),
       Positioned(
         left: picture.left + 12,

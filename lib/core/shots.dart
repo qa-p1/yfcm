@@ -230,9 +230,12 @@ class Shots extends Notifier<List<Shot>> {
     } on Object catch (e) {
       Log.say('compare', e);
     } finally {
-      _ready.complete();
+      if (!_ready.isCompleted) _ready.complete();
     }
   }
+
+  /// Looks at the folders once more, after a backup was brought back.
+  Future<void> again() => _compare();
 
   /// Reads a folder that the index does not know: from its own file, or from what lies in it.
   Future<Shot?> _look(Directory f) async {

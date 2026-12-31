@@ -12,13 +12,13 @@ use yfcm_core::{
 use yfcm_engine::{
     Engine, EngineError, Picture, Sheet, Source, gif,
     join::{Mixed, Photo, clone, stitch},
-    open_dng, open_photo, save,
+    open_photo, save,
 };
 
 use crate::{
     api::photo::{Develop, Made},
-    cut::{cut, open, picture, upright},
-    native::{Seen, open_by_system},
+    cut::{cut, open, open_other, picture, upright},
+    native::Seen,
     rooms::{self, hold},
 };
 
@@ -29,22 +29,13 @@ static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
 /// system may give fewer than there are.
 pub(crate) fn photo_of(path: &Path, longest: u32) -> Result<(Photo, Exif), String> {
     let data = std::fs::read(path).map_err(|e| format!("the original cannot be read: {e}"))?;
-    // As in `cut::open`: only Apple gives the light of a RAW file.
-    let raw = if cfg!(target_vendor = "apple") { None } else { open_dng(&data).map_err(|e| e.to_string())? };
-    if let Some(r) = raw {
-        let (quarters, mirrored) = upright(r.exif.orientation.unwrap_or(1));
-        return Ok((Photo::light(r.wide, r.high, r.light).turned(quarters, mirrored), r.exif));
-    }
-    let (photo, exif) = match open_photo(&data).map_err(|e| e.to_string())? {
-        Some(o) => (Photo::screen(o.wide, o.high, o.rgba), o.exif),
-        None => {
-            drop(data);
-            match open_by_system(&path.to_string_lossy(), longest) {
-                Some(Seen::Finished(o)) => (Photo::screen(o.wide, o.high, o.rgba), o.exif),
-                Some(Seen::Light((w, h, light), exif)) => (Photo::light(w, h, light), exif),
-                None => return Err("this kind of file is not known here".into()),
-            }
-        }
+    let seen = match open_photo(&data).map_err(|e| e.to_string())? {
+        Some(o) => Seen::Finished(o),
+        None => open_other(&path.to_string_lossy(), data, longest, 1.0)?,
+    };
+    let (photo, exif) = match seen {
+        Seen::Finished(o) => (Photo::screen(o.wide, o.high, o.rgba), o.exif),
+        Seen::Light((w, h, light), exif) => (Photo::light(w, h, light), exif),
     };
     let (quarters, mirrored) = upright(exif.orientation.unwrap_or(1));
     Ok((photo.turned(quarters, mirrored), exif))

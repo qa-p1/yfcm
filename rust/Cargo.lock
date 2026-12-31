@@ -1287,6 +1287,7 @@ dependencies = [
 name = "rust_lib_yfcm"
 version = "1.0.0"
 dependencies = [
+ "crc32fast",
  "flutter_rust_bridge",
  "jni",
  "ndk-sys",

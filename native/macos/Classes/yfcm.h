@@ -20,6 +20,26 @@ bool yfcm_live_size(uint32_t live, uint32_t* wide, uint32_t* high);
 int32_t yfcm_live_feed(uint32_t live, uint32_t wide, uint32_t high, const uint8_t* y, uint32_t y_line, const uint8_t* c,
                        uint32_t c_line, uint8_t matrix, bool full);
 
+// One thing that a webcam can do. kind: 0 is NV12, 1 is Y U Y V, 2 is JPEG, 3 is U Y V Y. fps 0 is not known.
+typedef struct {
+  uint32_t kind;
+  uint32_t wide;
+  uint32_t high;
+  uint32_t fps;
+} YfcmFormat;
+// The place of the best one for the live picture, or for a photo. -1 when there is none.
+int32_t yfcm_best_format(const YfcmFormat* all, size_t n, bool photo);
+// Draws a frame of a webcam. line is from row to row, 0 without space between them. The answer is as in yfcm_live_feed.
+int32_t yfcm_live_frame(uint32_t live, uint32_t kind, uint32_t wide, uint32_t high, const uint8_t* data, size_t bytes,
+                        uint32_t line, uint8_t matrix, bool full);
+// Writes a frame as an original (JPEG). taken is 2026:12:30 20:15:00. Returns 1, -2 when the disk is full, else -1.
+int32_t yfcm_frame_save(uint32_t kind, uint32_t wide, uint32_t high, const uint8_t* data, size_t bytes, uint32_t line,
+                        uint8_t matrix, bool full, const char* path, const char* taken, const char* model);
+
+// What `yfcm develop` and the other words of the command line do. The words are UTF-8 and the first one is the program.
+// Returns the exit code, or -1 when these words are not for the command line and the window should open.
+int32_t yfcm_cli(int32_t count, const char* const* words);
+
 // A photo that the system opened, upright. kind 0: RGBA bytes in sRGB. kind 1: RGBA half floats, linear light in the colours
 // of sRGB, middle grey at 0.18. exif is JSON as in rust/core/src/exif.rs, or null. keep is for the system.
 typedef struct {

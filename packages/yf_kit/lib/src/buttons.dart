@@ -40,10 +40,7 @@ class YfPrimaryButton extends StatelessWidget {
           child: Row(
             children: [
               if (busy) ...[
-                SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
-                ),
+                SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: fg)),
                 const SizedBox(width: 12),
               ] else if (icon != null) ...[
                 Icon(icon, size: 20, color: fg),
@@ -52,8 +49,7 @@ class YfPrimaryButton extends StatelessWidget {
               Expanded(
                 child: Text(label, style: YfType.strong.copyWith(color: fg, fontSize: 16)),
               ),
-              if (trailing != null)
-                Text(trailing!, style: YfType.numberSmall.copyWith(color: fg, fontSize: 14)),
+              if (trailing != null) Text(trailing!, style: YfType.numberSmall.copyWith(color: fg, fontSize: 14)),
             ],
           ),
         ),

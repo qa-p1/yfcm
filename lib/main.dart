@@ -15,18 +15,24 @@ import 'body/view.dart';
 import 'booth/stand.dart' show Party;
 import 'booth/tools.dart';
 import 'camera/modes.dart';
+import 'core/bridge/api/desk.dart' show isPhoto;
 import 'core/files/places.dart';
 import 'core/log.dart';
 import 'core/modes.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
 import 'core/slots.dart' hide BodyPicture;
+import 'desk/desk_button.dart';
+import 'desk/door.dart';
+import 'desk/start_page.dart';
+import 'desk/watch.dart';
 import 'shelf/frames_page.dart';
+import 'shelf/shelf_page.dart';
 import 'steal/door.dart';
 import 'steal/receive.dart';
 import 'steal/yours_page.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> words) async {
   WidgetsFlutterBinding.ensureInitialized();
   final show = FlutterError.onError;
   FlutterError.onError = (d) {
@@ -69,6 +75,17 @@ Future<void> main() async {
         )),
         stealFromProvider.overrideWithValue(stealFrom),
         openersProvider.overrideWithValue({for (final e in lookEndings) e: openLook}),
+        if (isDesk) ...[
+          shelfPanelProvider.overrideWithValue((close) => ShelfPage(onClose: close)),
+          deskButtonProvider.overrideWithValue(const DeskButton()),
+          startPageProvider.overrideWithValue(StartPage.new),
+          photoFilesProvider.overrideWithValue((path) => isPhoto(path: path)),
+          // Files behind the name of the program. The words of a Mac are none.
+          startFilesProvider.overrideWithValue([
+            for (final w in words)
+              if (!w.startsWith('-')) File(w).absolute.path,
+          ]),
+        ],
       ],
       child: const YfcmApp(),
     ),

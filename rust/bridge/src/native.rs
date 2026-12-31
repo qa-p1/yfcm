@@ -9,7 +9,7 @@ use yfcm_engine::{Light, Matrix, Mix, Opened, Plane};
 
 use crate::rooms::{Room, Tell, hold, room};
 
-fn mix(matrix: u8, full: bool, log: bool) -> Mix {
+pub(crate) fn mix(matrix: u8, full: bool, log: bool) -> Mix {
     let matrix = match matrix {
         0 => Matrix::Bt601,
         2 => Matrix::Bt2020,
@@ -106,7 +106,7 @@ pub unsafe extern "C" fn yfcm_live_feed(
     feed(&r, (wide, high), planes, mix(matrix, full, false))
 }
 
-fn feed(r: &Room, size: (u32, u32), [y, c]: [Plane<'_>; 2], mix: Mix) -> i32 {
+pub(crate) fn feed(r: &Room, size: (u32, u32), [y, c]: [Plane<'_>; 2], mix: Mix) -> i32 {
     let gpu = hold(&r.live).gpu().clone();
     let source = hold(&r.planes).feed(&gpu, size, y, c, mix);
     match source.map(|s| r.ready(s)).and_then(|s| r.show(&s)) {

@@ -49,6 +49,12 @@ class Settings extends Notifier<Map<String, Object?>> {
     _soon = Timer(const Duration(milliseconds: 300), save);
   }
 
+  /// Takes over many at once, from a backup.
+  void putAll(Map<String, Object?> values) {
+    state = {...state, ...values};
+    unawaited(save());
+  }
+
   /// Writes now. Called when the app goes to the back as well.
   Future<void> save() {
     _soon?.cancel();

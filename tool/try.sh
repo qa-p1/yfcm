@@ -6,7 +6,7 @@
 #   shot:FILE.png
 out=$1 size=${2:-390x844} wait=${3:-4}
 export YFCM_FAKE=${YFCM_FAKE-1} YFCM_HOME=${YFCM_HOME:-$(mktemp -d)} YFCM_SIZE=$size
-export DO out wait log=${LOG:-/tmp/yfcm-run.log} app=build/linux/x64/${KIND:-debug}/bundle/yfcm
+export DO out wait log=${LOG:-/tmp/yfcm-run.log} app=${APP:-build/linux/x64/${KIND:-debug}/bundle/yfcm}
 xvfb-run -a -s "-screen 0 ${size}x24" sh -c '
   $app $OPEN > $log 2>&1 &
   pid=$!

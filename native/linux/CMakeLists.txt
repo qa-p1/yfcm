@@ -6,9 +6,15 @@ set(PLUGIN_NAME "yfcm_native_plugin")
 
 include("../cargokit/cmake/cargokit.cmake")
 
-add_library(${PLUGIN_NAME} SHARED "yfcm_native_plugin.cc" "photos.cc")
+add_library(${PLUGIN_NAME} SHARED "yfcm_native_plugin.cc" "photos.cc" "webcam.cc" "desk.cc" "opener.cc")
 apply_standard_settings(${PLUGIN_NAME})
-set_target_properties(${PLUGIN_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden)
+set_target_properties(${PLUGIN_NAME} PROPERTIES
+  CXX_VISIBILITY_PRESET hidden
+  # The Rust library lies beside this one. Otherwise it would be looked for in the folder of the build, which only the
+  # machine has that made it.
+  BUILD_WITH_INSTALL_RPATH ON
+  INSTALL_RPATH "$ORIGIN"
+)
 target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 target_include_directories(${PLUGIN_NAME} INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(${PLUGIN_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/..")

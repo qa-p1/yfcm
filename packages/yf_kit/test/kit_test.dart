@@ -18,14 +18,12 @@ Future<void> loadKitFonts() async {
   };
   for (final e in files.entries) {
     final bytes = File('fonts/${e.value}.ttf').readAsBytesSync();
-    final loader = FontLoader('packages/yf_kit/${e.key}')
-      ..addFont(Future.value(ByteData.sublistView(bytes)));
+    final loader = FontLoader('packages/yf_kit/${e.key}')..addFont(Future.value(ByteData.sublistView(bytes)));
     await loader.load();
   }
 }
 
-Widget app(YfPalette p, Widget home) =>
-    MaterialApp(debugShowCheckedModeBanner: false, theme: yfTheme(p), home: home);
+Widget app(YfPalette p, Widget home) => MaterialApp(debugShowCheckedModeBanner: false, theme: yfTheme(p), home: home);
 
 void main() {
   setUpAll(loadKitFonts);
@@ -35,11 +33,7 @@ void main() {
       group('${brand.name} ${p.brightness.name}', () {
         test('text is readable on everything it sits on', () {
           final pairs = <String, (Color, Color)>{
-            for (final (name, bg) in [
-              ('bg', p.bg),
-              ('surface', p.surface),
-              ('raised', p.raised),
-            ]) ...{
+            for (final (name, bg) in [('bg', p.bg), ('surface', p.surface), ('raised', p.raised)]) ...{
               'ink on $name': (p.ink, bg),
               'inkSoft on $name': (p.inkSoft, bg),
               'accentText on $name': (p.accentText, bg),

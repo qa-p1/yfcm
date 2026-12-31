@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'cameras.dart';
 import 'settings.dart';
 import 'shots.dart';
+import 'capture/capture.dart';
 
 // Folders of features do not know each other. Where one shows a part of another, the part stands here with a simple
 // stand-in, and `main.dart` puts the real one in.
@@ -56,6 +57,16 @@ final bodyViewProvider = Provider<BodyView?>((ref) => null);
 /// What a body can be made of: names of shapes and of materials, as `body` in the camera file has them.
 typedef BodyParts = ({List<String> shapes, List<String> stuff});
 final bodyPartsProvider = Provider<BodyParts>((ref) => (shapes: const ['compact'], stuff: const ['gloss']));
+
+/// The shelf as a panel beside the picture, on computers. It gets what closes it. Null while there is none.
+typedef PanelPage = Widget Function(VoidCallback close);
+final shelfPanelProvider = Provider<PanelPage?>((ref) => null);
+
+/// What stands in the top bar on a computer: open files, many at once, keys. Null on phones.
+final deskButtonProvider = Provider<Widget?>((ref) => null);
+
+/// The page of a computer while there is no picture from a camera. Null on phones, which say why in a sentence.
+final startPageProvider = Provider<Widget Function(CaptureStatus status)?>((ref) => null);
 
 /// Takes the look of a picture, for a part of the screen. Null while nothing can.
 final stealFromProvider = Provider<Future<void> Function(BuildContext context, String path)?>((ref) => null);

@@ -31,8 +31,7 @@ ThemeData yfTheme(YfPalette p) {
     inverseSurface: p.ink,
     onInverseSurface: p.bg,
   );
-  RoundedRectangleBorder round(double r) =>
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+  RoundedRectangleBorder round(double r) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
   return ThemeData(
     useMaterial3: true,
     brightness: p.brightness,
@@ -70,10 +69,7 @@ ThemeData yfTheme(YfPalette p) {
       fillColor: p.raised,
       hintStyle: YfType.body.copyWith(color: p.inkSoft),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(YfRadii.quiet),
-        borderSide: BorderSide.none,
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(YfRadii.quiet), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(YfRadii.quiet),
         borderSide: BorderSide(color: p.accent, width: 2),
@@ -81,9 +77,7 @@ ThemeData yfTheme(YfPalette p) {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Color(0xFFFFFFFF)),
-      trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? p.accent : p.off,
-      ),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.accent : p.off),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       // A blank icon keeps the thumb the same size on and off.
       thumbIcon: const WidgetStatePropertyAll(Icon(null)),
@@ -111,9 +105,7 @@ ThemeData yfTheme(YfPalette p) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       modalElevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(YfRadii.sheet)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(YfRadii.sheet))),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,

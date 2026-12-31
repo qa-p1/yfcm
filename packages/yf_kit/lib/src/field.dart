@@ -65,14 +65,9 @@ class YfField extends StatelessWidget {
                 child: Icon(icon, size: 21, color: p.inkSoft),
               ),
         prefixIconConstraints: const BoxConstraints(minHeight: YfSize.minTap),
-        suffixIcon: trailing == null
-            ? null
-            : Padding(padding: const EdgeInsets.all(7), child: trailing),
+        suffixIcon: trailing == null ? null : Padding(padding: const EdgeInsets.all(7), child: trailing),
         suffixIconConstraints: const BoxConstraints(minHeight: YfSize.minTap),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YfRadii.primary),
-          borderSide: BorderSide.none,
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(YfRadii.primary), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(YfRadii.primary),
           borderSide: BorderSide(color: p.accent, width: 2),

@@ -24,12 +24,7 @@ class Gallery extends StatelessWidget {
         spacing: 10,
         children: [
           Expanded(
-            child: YfQuietButton(
-              label: 'Meeting',
-              icon: Ph.videoCamera,
-              onPage: true,
-              onTap: () {},
-            ),
+            child: YfQuietButton(label: 'Meeting', icon: Ph.videoCamera, onPage: true, onTap: () {}),
           ),
           Expanded(
             child: YfQuietButton(label: 'Stop all', icon: Ph.stop, danger: true, onTap: () {}),
@@ -70,12 +65,7 @@ class Gallery extends StatelessWidget {
           value: true,
           onChanged: (_) {},
         ),
-        YfSwitchRow(
-          icon: Ph.speakerHigh,
-          title: 'Crying or barking',
-          value: false,
-          onChanged: (_) {},
-        ),
+        YfSwitchRow(icon: Ph.speakerHigh, title: 'Crying or barking', value: false, onChanged: (_) {}),
         YfSliderRow(label: 'Brightness', icon: Ph.sun, value: 54, onChanged: (_) {}),
       ]),
       Wrap(

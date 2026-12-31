@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.qap1.yfcm</id>
+  <name>yfcm</name>
+  <summary>88 vintage cameras for photos and webcams</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.qap1">
+    <name>The yfcm contributors</name>
+  </developer>
+  <description>
+    <p>yfcm shows the picture of a camera from another time before you press the shutter, and develops photos that you have already, RAW files too.</p>
+    <ul>
+      <li>88 cameras, from tin plates to the first phones, each with its own film, lens, light leaks and date</li>
+      <li>Whole folders at once, or a folder that is watched</li>
+      <li>Two or four versions side by side</li>
+      <li>A command for the terminal: yfcm develop photo.dng --camera ruby</li>
+    </ul>
+    <p>Everything happens on this computer. There is no account, and yfcm does not use the internet.</p>
+  </description>
+  <launchable type="desktop-id">io.github.qap1.yfcm.desktop</launchable>
+  <provides>
+    <binary>yfcm</binary>
+  </provides>
+  <url type="homepage">https://github.com/qa-p1/yfcm</url>
+  <url type="bugtracker">https://github.com/qa-p1/yfcm/issues</url>
+  <categories>
+    <category>Graphics</category>
+    <category>Photography</category>
+  </categories>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">340</display_length>
+  </requires>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-30" />
+  </releases>
+</component>

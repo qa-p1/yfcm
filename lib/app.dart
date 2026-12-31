@@ -15,6 +15,12 @@ import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
 import 'edit/edit_page.dart';
 import 'roll/bring_in.dart';
+import 'desk/backup_page.dart';
+import 'desk/batch_page.dart';
+import 'desk/compare_page.dart';
+import 'desk/door.dart';
+import 'desk/keys_page.dart';
+import 'desk/shell.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/arrange.dart';
@@ -37,6 +43,7 @@ class YfcmApp extends StatefulWidget {
 }
 
 class _YfcmAppState extends State<YfcmApp> {
+  final _words = GlobalKey<ScaffoldMessengerState>();
   late final _router = GoRouter(
     // Pictures of a page are taken without a finger that goes there.
     initialLocation: kDebugMode ? Platform.environment['YFCM_PAGE'] ?? '/' : '/',
@@ -93,6 +100,10 @@ class _YfcmAppState extends State<YfcmApp> {
         path: '/print/:id',
         pageBuilder: (_, s) => _over(s, PrintPage(id: s.pathParameters['id']!)),
       ),
+      GoRoute(path: '/batch', pageBuilder: (_, s) => _over(s, const BatchPage())),
+      GoRoute(path: '/compare/:id', pageBuilder: (_, s) => _over(s, ComparePage(s.pathParameters['id']!))),
+      GoRoute(path: '/keys', pageBuilder: (_, s) => _over(s, const KeysPage())),
+      GoRoute(path: '/backup', pageBuilder: (_, s) => _over(s, const BackupPage())),
     ],
   );
 
@@ -145,11 +156,14 @@ class _YfcmAppState extends State<YfcmApp> {
     theme: yfTheme(YfBrand.yfcm.light),
     darkTheme: yfTheme(YfBrand.yfcm.dark),
     routerConfig: _router,
-    builder: (_, child) => HandedDoor(
-      router: _router,
-      onPhotos: (context, ref, paths) => bringFiles(context, ref, [for (final p in paths) File(p)]),
-      child: child!,
-    ),
+    scaffoldMessengerKey: _words,
+    builder: (_, child) => isDesk
+        ? DeskShell(router: _router, words: _words, child: child!)
+        : HandedDoor(
+            router: _router,
+            onPhotos: (context, ref, paths) => bringFiles(context, ref, [for (final p in paths) File(p)]),
+            child: child!,
+          ),
   );
 }
 

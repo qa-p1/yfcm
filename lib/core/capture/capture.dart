@@ -16,6 +16,7 @@ class Lens {
     this.raw = false,
     this.maxZoom = 5,
     this.name = '',
+    this.light = true,
   });
 
   factory Lens.read(Map<Object?, Object?> m) => Lens(
@@ -28,6 +29,7 @@ class Lens {
     raw: (m['raw'] as bool?) ?? false,
     maxZoom: ((m['maxZoom'] as num?) ?? 5).toDouble(),
     name: (m['name'] as String?) ?? '',
+    light: (m['light'] as bool?) ?? true,
   );
 
   final String id;
@@ -41,6 +43,9 @@ class Lens {
   final bool raw;
   final double maxZoom;
   final String name;
+
+  /// Whether a person can make it brighter or darker. Some webcams cannot.
+  final bool light;
 }
 
 enum FlashMode { off, on, auto, always }

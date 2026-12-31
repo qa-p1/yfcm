@@ -59,11 +59,7 @@ class _YfTideState extends State<YfTide> with SingleTickerProviderStateMixin {
       duration: context.yfCalm ? Duration.zero : YfMotion.tide,
       curve: Curves.easeOutCubic,
       builder: (context, f, child) => CustomPaint(
-        painter: _TidePainter(
-          fraction: widget.fraction == null ? null : f.clamp(0, 1),
-          color: color,
-          wave: _wave,
-        ),
+        painter: _TidePainter(fraction: widget.fraction == null ? null : f.clamp(0, 1), color: color, wave: _wave),
         child: child,
       ),
       child: widget.child,
@@ -72,8 +68,7 @@ class _YfTideState extends State<YfTide> with SingleTickerProviderStateMixin {
 }
 
 class _TidePainter extends CustomPainter {
-  _TidePainter({required this.fraction, required this.color, required this.wave})
-    : super(repaint: wave);
+  _TidePainter({required this.fraction, required this.color, required this.wave}) : super(repaint: wave);
 
   final double? fraction;
   final Color color;
@@ -87,9 +82,8 @@ class _TidePainter extends CustomPainter {
     if (f == null) {
       final w = size.width * 0.35;
       final rect = Rect.fromLTWH(t * (size.width + w) - w, 0, w, size.height);
-      paint.shader = LinearGradient(
-        colors: [color.withValues(alpha: 0), color, color.withValues(alpha: 0)],
-      ).createShader(rect);
+      paint.shader = LinearGradient(colors: [color.withValues(alpha: 0), color, color.withValues(alpha: 0)])
+          .createShader(rect);
       canvas.drawRect(rect, paint);
       return;
     }

@@ -72,10 +72,8 @@ class _YfPressState extends State<YfPress> {
               onLongPress: widget.onLongPress,
               onSecondaryTap: widget.onLongPress,
               onHighlightChanged: (v) => setState(() => _down = v),
-              onFocusChange: (v) => setState(
-                () => _focus =
-                    FocusManager.instance.highlightMode == FocusHighlightMode.traditional && v,
-              ),
+              onFocusChange: (v) =>
+                  setState(() => _focus = FocusManager.instance.highlightMode == FocusHighlightMode.traditional && v),
               splashColor: p.accent.withValues(alpha: 0.10),
               highlightColor: p.ink.withValues(alpha: 0.03),
               hoverColor: p.ink.withValues(alpha: 0.04),

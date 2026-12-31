@@ -64,10 +64,7 @@ class YfPage extends StatelessWidget {
           children: [
             Expanded(
               child: itemBuilder == null
-                  ? SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-                      child: head,
-                    )
+                  ? SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 28), child: head)
                   : CustomScrollView(
                       slivers: [
                         SliverPadding(
@@ -85,8 +82,7 @@ class YfPage extends StatelessWidget {
                       ],
                     ),
             ),
-            if (bottom != null)
-              Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: centred(bottom!)),
+            if (bottom != null) Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: centred(bottom!)),
           ],
         ),
       ),
@@ -112,11 +108,7 @@ class YfTopBar extends StatelessWidget {
           if (canGoBack)
             Transform.translate(
               offset: const Offset(-10, 0),
-              child: YfIconButton(
-                icon: Ph.arrowLeft,
-                label: 'Back',
-                onTap: () => Navigator.of(context).maybePop(),
-              ),
+              child: YfIconButton(icon: Ph.arrowLeft, label: 'Back', onTap: () => Navigator.of(context).maybePop()),
             ),
           Expanded(
             child: Semantics(
@@ -198,11 +190,7 @@ class YfShell extends StatelessWidget {
                             for (var i = 0; i < items.length; i++)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 4),
-                                child: _NavButton(
-                                  item: items[i],
-                                  selected: i == index,
-                                  onTap: () => onSelect(i),
-                                ),
+                                child: _NavButton(item: items[i], selected: i == index, onTap: () => onSelect(i)),
                               ),
                             const Spacer(),
                             if (footer != null) ...[const SizedBox(height: 20), footer!],
@@ -257,11 +245,7 @@ class _NavButton extends StatelessWidget {
 /// Opens a sheet: from the bottom on phones, a centred card on wide screens.
 /// With [scrolls] false the content scrolls by itself, so it can keep a button
 /// in view below.
-Future<T?> showYfSheet<T>(
-  BuildContext context, {
-  required WidgetBuilder builder,
-  bool scrolls = true,
-}) {
+Future<T?> showYfSheet<T>(BuildContext context, {required WidgetBuilder builder, bool scrolls = true}) {
   final p = context.yf;
   Widget body(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
@@ -271,10 +255,7 @@ Future<T?> showYfSheet<T>(
     return showDialog<T>(
       context: context,
       builder: (context) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: body(context),
-        ),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: body(context)),
       ),
     );
   }

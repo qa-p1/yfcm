@@ -1,6 +1,21 @@
 //! RAW files that the test makes itself, in every way in which they are packed.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
-use yfcm_engine::{Raw, open_dng};
+use yfcm_core::Exif;
+use yfcm_engine::{EngineError, Raw as Opened, f16, open_raw};
+
+struct Raw {
+    wide: u32,
+    high: u32,
+    light: Vec<f16>,
+    exif: Exif,
+}
+
+fn open_dng(data: &[u8]) -> Result<Option<Raw>, EngineError> {
+    Ok(match open_raw(data, 0)? {
+        Some(Opened::Light { wide, high, light, exif }) => Some(Raw { wide, high, light, exif }),
+        _ => None,
+    })
+}
 
 /// How a file is made.
 #[derive(Clone, Copy)]
@@ -292,7 +307,7 @@ fn a_lamp_is_white_and_not_pink() {
 
 #[test]
 fn broken_files_are_errors_and_strange_ones_nothing() {
-    assert!(open_dng(b"II*\0").is_err());
+    assert!(open_dng(b"II*\0").unwrap().is_none());
     assert!(open_dng(b"no picture").unwrap().is_none());
     // A TIFF that is no DNG.
     assert!(open_dng(b"II*\0\x08\0\0\0\0\0\0\0\0\0").unwrap().is_none());

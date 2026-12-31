@@ -58,13 +58,7 @@ class YfCard extends StatelessWidget {
       body = YfTide(fraction: progress, color: tide, active: active, child: body);
     }
     if (onTap != null) {
-      return YfPress(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        radius: radius,
-        color: color ?? p.surface,
-        child: body,
-      );
+      return YfPress(onTap: onTap, onLongPress: onLongPress, radius: radius, color: color ?? p.surface, child: body);
     }
     return Material(
       color: color ?? p.surface,
@@ -104,14 +98,7 @@ class YfBadge extends StatelessWidget {
 /// Icon, title, one line of detail, and something on the right. With [onTap]
 /// and no [trailing] it ends in a chevron.
 class YfRow extends StatelessWidget {
-  const YfRow({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.detail,
-    this.trailing,
-    this.onTap,
-  });
+  const YfRow({super.key, required this.icon, required this.title, this.detail, this.trailing, this.onTap});
 
   final IconData icon;
   final String title;
@@ -199,11 +186,7 @@ class YfSwitch extends StatelessWidget {
     width: 48,
     height: YfSize.minTap,
     child: FittedBox(
-      child: Switch(
-        value: value,
-        onChanged: onChanged,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
+      child: Switch(value: value, onChanged: onChanged, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
     ),
   );
 }
@@ -244,10 +227,7 @@ class YfSliderRow extends StatelessWidget {
       height: YfSize.minTap,
       child: Row(
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 20, color: p.inkSoft),
-            const SizedBox(width: YfSpace.m),
-          ],
+          if (icon != null) ...[Icon(icon, size: 20, color: p.inkSoft), const SizedBox(width: YfSpace.m)],
           SizedBox(
             width: labelWidth,
             child: ExcludeSemantics(
@@ -316,13 +296,7 @@ class YfSection extends StatelessWidget {
 
 /// An empty screen: one icon, one line, one thing to do.
 class YfEmpty extends StatelessWidget {
-  const YfEmpty({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.detail,
-    this.action,
-  });
+  const YfEmpty({super.key, required this.icon, required this.title, required this.detail, this.action});
 
   final IconData icon;
   final String title;

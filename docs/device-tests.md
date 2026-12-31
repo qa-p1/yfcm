@@ -138,3 +138,34 @@ Needs a printer with paper of 10 by 15 cm. `PaperDoor.swift` and `PaperDoor.kt` 
 2. Print two strips of the booth on one paper. Measure: each is 5 cm wide, and the cut is in the middle. Then passport photos of 35 by 45 mm: each measures 35 by 45, give or take half a millimetre.
 3. Cancel the window: no message about an error, and the page is as before.
 4. Computers: the button opens the PDF. Print it at 100 percent and measure again.
+## Computers
+
+**Linux, with a real webcam**
+
+1. Open yfcm. The picture is there in under two seconds, upright, with right colours. Pull the cable: the start page comes. Put it back: the picture comes by itself.
+2. Open the camera in another program first, then yfcm: it says that another program has it. Close the other one and try again.
+3. Take a photo. Compare its size with the largest one that `v4l2-ctl --list-formats-ext` names.
+4. On GNOME with Wayland, KDE and one of the small desktops: drop a folder from the file manager, take a part of the screen, press F11, close and open. The window is where it was, except under Wayland, which does not allow it.
+5. Install the deb, right click a photo, "Open with", yfcm. While it is open do it again with another photo: no second window.
+6. Start the AppImage on a system that is not Debian.
+
+**Windows 10 and 11**
+
+1. Run the installer without admin rights. Start yfcm. The picture of the camera is there, not upside down, with right colours. Try a second camera with W, and a virtual one.
+2. Turn the camera off under Settings, Privacy. yfcm says that it is not allowed, and its button opens that page. Let another program hold the camera: yfcm says so.
+3. Open a HEIC photo and a RAW file. They look like in Photos, only with the camera on it. RAW needs the RAW extension of Microsoft.
+4. In a terminal: `yfcm version`, `yfcm develop photo.jpg --camera ruby --out out.jpg`, `echo %ERRORLEVEL%`. The words stand in the console and the prompt waits for the end. `yfcm photo.jpg` opens the window.
+5. Drop files and folders onto the window. "Open with" while yfcm is open brings that window to the front with the photo.
+6. Move and grow the window, also onto a second screen, close it, open it. Unplug that screen and open it once more.
+7. Take a part of the screen. Uninstall: the shots in `%LOCALAPPDATA%\yfcm` stay.
+
+**Mac with macOS 13 or newer, one with Apple silicon and one with Intel**
+
+1. Open the dmg, drag yfcm to the applications, open it. Allow the camera: the picture is there and the colours are right.
+2. Hold an iPhone near it. It appears among the cameras (W). Take a photo with it and look at its size.
+3. Buttons and sliders all over the window take clicks, the wheel zooms, and files dropped from Finder open. The view that catches drops lies over the page, so this must be seen.
+4. Save to the photos: the question comes once. Refuse it, a sentence says what to do.
+5. Many photos: choose a folder to watch, close yfcm, put a photo in, open yfcm. It is developed without a question. Then choose a folder for finished photos, close and open yfcm, and develop one more into it. Without a choice they lie in Pictures, yfcm.
+   Save a backup onto the desktop, stop it in the middle, choose the same file again. It goes on, and a third time says that it is checked.
+6. `/Applications/yfcm.app/Contents/Helpers/yfcm develop photo.heic --camera ruby --out out.jpg`, also through a link in `/usr/local/bin`.
+7. Share a photo: the list of the system opens at the lower edge. All entries of the menu work.

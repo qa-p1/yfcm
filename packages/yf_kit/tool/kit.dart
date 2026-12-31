@@ -7,15 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 final _root = File.fromUri(Platform.script).parent.parent;
-const _parts = [
-  'lib',
-  'fonts',
-  'test',
-  'tool',
-  'README.md',
-  'pubspec.yaml',
-  'analysis_options.yaml',
-];
+const _parts = ['lib', 'fonts', 'test', 'tool', 'README.md', 'pubspec.yaml', 'analysis_options.yaml'];
 
 List<File> _files() => [
   for (final part in _parts)

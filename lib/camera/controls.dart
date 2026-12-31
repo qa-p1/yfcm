@@ -80,7 +80,7 @@ class _ControlsState extends ConsumerState<Controls> {
                 else if (open is PanelTool)
                   ToolPanel(open)
                 else ...[
-                  const _Light(),
+                  if (now.canLight) const _Light(),
                   const Row(
                     children: [
                       Expanded(child: _Strength()),

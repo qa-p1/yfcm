@@ -11,4 +11,4 @@ PRODUCT_NAME = yfcm
 PRODUCT_BUNDLE_IDENTIFIER = io.github.qap1.yfcm
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 io.github.qap1. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 the yfcm contributors. MIT License.

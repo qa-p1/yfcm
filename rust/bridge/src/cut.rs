@@ -1,6 +1,6 @@
 //! From an original and a recipe to a picture: opening, cutting, developing.
 use yfcm_core::Recipe;
-use yfcm_engine::{Look, Negative, Picture, Sheet, Shot, Source, View, open_photo};
+use yfcm_engine::{Look, Negative, Picture, Raw, Sheet, Shot, Source, View, open_photo, open_raw};
 
 use crate::{
     api::photo::Develop,
@@ -31,26 +31,34 @@ pub fn open(path: &str, longest: u32, zoom: f32) -> Result<(Source, yfcm_core::E
     let finished = |o: yfcm_engine::Opened| {
         Source::screen(&gpu, o.wide, o.high, &o.rgba).map(|s| (s, o.exif)).map_err(|e| e.to_string())
     };
-    let light = |w, h, light: &[yfcm_engine::f16], exif| {
-        Source::linear(&gpu, w, h, light).map(|s| (s, exif)).map_err(|e| e.to_string())
-    };
-    // Apple gives the light of a RAW file. Other systems give a finished picture or nothing, so there it is opened by us
-    // first, and by the system when it is of a kind that we do not know.
-    if !cfg!(target_vendor = "apple")
-        && let Some(r) = yfcm_engine::open_dng(&data).map_err(|e| e.to_string())?
-    {
-        return light(r.wide, r.high, &r.light, r.exif);
-    }
     if let Some(o) = open_photo(&data).map_err(|e| e.to_string())? {
         return finished(o);
     }
-    drop(data);
-    let enough = (longest as f32 * zoom.max(1.0) * 1.5) as u32;
-    match open_by_system(path, enough) {
-        Some(Seen::Finished(o)) => finished(o),
-        Some(Seen::Light((w, h, l), exif)) => light(w, h, &l, exif),
-        None => Err("this kind of file is not known here".into()),
+    match open_other(path, data, longest, zoom)? {
+        Seen::Finished(o) => finished(o),
+        Seen::Light((w, h, l), exif) => Source::linear(&gpu, w, h, &l).map(|s| (s, exif)).map_err(|e| e.to_string()),
     }
+}
+
+/// Opens what is neither a JPEG nor a PNG. Apple gives the light of a RAW file. Other systems give a finished picture or
+/// nothing, so there our own reader comes first, and what a camera put into its file as a finished picture comes last.
+pub fn open_other(path: &str, data: Vec<u8>, longest: u32, zoom: f32) -> Result<Seen, String> {
+    let enough = (longest as f32 * zoom.max(1.0) * 1.5) as u32;
+    let ours = |data: &[u8]| {
+        open_raw(data, enough).map_err(|e| e.to_string()).map(|r| {
+            r.map(|r| match r {
+                Raw::Light { wide, high, light, exif } => Seen::Light((wide, high, light), exif),
+                Raw::Finished(o) => Seen::Finished(o),
+            })
+        })
+    };
+    let first = if cfg!(target_vendor = "apple") { None } else { ours(&data)? };
+    if let Some(Seen::Light(..)) = first {
+        return first.ok_or_else(String::new);
+    }
+    let system = open_by_system(path, enough);
+    let last = if system.is_none() && first.is_none() { ours(&data)? } else { first };
+    system.or(last).ok_or_else(|| "this kind of file is not known here".into())
 }
 
 /// How a picture is cut out of its original: all that a shot needs but the dice.

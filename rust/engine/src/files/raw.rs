@@ -1,655 +1,784 @@
-//! The light of a RAW file in the open DNG format, for systems that cannot open one. Written from the published
-//! description of the format: sensors with a pattern of two by two, or with all three colours, unpacked or packed without
-//! loss.
+//! RAW files, for systems that cannot open them by themselves: DNG as linear light, and of the files of real cameras the
+//! finished picture that the camera put into them. All of these are TIFF files.
 use half::f16;
 use yfcm_core::{Exif, read_exif};
+use zune_jpeg::zune_core::bytestream::ZCursor;
 
-use crate::EngineError;
+use super::{Opened, open_photo};
+use crate::{EngineError, files::ljpeg};
 
-/// Linear light, middle grey at 0.18, four halves for each pixel.
+/// What was in a RAW file. It lies as in the file: `exif.orientation` says how it is turned.
 #[derive(Clone, Debug)]
-pub struct Raw {
-    pub wide: u32,
-    pub high: u32,
-    pub light: Vec<f16>,
-    pub exif: Exif,
+pub enum Raw {
+    /// Linear light in the colours of sRGB, four numbers for each pixel.
+    Light { wide: u32, high: u32, light: Vec<f16>, exif: Exif },
+    /// The finished picture of the camera, because its own kind of RAW is not known here.
+    Finished(Opened),
 }
 
-/// The most pixels that are believed. More is a broken file.
-const MOST: usize = 250_000_000;
+fn broken(why: &str) -> EngineError {
+    EngineError::Size(format!("this RAW file cannot be read: {why}"))
+}
+
+/// Opens a RAW file. `None` when it is no such file, or one that is not known. When `longest` pixels are enough, a large one
+/// is made in half its size, which is much quicker.
+pub fn open_raw(data: &[u8], longest: u32) -> Result<Option<Raw>, EngineError> {
+    let Some(t) = Tiff::of(data) else { return Ok(None) };
+    let folders = t.folders();
+    let exif = read_exif(data).unwrap_or_default();
+    if let Some(main) = folders.first().filter(|f| f.has(DNG_VERSION)) {
+        let best = (folders.iter())
+            .filter(|f| f.n(KIND).unwrap_or(0) == 0 && matches!(f.n(PHOTOMETRIC), Some(MOSAIC | LINEAR)))
+            .max_by_key(|f| f.n(WIDE).unwrap_or(0) * f.n(HIGH).unwrap_or(0));
+        if let Some(best) = best
+            && let Some((wide, high, light)) = light(&t, main, best, longest)?
+        {
+            return Ok(Some(Raw::Light { wide, high, light, exif }));
+        }
+    }
+    Ok(preview(&t, &folders).map(|o| Raw::Finished(Opened { exif, ..o })))
+}
+
+// ---- the file ----
+
+const KIND: u16 = 0xFE;
+const WIDE: u16 = 0x100;
+const HIGH: u16 = 0x101;
+const BITS: u16 = 0x102;
+const PACKING: u16 = 0x103;
+const PHOTOMETRIC: u16 = 0x106;
+const STRIPS: u16 = 0x111;
+const SAMPLES: u16 = 0x115;
+const ROWS: u16 = 0x116;
+const STRIP_BYTES: u16 = 0x117;
+const TILE_WIDE: u16 = 0x142;
+const TILE_HIGH: u16 = 0x143;
+const TILES: u16 = 0x144;
+const TILE_BYTES: u16 = 0x145;
+const INSIDE: u16 = 0x14A;
+const JPEG_AT: u16 = 0x201;
+const JPEG_BYTES: u16 = 0x202;
+const PATTERN: u16 = 0x828E;
+const PATTERN_SIZE: u16 = 0x828D;
+const DNG_VERSION: u16 = 0xC612;
+const TABLE: u16 = 0xC618;
+const BLACK_SIZE: u16 = 0xC619;
+const BLACK: u16 = 0xC61A;
+const WHITE: u16 = 0xC61D;
+const CROP_FROM: u16 = 0xC61F;
+const CROP_SIZE: u16 = 0xC620;
+const COLOUR_1: u16 = 0xC621;
+const COLOUR_2: u16 = 0xC622;
+const NEUTRAL: u16 = 0xC628;
+const WHITE_AT: u16 = 0xC629;
+const BRIGHTER: u16 = 0xC62A;
+const LAMP_1: u16 = 0xC65A;
+const LAMP_2: u16 = 0xC65B;
+const ACTIVE: u16 = 0xC68D;
+const FORWARD_1: u16 = 0xC714;
+const FORWARD_2: u16 = 0xC715;
+
+/// Colours in a mosaic, and light that has all three in each pixel.
+const MOSAIC: usize = 32_803;
+const LINEAR: usize = 34_892;
 
 struct Tiff<'a> {
     b: &'a [u8],
     little: bool,
 }
-type Entry = (u16, u16, usize, usize);
-impl Tiff<'_> {
-    fn n(&self, at: usize, len: usize) -> Option<usize> {
-        let b = self.b.get(at..at.checked_add(len)?)?;
-        let join = |v: usize, x: &u8| v << 8 | *x as usize;
-        Some(if self.little { b.iter().rev().fold(0, join) } else { b.iter().fold(0, join) })
-    }
 
-    /// Tag, kind, count and place of the values, and where the next list is.
-    fn list(&self, at: usize) -> Option<Vec<Entry>> {
-        let count = self.n(at, 2)?;
-        (0..count)
-            .map(|i| {
-                let e = at + 2 + i * 12;
-                let (tag, kind, n) = (self.n(e, 2)?, self.n(e + 2, 2)?, self.n(e + 4, 4)?);
-                let size = Self::size(kind as u16).saturating_mul(n);
-                Some((tag as u16, kind as u16, n, if size <= 4 { e + 8 } else { self.n(e + 8, 4)? }))
-            })
-            .collect()
-    }
-
-    fn size(kind: u16) -> usize {
-        match kind {
-            3 | 8 => 2,
-            4 | 9 | 11 => 4,
-            5 | 10 | 12 => 8,
-            _ => 1,
-        }
-    }
-
-    fn values(&self, list: &[Entry], tag: u16) -> Vec<f64> {
-        let Some((_, kind, count, at)) = list.iter().find(|e| e.0 == tag) else { return Vec::new() };
-        let signed = |v: usize, bits: u32| ((v as i64) << (64 - bits)) >> (64 - bits);
-        (0..(*count).min(1 << 20))
-            .map_while(|i| {
-                let a = at + i * Self::size(*kind);
-                Some(match kind {
-                    3 => self.n(a, 2)? as f64,
-                    4 => self.n(a, 4)? as f64,
-                    5 => self.n(a, 4)? as f64 / self.n(a + 4, 4)?.max(1) as f64,
-                    8 => signed(self.n(a, 2)?, 16) as f64,
-                    9 => signed(self.n(a, 4)?, 32) as f64,
-                    10 => signed(self.n(a, 4)?, 32) as f64 / signed(self.n(a + 4, 4)?, 32).max(1) as f64,
-                    11 => f64::from(f32::from_bits(self.n(a, 4)? as u32)),
-                    12 => f64::from_bits(self.n(a, 8)? as u64),
-                    _ => self.n(a, 1)? as f64,
-                })
-            })
-            .collect()
-    }
+/// One list of tags: tag, type, how many, and where they are.
+struct Folder<'a> {
+    t: &'a Tiff<'a>,
+    tags: Vec<(u16, u16, usize, usize)>,
 }
 
-/// `None` when it is no DNG, or one of a kind that is not read here.
-pub fn open_dng(b: &[u8]) -> Result<Option<Raw>, EngineError> {
-    let little = match b.get(..4) {
-        Some(b"II*\0") => true,
-        Some(b"MM\0*") => false,
-        _ => return Ok(None),
-    };
-    let t = Tiff { b, little };
-    let broken = |why: &str| EngineError::Size(format!("this RAW file cannot be read: {why}"));
-    let main = t.n(4, 4).and_then(|at| t.list(at)).ok_or_else(|| broken("no list"))?;
-    // The version of DNG is what makes it one.
-    if t.values(&main, 50_706).is_empty() {
-        return Ok(None);
-    }
-    let mut lists = vec![main.clone()];
-    lists.extend(t.values(&main, 330).iter().filter_map(|at| t.list(*at as usize)));
-    let is_raw = |l: &&Vec<Entry>| {
-        let one = |tag| t.values(l, tag).first().copied();
-        one(254).unwrap_or(0.0) == 0.0 && matches!(one(262), Some(32_803.0 | 34_892.0))
-    };
-    let Some(l) = lists.iter().find(is_raw) else { return Ok(None) };
-    let own = |tag| t.values(l, tag);
-    let first = |tag, usual: f64| own(tag).first().copied().unwrap_or(usual);
-
-    let (w, h) = (first(256, 0.0) as usize, first(257, 0.0) as usize);
-    let mosaic = first(262, 0.0) == 32_803.0;
-    let each = if mosaic { 1 } else { first(277, 3.0) as usize };
-    let bits = first(258, 16.0) as u32;
-    let packing = first(259, 1.0) as u32;
-    let square = own(33_421);
-    if w < 4 || h < 4 || w.saturating_mul(h) > MOST {
-        return Err(broken("a strange size"));
-    }
-    if !matches!(packing, 1 | 7)
-        || !matches!(bits, 8..=16)
-        || (mosaic && square != [2.0, 2.0])
-        || (!mosaic && each != 3)
-        || first(339, 1.0) != 1.0
-    {
-        return Ok(None);
+impl<'a> Tiff<'a> {
+    fn of(b: &'a [u8]) -> Option<Self> {
+        let little = match b.get(..4)? {
+            // The second number is another one in the files of two makers.
+            [0x49, 0x49, 0x2A | 0x55 | 0x52, 0x00 | 0x4F] => true,
+            [0x4D, 0x4D, 0x00 | 0x4F, 0x2A | 0x52] => false,
+            _ => return None,
+        };
+        Some(Self { b, little })
     }
 
-    // Tiles or strips, it is the same.
-    let (tw, th, offsets, counts) = if own(324).is_empty() {
-        (w, first(278, h as f64) as usize, own(273), own(279))
-    } else {
-        (first(322, 0.0) as usize, first(323, 0.0) as usize, own(324), own(325))
-    };
-    let across = w.div_ceil(tw.max(1));
-    if tw == 0
-        || th == 0
-        || tw > 4 * w + 4096
-        || offsets.len() < across * h.div_ceil(th)
-        || counts.len() < offsets.len()
-    {
-        return Err(broken("parts are missing"));
+    fn n(&self, at: usize, len: usize) -> Option<u64> {
+        let s = self.b.get(at..at.checked_add(len)?)?;
+        let add = |n: u64, v: &u8| n << 8 | u64::from(*v);
+        Some(if self.little { s.iter().rev().fold(0, add) } else { s.iter().fold(0, add) })
     }
-    let mut cells = vec![0u16; w * h * each];
-    let parts: Vec<Option<Vec<u16>>> = std::thread::scope(|s| {
-        let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
-        let (offsets, counts, t) = (&offsets, &counts, &t);
-        let jobs: Vec<_> = (0..threads)
-            .map(|k| {
-                s.spawn(move || {
-                    (k..offsets.len())
-                        .step_by(threads)
-                        .map(|i| {
-                            let data = t.b.get(offsets[i] as usize..(offsets[i] + counts[i]) as usize)?;
-                            let rows = if tw == w { th.min(h.saturating_sub(i * th)) } else { th };
-                            let cells =
-                                if packing == 7 { unpack(data)? } else { plain(data, tw * each, rows, bits, little)? };
-                            (cells.len() >= tw * rows * each).then_some(cells)
-                        })
-                        .collect::<Vec<_>>()
-                })
+
+    fn folder(&'a self, at: usize) -> Option<(Folder<'a>, usize)> {
+        let count = self.n(at, 2)? as usize;
+        let tags = (0..count.min(1024))
+            .filter_map(|i| {
+                let e = at + 2 + i * 12;
+                let (tag, ty, n) = (self.n(e, 2)? as u16, self.n(e + 2, 2)? as u16, self.n(e + 4, 4)? as usize);
+                let far = n.checked_mul(size_of_type(ty))? > 4;
+                Some((tag, ty, n, if far { self.n(e + 8, 4)? as usize } else { e + 8 }))
             })
             .collect();
-        let mut out: Vec<_> = (0..offsets.len()).map(|_| None).collect();
-        for (k, j) in jobs.into_iter().enumerate() {
-            for (i, p) in j.join().unwrap_or_default().into_iter().enumerate() {
-                out[k + i * threads] = p;
+        Some((Folder { t: self, tags }, self.n(at + 2 + count * 12, 4).unwrap_or(0) as usize))
+    }
+
+    /// The main list first, then all others, also those that are inside of one.
+    fn folders(&'a self) -> Vec<Folder<'a>> {
+        let mut out: Vec<Folder<'a>> = Vec::new();
+        let (mut open, mut seen) = (vec![self.n(4, 4).unwrap_or(0) as usize], Vec::new());
+        while let Some(at) = open.pop() {
+            // A list that names itself must not go on for ever.
+            if at == 0 || seen.contains(&at) || out.len() >= 32 {
+                continue;
             }
+            seen.push(at);
+            let Some((f, next)) = self.folder(at) else { continue };
+            open.push(next);
+            open.extend(f.all(INSIDE).iter().map(|v| *v as usize));
+            out.push(f);
         }
         out
-    });
-    for (i, part) in parts.into_iter().enumerate().take(across * h.div_ceil(th)) {
-        let part = part.ok_or_else(|| broken("a part is damaged"))?;
-        let (x, y) = (i % across * tw, i / across * th);
-        let n = tw.min(w - x) * each;
-        for j in 0..th.min(h - y) {
-            let to = ((y + j) * w + x) * each;
-            cells[to..to + n].copy_from_slice(&part[j * tw * each..j * tw * each + n]);
-        }
+    }
+}
+
+fn size_of_type(ty: u16) -> usize {
+    match ty {
+        3 | 8 => 2,
+        4 | 9 | 11 | 13 => 4,
+        5 | 10 | 12 => 8,
+        _ => 1,
+    }
+}
+
+impl Folder<'_> {
+    fn has(&self, tag: u16) -> bool {
+        self.tags.iter().any(|t| t.0 == tag)
     }
 
-    // From the numbers of the sensor to parts of all light it can take.
-    let line = own(50_712);
-    if !line.is_empty() {
-        cells.iter_mut().for_each(|c| *c = line[(*c as usize).min(line.len() - 1)] as u16);
-    }
-    let whole = own(50_829);
-    let area = if whole.len() == 4 { [0, 1, 2, 3].map(|i| whole[i] as usize) } else { [0, 0, h, w] };
-    let [top, left, bottom, right] = area;
-    if bottom > h || right > w || top + 4 > bottom || left + 4 > right {
-        return Err(broken("a strange place"));
-    }
-    let black = own(50_714);
-    let repeat = own(50_713);
-    let (br, bc) = if repeat.len() == 2 { (repeat[0].max(1.0) as usize, repeat[1].max(1.0) as usize) } else { (1, 1) };
-    let white = own(50_717);
-    let dark = |y: usize, x: usize, k: usize| {
-        let i = ((y % br) * bc + x % bc) * each + k;
-        black.get(i).or(black.first()).copied().unwrap_or(0.0) as f32
-    };
-    let most = |k: usize| white.get(k).or(white.first()).copied().unwrap_or(f64::from((1u32 << bits) - 1)) as f32;
-
-    let colours = Colours::read(&t, &main)?;
-    let (rw, rh) = (right - left, bottom - top);
-    let pattern: Vec<usize> = own(33_422).iter().map(|v| *v as usize).collect();
-    if mosaic && (pattern.len() < 4 || pattern.iter().any(|p| *p > 2)) {
-        return Ok(None);
-    }
-    let at = |y: usize, x: usize| pattern[(y % 2) * 2 + x % 2];
-    let rgb = if mosaic {
-        let one: Vec<f32> = (0..rw * rh)
-            .map(|i| {
-                let (y, x) = (i / rw, i % rw);
-                let d = dark(y, x, 0);
-                let v = (f32::from(cells[(top + y) * w + left + x]) - d) / (most(0) - d).max(1.0);
-                v.max(-0.02) * colours.gain[at(y, x)]
-            })
-            .collect();
-        drop(cells);
-        filled(&one, rw, rh, &at)
-    } else {
-        (0..rw * rh)
-            .map(|i| {
-                let (y, x) = (i / rw, i % rw);
-                [0, 1, 2].map(|k| {
-                    let d = dark(y, x, k);
-                    (f32::from(cells[((top + y) * w + left + x) * 3 + k]) - d) / (most(k) - d).max(1.0)
-                        * colours.gain[k]
+    /// All numbers of a tag. A wild count reads only what the file has.
+    fn all(&self, tag: u16) -> Vec<f64> {
+        let Some(&(_, ty, n, at)) = self.tags.iter().find(|t| t.0 == tag) else { return Vec::new() };
+        let each = size_of_type(ty);
+        (0..n)
+            .map_while(|i| {
+                let at = at.checked_add(i.checked_mul(each)?)?;
+                let t = self.t;
+                Some(match ty {
+                    5 => t.n(at, 4)? as f64 / t.n(at + 4, 4)?.max(1) as f64,
+                    10 => f64::from(t.n(at, 4)? as u32 as i32) / f64::from((t.n(at + 4, 4)? as u32 as i32).max(1)),
+                    11 => f64::from(f32::from_bits(t.n(at, 4)? as u32)),
+                    12 => f64::from_bits(t.n(at, 8)?),
+                    6 => f64::from(t.n(at, 1)? as u8 as i8),
+                    8 => f64::from(t.n(at, 2)? as u16 as i16),
+                    9 => f64::from(t.n(at, 4)? as u32 as i32),
+                    _ => t.n(at, each)? as f64,
                 })
             })
             .collect()
-    };
-
-    // What the maker wants to be seen of it.
-    let (from, size) = (own(50_719), own(50_720));
-    let cut = if from.len() == 2 && size.len() == 2 {
-        let (x, y) = (from[0].max(0.0) as usize, from[1].max(0.0) as usize);
-        let (cw, ch) = (size[0] as usize, size[1] as usize);
-        if cw > 3 && ch > 3 && x + cw <= rw && y + ch <= rh { [x, y, cw, ch] } else { [0, 0, rw, rh] }
-    } else {
-        [0, 0, rw, rh]
-    };
-    let ev = t.values(&main, 50_730).first().copied().unwrap_or(0.0).clamp(-4.0, 4.0).exp2() as f32;
-    // Where one colour is full, all are cut there, so that a lamp is white and not pink.
-    let full = colours.gain.iter().copied().fold(f32::MAX, f32::min);
-    let m = colours.to_srgb;
-    let mut light = Vec::with_capacity(cut[2] * cut[3] * 4);
-    for y in cut[1]..cut[1] + cut[3] {
-        for c in &rgb[y * rw + cut[0]..y * rw + cut[0] + cut[2]] {
-            let c = c.map(|v| v.min(full) / full);
-            let out = m.map(|r| (r[0] * c[0] + r[1] * c[1] + r[2] * c[2]) * ev);
-            light.extend([out[0], out[1], out[2], 1.0].map(|v| f16::from_f32(v.max(0.0))));
-        }
     }
-    let mut exif = read_exif(b).unwrap_or_default();
-    exif.orientation = t.values(&main, 274).first().map(|v| *v as u16).or(exif.orientation);
-    Ok(Some(Raw { wide: cut[2] as u32, high: cut[3] as u32, light, exif }))
+
+    fn n(&self, tag: u16) -> Option<usize> {
+        self.all(tag).first().map(|v| *v as usize)
+    }
+
+    fn matrix(&self, tag: u16) -> Option<M> {
+        let v = self.all(tag);
+        (v.len() == 9).then(|| [[v[0], v[1], v[2]], [v[3], v[4], v[5]], [v[6], v[7], v[8]]])
+    }
 }
 
-/// Numbers of 8 to 16 bits that stand close together, each row beginning with a new byte.
-fn plain(data: &[u8], wide: usize, high: usize, bits: u32, little: bool) -> Option<Vec<u16>> {
-    let line = if bits == 16 { wide * 2 } else { (wide * bits as usize).div_ceil(8) };
-    if data.len() < line * high {
-        return None;
-    }
-    let mut out = Vec::with_capacity(wide * high);
-    for row in data.chunks_exact(line).take(high) {
-        match bits {
-            8 => out.extend(row.iter().map(|v| u16::from(*v))),
-            16 => out.extend(
-                row.as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|v| if little { u16::from_le_bytes(*v) } else { u16::from_be_bytes(*v) }),
-            ),
-            _ => {
-                let (mut have, mut n) = (0u32, 0u32);
-                let mut from = row.iter();
-                for _ in 0..wide {
-                    while n < bits {
-                        have = have << 8 | u32::from(*from.next()?);
-                        n += 8;
-                    }
-                    n -= bits;
-                    out.push((have >> n & ((1 << bits) - 1)) as u16);
-                }
-            }
-        }
-    }
-    Some(out)
+/// The largest finished picture that a camera put into its file.
+fn preview(t: &Tiff<'_>, folders: &[Folder<'_>]) -> Option<Opened> {
+    let mut all: Vec<&[u8]> = (folders.iter())
+        .flat_map(|f| {
+            let whole = |at: u16, bytes: u16| {
+                let (a, n) = (f.all(at), f.all(bytes));
+                (a.len() == 1 && n.len() == 1).then(|| (a[0] as usize, n[0] as usize))
+            };
+            [whole(JPEG_AT, JPEG_BYTES), whole(STRIPS, STRIP_BYTES)]
+        })
+        .flatten()
+        .filter_map(|(at, n)| t.b.get(at..at.checked_add(n)?))
+        // RAW data can be packed like a JPEG as well, but not as one that a screen knows.
+        .filter(|b| {
+            b.starts_with(&[0xFF, 0xD8]) && zune_jpeg::JpegDecoder::new(ZCursor::new(b)).decode_headers().is_ok()
+        })
+        .collect();
+    all.sort_by_key(|b| std::cmp::Reverse(b.len()));
+    all.into_iter().find_map(|b| open_photo(b).ok().flatten())
 }
 
-/// A JPEG without loss, as DNG uses it: numbers of up to 16 bits, each told from its neighbours.
-fn unpack(d: &[u8]) -> Option<Vec<u16>> {
-    struct Tree {
-        /// For each sixteen bits that may come: how long the word is and what it says.
-        look: Vec<(u8, u8)>,
-    }
-    let two = |at: usize| Some(usize::from(*d.get(at)?) << 8 | usize::from(*d.get(at + 1)?));
-    if two(0)? != 0xFFD8 {
-        return None;
-    }
-    let mut trees: [Option<Tree>; 4] = [None, None, None, None];
-    let (mut wide, mut high, mut count, mut depth, mut every) = (0usize, 0usize, 0usize, 0u32, 0usize);
-    let mut at = 2;
-    let (which, how, shift) = loop {
-        let mark = two(at)?;
-        let long = two(at + 2)?;
-        let b = d.get(at + 4..at + 2 + long)?;
-        match mark {
-            0xFFC3 => {
-                depth = u32::from(*b.first()?);
-                (high, wide, count) = (two(at + 5)?, two(at + 7)?, usize::from(*b.get(5)?));
-            }
-            0xFFC4 => {
-                let mut i = 0;
-                while i + 17 <= b.len() {
-                    let id = usize::from(b[i] & 15);
-                    let lengths = &b[i + 1..i + 17];
-                    let all: usize = lengths.iter().map(|v| usize::from(*v)).sum();
-                    let words = b.get(i + 17..i + 17 + all)?;
-                    let mut look = vec![(0u8, 0u8); 1 << 16];
-                    let (mut code, mut n) = (0usize, 0);
-                    for (k, c) in lengths.iter().enumerate() {
-                        for _ in 0..*c {
-                            let free = 15 - k;
-                            look.get_mut(code << free..(code + 1) << free)?.fill((k as u8 + 1, words[n]));
-                            (code, n) = (code + 1, n + 1);
-                        }
-                        code <<= 1;
-                    }
-                    *trees.get_mut(id)? = Some(Tree { look });
-                    i += 17 + all;
-                }
-            }
-            0xFFDD => every = two(at + 4)?,
-            0xFFDA => {
-                let n = usize::from(*b.first()?);
-                let which: Vec<usize> = (0..n).filter_map(|i| Some(usize::from(b.get(2 + i * 2)? >> 4))).collect();
-                let how = *b.get(1 + n * 2)?;
-                let shift = u32::from(b.get(3 + n * 2)? & 15);
-                at += 2 + long;
-                break (which, how, shift);
-            }
-            // Pictures with loss are another kind.
-            0xFFC0..=0xFFC2 => return None,
-            _ => {}
-        }
-        at += 2 + long;
-    };
-    if wide == 0
-        || high == 0
-        || which.len() != count
-        || !(1..=4).contains(&count)
-        || !(2..=16).contains(&depth)
-        || wide * high * count > MOST
-    {
-        return None;
-    }
-    let trees: Vec<&Tree> = which.iter().map(|i| trees.get(*i)?.as_ref()).collect::<Option<_>>()?;
-    let line = wide * count;
-    let mut out = vec![0u16; line * high];
-    let (mut have, mut n) = (0u64, 0u32);
-    let fill = |have: &mut u64, n: &mut u32, at: &mut usize| {
-        while *n <= 48 {
-            let b = d.get(*at).copied().unwrap_or(0);
-            if b == 0xFF {
-                if d.get(*at + 1).copied() != Some(0) {
-                    // A mark, or the end. What is still asked for is nothing.
-                    *have <<= 8;
-                    *n += 8;
-                    continue;
-                }
-                *at += 1;
-            }
-            *at += 1;
-            *have = *have << 8 | u64::from(b);
-            *n += 8;
-        }
-    };
-    let first = 1i32 << (depth - shift - 1);
-    let mut left = every;
-    let mut fresh = true;
-    for y in 0..high {
-        for x in 0..wide {
-            if every > 0 && left == 0 {
-                // Everything begins anew after a mark.
-                (have, n) = (0, 0);
-                while two(at).is_some_and(|m| !(0xFFD0..=0xFFD7).contains(&m)) {
-                    at += 1;
-                }
-                at += 2;
-                (left, fresh) = (every, true);
-            }
-            left = left.wrapping_sub(1);
-            for (k, tree) in trees.iter().enumerate() {
-                fill(&mut have, &mut n, &mut at);
-                let (long, size) = tree.look[(have >> (n - 16) & 0xFFFF) as usize];
-                if long == 0 || size > 16 {
-                    return None;
-                }
-                n -= u32::from(long);
-                let size = u32::from(size);
-                let step = match size {
-                    0 => 0,
-                    16 => 32_768,
-                    _ => {
-                        n -= size;
-                        let v = (have >> n & ((1 << size) - 1)) as i32;
-                        if v < 1 << (size - 1) { v - (1 << size) + 1 } else { v }
-                    }
-                };
-                let i = y * line + x * count + k;
-                let (a, b) = (|| i32::from(out[i - count]), || i32::from(out[i - line]));
-                let guess = if fresh {
-                    first
-                } else if y == 0 {
-                    a()
-                } else if x == 0 {
-                    b()
-                } else {
-                    let c = i32::from(out[i - line - count]);
-                    match how {
-                        1 => a(),
-                        2 => b(),
-                        3 => c,
-                        4 => a() + b() - c,
-                        5 => a() + ((b() - c) >> 1),
-                        6 => b() + ((a() - c) >> 1),
-                        7 => (a() + b()) >> 1,
-                        _ => return None,
-                    }
-                };
-                out[i] = (guess + step) as u16;
-            }
-            fresh = false;
-        }
-    }
-    if shift > 0 {
-        out.iter_mut().for_each(|v| *v <<= shift);
-    }
-    Some(out)
-}
+// ---- light ----
 
-type Square = [[f64; 3]; 3];
-fn times(a: &Square, b: &Square) -> Square {
-    a.map(|r| [0, 1, 2].map(|j| r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]))
+type M = [[f64; 3]; 3];
+type V = [f64; 3];
+
+fn times(a: &M, b: &M) -> M {
+    std::array::from_fn(|r| std::array::from_fn(|c| (0..3).map(|i| a[r][i] * b[i][c]).sum()))
 }
-fn on(m: &Square, v: [f64; 3]) -> [f64; 3] {
+fn on(m: &M, v: V) -> V {
     m.map(|r| r[0] * v[0] + r[1] * v[1] + r[2] * v[2])
 }
-fn back(m: &Square) -> Option<Square> {
-    let c = |i: usize, j: usize| {
-        let (a, b) = ((i + 1) % 3, (i + 2) % 3);
-        let (d, e) = ((j + 1) % 3, (j + 2) % 3);
-        m[a][d] * m[b][e] - m[a][e] * m[b][d]
+fn slope(v: V) -> M {
+    [[v[0], 0.0, 0.0], [0.0, v[1], 0.0], [0.0, 0.0, v[2]]]
+}
+fn back(m: &M) -> Option<M> {
+    let c = |r: usize, k: usize| {
+        let (a, b) = ((r + 1) % 3, (r + 2) % 3);
+        let (x, y) = ((k + 1) % 3, (k + 2) % 3);
+        m[a][x] * m[b][y] - m[a][y] * m[b][x]
     };
-    let det = m[0][0] * c(0, 0) + m[0][1] * c(0, 1) + m[0][2] * c(0, 2);
-    (det.abs() > 1e-12).then(|| [0, 1, 2].map(|i| [0, 1, 2].map(|j| c(j, i) / det)))
+    let d = m[0][0] * c(0, 0) + m[0][1] * c(0, 1) + m[0][2] * c(0, 2);
+    (d.abs() > 1e-9).then(|| std::array::from_fn(|r| std::array::from_fn(|k| c(k, r) / d)))
 }
 
-/// The light of a printing room, which the matrices of a DNG speak of.
-const D50: [f64; 3] = [0.9642, 1.0, 0.8249];
-/// From there to the light of the screen.
-const TO_SRGB: Square = [
-    [3.133_856_1, -1.616_866_7, -0.490_614_6],
-    [-0.978_768_4, 1.916_141_5, 0.033_454],
-    [0.071_945_3, -0.228_991_4, 1.405_242_7],
+/// White of the screen and of printing light.
+const D65: V = [0.950_47, 1.0, 1.088_83];
+const D50: V = [0.964_22, 1.0, 0.825_21];
+const TO_SCREEN: M = [
+    [3.240_454_2, -1.537_138_5, -0.498_531_4],
+    [-0.969_266, 1.876_010_8, 0.041_556],
+    [0.055_643_4, -0.204_025_9, 1.057_225_2],
 ];
+/// From colours to what the eye sees them with, after Bradford.
+const EYE: M = [[0.8951, 0.2664, -0.1614], [-0.7502, 1.7135, 0.0367], [0.0389, -0.0685, 1.0296]];
 
-struct Colours {
-    /// What each colour is made stronger by, so that grey is grey. Green is 1.
-    gain: [f32; 3],
-    to_srgb: [[f32; 3]; 3],
+/// Colours seen in the light of `white` as they look by day.
+fn by_day(white: V) -> Option<M> {
+    let (from, to) = (on(&EYE, white), on(&EYE, D65));
+    Some(times(&back(&EYE)?, &times(&slope(std::array::from_fn(|i| to[i] / from[i])), &EYE)))
 }
-impl Colours {
-    fn read(t: &Tiff<'_>, l: &[Entry]) -> Result<Self, EngineError> {
-        let square = |tag| -> Option<Square> {
-            let v = t.values(l, tag);
-            (v.len() == 9).then(|| [0, 1, 2].map(|i| [0, 1, 2].map(|j| v[i * 3 + j])))
-        };
-        let (c1, c2) = (square(50_721), square(50_722));
-        // A sensor that says nothing about its colours is taken as a screen.
-        let Some(first) = c1.or(c2) else {
-            return Ok(Self { gain: [1.0; 3], to_srgb: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]] });
-        };
-        let warm = |tag, usual: f64| -> f64 {
-            match t.values(l, tag).first().copied().unwrap_or(usual) as u32 {
-                17 | 3 => 2856.0,
-                20 => 5503.0,
-                22 => 7504.0,
-                23 => 5003.0,
-                24 => 3200.0,
-                _ => 6504.0,
-            }
-        };
-        let (t1, t2) = (warm(50_778, 17.0), warm(50_779, 21.0));
-        let mix = |a: Square, b: Option<Square>, kelvin: f64| match b {
-            Some(b) if (t1 - t2).abs() > 1.0 => {
-                let k = ((1.0 / kelvin - 1.0 / t2) / (1.0 / t1 - 1.0 / t2)).clamp(0.0, 1.0);
-                [0, 1, 2].map(|i| [0, 1, 2].map(|j| a[i][j] * k + b[i][j] * (1.0 - k)))
-            }
-            _ => a,
-        };
-        let broken = || EngineError::Size("the colours of this RAW file make no sense".into());
-        let said = t.values(l, 50_728);
-        let xy = t.values(l, 50_729);
-        let mut kelvin = 5500.0;
-        let neutral = if said.len() == 3 && said.iter().all(|v| *v > 0.0) {
-            // The matrix depends on the light, and the light is found with the matrix. A few turns are enough.
-            for _ in 0..12 {
-                let m = back(&mix(first, c2, kelvin)).ok_or_else(broken)?;
-                let [x, y, z] = on(&m, [said[0], said[1], said[2]]);
-                kelvin = kelvin_of(x / (x + y + z), y / (x + y + z));
-            }
-            [said[0], said[1], said[2]]
-        } else {
-            let (x, y) = if xy.len() == 2 { (xy[0], xy[1]) } else { (0.3127, 0.3290) };
-            kelvin = kelvin_of(x, y);
-            on(&mix(first, c2, kelvin), [x / y, 1.0, (1.0 - x - y) / y])
-        };
-        if neutral.iter().any(|v| !v.is_finite() || *v <= 0.0) {
-            return Err(broken());
-        }
-        let gain = neutral.map(|v| neutral[1] / v);
-        // From light in which grey is even to the light of a printing room.
-        let to_room = match (square(50_964), square(50_965)) {
-            (Some(f), second) => mix(f, second, kelvin),
-            _ => {
-                let m = back(&mix(first, c2, kelvin)).ok_or_else(broken)?;
-                let white = on(&m, neutral);
-                let even = times(&adapt(white)?, &m);
-                let k = 1.0 / on(&even, neutral)[1];
-                even.map(|r| [0, 1, 2].map(|j| r[j] * neutral[j] * k))
-            }
-        };
-        let to = times(&TO_SRGB, &to_room);
-        // Grey is exactly grey, whatever was lost on the way.
-        let to_srgb = to.map(|r| {
-            let sum: f64 = r.iter().sum();
-            r.map(|v| (v / sum) as f32)
-        });
-        Ok(Self { gain: gain.map(|v| v as f32), to_srgb })
+
+/// Kelvin of the lamps that a profile was measured with, by their numbers in the format.
+fn kelvin(lamp: usize) -> f64 {
+    match lamp {
+        3 | 17 => 2856.0,
+        2 | 14 => 4230.0,
+        23 => 5003.0,
+        1 | 4 | 9 | 18 | 20 => 5500.0,
+        22 => 7504.0,
+        24 => 3200.0,
+        _ => 6504.0,
     }
 }
 
-/// How warm a light is, after McCamy.
-fn kelvin_of(x: f64, y: f64) -> f64 {
-    let n = (x - 0.3320) / (0.1858 - y);
-    (449.0 * n.powi(3) + 3525.0 * n * n + 6823.3 * n + 5520.33).clamp(2000.0, 25_000.0)
-}
-
-/// From one white to the one of a printing room, after Bradford.
-fn adapt(white: [f64; 3]) -> Result<Square, EngineError> {
-    const EYE: Square = [[0.8951, 0.2664, -0.1614], [-0.7502, 1.7135, 0.0367], [0.0389, -0.0685, 1.0296]];
-    let (a, b) = (on(&EYE, white), on(&EYE, D50));
-    let k = [0, 1, 2].map(|i| b[i] / a[i]);
-    let there = [0, 1, 2].map(|i| EYE[i].map(|v| v * k[i]));
-    let home = back(&EYE).ok_or_else(|| EngineError::Size("no way back".into()))?;
-    Ok(times(&home, &there))
-}
-
-/// Puts the two missing colours into each pixel. Green comes first, along the way in which the picture changes least; red and
-/// blue follow by how far they are from green, which changes slowly.
-fn filled(v: &[f32], w: usize, h: usize, at: &(dyn Fn(usize, usize) -> usize + Sync)) -> Vec<[f32; 3]> {
-    // Neighbours over the edge are those on the other side of it, which have the same colour.
-    let fold = |i: isize, n: usize| {
-        let n = n as isize;
-        (if i < 0 {
-            -i
-        } else if i >= n {
-            2 * n - 2 - i
-        } else {
-            i
-        })
-        .clamp(0, n - 1) as usize
+/// From balanced numbers of the sensor to linear light of the screen. White of the scene is `neutral` on the sensor.
+fn colours(main: &Folder<'_>, neutral: V) -> Option<M> {
+    let (one, two) = (main.matrix(COLOUR_1), main.matrix(COLOUR_2));
+    let (one, two) = (one.or(two)?, two.or(one)?);
+    let warm = kelvin(main.n(LAMP_1).unwrap_or(17));
+    let cold = kelvin(main.n(LAMP_2).unwrap_or(21));
+    let mix = |a: &M, b: &M, t: f64| -> M {
+        let k = if (cold - warm).abs() < 1.0 { 0.0 } else { (1.0 / t - 1.0 / warm) / (1.0 / cold - 1.0 / warm) };
+        let k = k.clamp(0.0, 1.0);
+        std::array::from_fn(|r| std::array::from_fn(|c| a[r][c] * (1.0 - k) + b[r][c] * k))
     };
-    let get = |y: isize, x: isize| v[fold(y, h) * w + fold(x, w)];
-    let rows = |f: &(dyn Fn(usize, usize) -> f32 + Sync)| by_rows(w, h, f);
-    // How much changes along and down at each pixel.
-    let change = |along: bool| {
-        rows(&move |y, x| {
-            let (y, x) = (y as isize, x as isize);
-            let g = |d: isize| if along { get(y, x + d) } else { get(y + d, x) };
-            (g(-1) - g(1)).abs() + (2.0 * g(0) - g(-2) - g(2)).abs()
-        })
-    };
-    let (dx, dy) = (change(true), change(false));
-    let near = |d: &[f32], y: usize, x: usize| {
-        let mut sum = 0.0;
-        for j in -2..=2isize {
-            for i in -2..=2isize {
-                sum += d[fold(y as isize + j, h) * w + fold(x as isize + i, w)];
-            }
+    // The matrix depends on the light, and the light is only known through the matrix.
+    let (mut t, mut white, mut sees) = (5000.0, D50, one);
+    for _ in 0..6 {
+        sees = mix(&one, &two, t);
+        white = on(&back(&sees)?, neutral);
+        let sum: f64 = white.iter().sum();
+        if !(sum > 1e-6 && white[1] > 1e-6) {
+            return None;
         }
-        sum
-    };
-    let green = rows(&|y, x| {
-        if at(y, x) == 1 {
-            return v[y * w + x];
-        }
-        let (a, b) = (near(&dx, y, x) + 1e-4, near(&dy, y, x) + 1e-4);
-        let (y, x) = (y as isize, x as isize);
-        let own = get(y, x);
-        let line = |p: [f32; 4]| {
-            let [l2, l1, r1, r2] = p;
-            let even = (l1 + r1) / 2.0;
-            // The bend of the colour that is there says how green bends. It may not leave what stands around it too far.
-            let v = even + (2.0 * own - l2 - r2) / 4.0;
-            let (low, top) = (l1.min(r1), l1.max(r1));
-            let room = (top - low) * 0.5 + 0.25 * (2.0 * own - l2 - r2).abs();
-            v.clamp(low - room, top + room)
-        };
-        let across = line([get(y, x - 2), get(y, x - 1), get(y, x + 1), get(y, x + 2)]);
-        let down = line([get(y - 2, x), get(y - 1, x), get(y + 1, x), get(y + 2, x)]);
-        let (p, q) = (1.0 / (a * a), 1.0 / (b * b));
-        (across * p + down * q) / (p + q)
-    });
-    let solid = green.as_slice();
-    let part = |colour: usize| {
-        // How far red or blue is from green, first where it was measured.
-        let off = |y: isize, x: isize| {
-            let i = fold(y, h) * w + fold(x, w);
-            v[i] - solid[i]
-        };
-        rows(&move |y, x| {
-            let i = y * w + x;
-            if at(y, x) == colour {
-                return v[i];
-            }
-            let g = solid[i];
-            let (yy, xx) = (y as isize, x as isize);
-            let places: &[(isize, isize)] = if at(y, x) != 1 {
-                &[(-1, -1), (-1, 1), (1, -1), (1, 1)]
-            } else if at(y, x + 1) == colour {
-                &[(0, -1), (0, 1)]
-            } else {
-                &[(-1, 0), (1, 0)]
-            };
-            let (mut sum, mut all) = (0.0, 0.0);
-            for (j, k) in places {
-                let there = solid[fold(yy + j, h) * w + fold(xx + k, w)];
-                // Those whose green is like this one belong to the same thing.
-                let weight = 1.0 / (0.01 + (there - g).abs());
-                sum += off(yy + j, xx + k) * weight;
-                all += weight;
-            }
-            g + sum / all
-        })
-    };
-    let (red, blue) = (part(0), part(2));
-    (0..w * h).map(|i| [red[i], green[i], blue[i]]).collect()
+        // Temperature of a colour after McCamy.
+        let n = (white[0] / sum - 0.332) / (0.1858 - white[1] / sum);
+        t = (449.0 * n.powi(3) + 3525.0 * n * n + 6823.3 * n + 5520.33).clamp(2000.0, 12_000.0);
+    }
+    if let Some(f) = main.matrix(FORWARD_1).or(main.matrix(FORWARD_2)) {
+        let f = mix(&f, &main.matrix(FORWARD_2).unwrap_or(f), t);
+        return Some(times(&TO_SCREEN, &times(&by_day(D50)?, &f)));
+    }
+    let white = white.map(|v| v / white[1]);
+    let sees = times(&back(&sees)?, &slope(neutral));
+    let bright = on(&sees, [1.0; 3])[1];
+    Some(times(&TO_SCREEN, &times(&by_day(white)?, &sees.map(|r| r.map(|v| v / bright)))))
 }
 
-fn by_rows(w: usize, h: usize, f: &(dyn Fn(usize, usize) -> f32 + Sync)) -> Vec<f32> {
-    let mut out = vec![0.0; w * h];
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
-    let rows = h.div_ceil(threads);
+/// Runs `work` on bands of rows, a few at the same time.
+fn in_bands<T: Send>(rows: &mut [T], row: usize, work: impl Fn(usize, &mut [T]) + Sync) {
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get()).min(8);
+    let band = (rows.len() / row.max(1)).div_ceil(threads).max(1);
     std::thread::scope(|s| {
-        for (k, part) in out.chunks_mut(rows * w).enumerate() {
-            s.spawn(move || part.iter_mut().enumerate().for_each(|(i, v)| *v = f(k * rows + i / w, i % w)));
+        for (i, part) in rows.chunks_mut(band * row).enumerate() {
+            let work = &work;
+            s.spawn(move || {
+                for (y, r) in part.chunks_mut(row).enumerate() {
+                    work(i * band + y, r);
+                }
+            });
         }
     });
-    out
+}
+
+type Seen = Option<(u32, u32, Vec<f16>)>;
+
+/// The picture of a DNG as light. `None` when it is packed in a way that is not known here.
+fn light(t: &Tiff<'_>, main: &Folder<'_>, f: &Folder<'_>, longest: u32) -> Result<Seen, EngineError> {
+    let (Some(wide), Some(high)) = (f.n(WIDE), f.n(HIGH)) else { return Err(broken("it has no size")) };
+    let each = f.n(SAMPLES).unwrap_or(1);
+    let mosaic = f.n(PHOTOMETRIC) == Some(MOSAIC);
+    if wide < 16 || high < 16 || wide.saturating_mul(high) > 400_000_000 {
+        return Err(broken("its size makes no sense"));
+    }
+    if (mosaic && each != 1) || (!mosaic && each != 3) {
+        return Ok(None);
+    }
+    // Which colour stands where. Other mosaics than two by two are rare and not known here.
+    let pattern: Vec<usize> = f.all(PATTERN).iter().map(|v| *v as usize).collect();
+    if mosaic
+        && (f.all(PATTERN_SIZE) != [2.0, 2.0] || !matches!(pattern[..], [0 | 2, 1, 1, 0 | 2] | [1, 0 | 2, 0 | 2, 1]))
+    {
+        return Ok(None);
+    }
+    let Some(numbers) = samples(t, f, (wide, high), each)? else { return Ok(None) };
+
+    // Black, white and balance.
+    let bits = f.n(BITS).unwrap_or(16).clamp(1, 16);
+    let table: Vec<f32> = f.all(TABLE).iter().map(|v| *v as f32).collect();
+    let blacks = f.all(BLACK);
+    let repeat = match f.all(BLACK_SIZE)[..] {
+        [r, c] if r >= 1.0 && c >= 1.0 && blacks.len() >= r as usize * c as usize * each => (r as usize, c as usize),
+        _ => (1, 1),
+    };
+    let whites = f.all(WHITE);
+    let limit = ((1u32 << bits) - 1) as f64;
+    let neutral: V = match main.all(NEUTRAL)[..] {
+        [r, g, b] if r > 0.0 && g > 0.0 && b > 0.0 => [r / g, 1.0, b / g],
+        _ => match main.all(WHITE_AT)[..] {
+            // Seldom: the white is said as a place among the colours.
+            [x, y] if y > 0.0 => {
+                let white = [x / y, 1.0, (1.0 - x - y) / y];
+                let sees = main.matrix(COLOUR_2).or(main.matrix(COLOUR_1)).ok_or_else(|| broken("no colours"))?;
+                let n = on(&sees, white);
+                [n[0] / n[1], 1.0, n[2] / n[1]]
+            }
+            _ => [1.0; 3],
+        },
+    };
+    let Some(matrix) = colours(main, neutral) else { return Ok(None) };
+    let brighter = 2f64.powf(main.all(BRIGHTER).first().copied().unwrap_or(0.0).clamp(-5.0, 5.0));
+    let matrix: [[f32; 3]; 3] = matrix.map(|r| r.map(|v| (v * brighter) as f32));
+
+    let active = match f.all(ACTIVE)[..] {
+        [t, l, b, r] if b > t && r > l && b as usize <= high && r as usize <= wide => {
+            (l as usize, t as usize, r as usize, b as usize)
+        }
+        _ => (0, 0, wide, high),
+    };
+    // A number of the sensor in balanced light: 1 is where the first colour is full. Above that all colours are cut, so that
+    // white stays white.
+    let value = |x: usize, y: usize, c: usize, plane: usize| -> f32 {
+        let raw = numbers[(y * wide + x) * each + plane];
+        let v = match table.last() {
+            Some(last) => table.get(usize::from(raw)).copied().unwrap_or(*last),
+            None => f32::from(raw),
+        };
+        let (ay, ax) = (y.wrapping_sub(active.1) % repeat.0, x.wrapping_sub(active.0) % repeat.1);
+        let black = blacks.get((ay * repeat.1 + ax) * each + plane).or(blacks.first()).copied().unwrap_or(0.0);
+        let white = whites.get(plane).or(whites.first()).copied().unwrap_or(limit).max(black + 1.0);
+        let v = (f64::from(v) - black) / (white - black) / neutral[c];
+        v.clamp(-0.02, 1.0) as f32
+    };
+    let colour = |v: [f32; 3]| -> [f16; 4] {
+        let c = matrix.map(|r| f16::from_f32(r[0] * v[0] + r[1] * v[1] + r[2] * v[2]));
+        [c[0], c[1], c[2], f16::ONE]
+    };
+
+    // What is meant to be seen.
+    let (mut from, mut size) = ((active.0, active.1), (active.2 - active.0, active.3 - active.1));
+    if let ([x, y], [w, h]) = (&f.all(CROP_FROM)[..], &f.all(CROP_SIZE)[..]) {
+        let (x, y, w, h) = (x.round() as usize, y.round() as usize, *w as usize, *h as usize);
+        if w >= 16 && h >= 16 && x + w <= size.0 && y + h <= size.1 {
+            (from, size) = ((from.0 + x, from.1 + y), (w, h));
+        }
+    }
+    let first = |x: usize, y: usize| pattern[(y.wrapping_sub(active.1) % 2) * 2 + x.wrapping_sub(active.0) % 2];
+    let half = longest > 0 && size.0.max(size.1) / 2 >= longest as usize;
+
+    if !mosaic {
+        let step = if half { 2 } else { 1 };
+        let out = (size.0 / step, size.1 / step);
+        let mut light = vec![[f16::ZERO; 4]; out.0 * out.1];
+        in_bands(&mut light, out.0, |y, row| {
+            for (x, p) in row.iter_mut().enumerate() {
+                let (x, y) = (from.0 + x * step, from.1 + y * step);
+                *p = colour(std::array::from_fn(|c| value(x, y, c, c)));
+            }
+        });
+        return Ok(Some((out.0 as u32, out.1 as u32, light.into_flattened())));
+    }
+    if half {
+        // Four numbers of the mosaic are one pixel.
+        let out = (size.0 / 2, size.1 / 2);
+        let mut light = vec![[f16::ZERO; 4]; out.0 * out.1];
+        in_bands(&mut light, out.0, |y, row| {
+            for (x, p) in row.iter_mut().enumerate() {
+                let (mut sum, mut n) = ([0.0; 3], [0.0f32; 3]);
+                for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                    let (x, y) = ((from.0 + x * 2 + dx).min(wide - 1), (from.1 + y * 2 + dy).min(high - 1));
+                    let c = first(x, y);
+                    sum[c] += value(x, y, c, 0);
+                    n[c] += 1.0;
+                }
+                *p = colour(std::array::from_fn(|c| sum[c] / n[c].max(1.0)));
+            }
+        });
+        return Ok(Some((out.0 as u32, out.1 as u32, light.into_flattened())));
+    }
+    let mut flat = vec![0.0f32; wide * high];
+    in_bands(&mut flat, wide, |y, row| {
+        for (x, v) in row.iter_mut().enumerate() {
+            *v = value(x, y, first(x, y), 0);
+        }
+    });
+    let mut light = vec![[f16::ZERO; 4]; size.0 * size.1];
+    in_bands(&mut light, size.0, |y, row| {
+        for (x, p) in row.iter_mut().enumerate() {
+            let at = (from.0 + x, from.1 + y);
+            *p = colour(guess(&flat, (wide, high), at, &first));
+        }
+    });
+    Ok(Some((size.0 as u32, size.1 as u32, light.into_flattened())))
+}
+
+/// All three colours at a place of the mosaic, after Malvar, He and Cutler: a mean of the neighbours, made sharper by what
+/// the own colour does there.
+fn guess(
+    m: &[f32],
+    (wide, high): (usize, usize),
+    (x, y): (usize, usize),
+    first: &impl Fn(usize, usize) -> usize,
+) -> [f32; 3] {
+    // At an edge the picture is seen in a mirror, which keeps the order of the colours.
+    let turn = |v: isize, n: usize| -> usize {
+        let n = n as isize;
+        (if v < 0 {
+            -v
+        } else if v >= n {
+            2 * n - 2 - v
+        } else {
+            v
+        }) as usize
+    };
+    let at = |dx: isize, dy: isize| m[turn(y as isize + dy, high) * wide + turn(x as isize + dx, wide)];
+    let own = at(0, 0);
+    let side = at(-1, 0) + at(1, 0);
+    let tall = at(0, -1) + at(0, 1);
+    let far_side = at(-2, 0) + at(2, 0);
+    let far_tall = at(0, -2) + at(0, 2);
+    let corners = at(-1, -1) + at(1, -1) + at(-1, 1) + at(1, 1);
+    let here = first(x, y);
+    let mut out = [0.0; 3];
+    out[here] = own;
+    if here == 1 {
+        // Green: one colour stands beside it, the other above.
+        let beside = first(x + 1, y);
+        out[beside] = (5.0 * own + 4.0 * side - corners - far_side + 0.5 * far_tall) / 8.0;
+        out[2 - beside] = (5.0 * own + 4.0 * tall - corners - far_tall + 0.5 * far_side) / 8.0;
+    } else {
+        out[1] = (4.0 * own + 2.0 * (side + tall) - far_side - far_tall) / 8.0;
+        out[2 - here] = (6.0 * own + 2.0 * corners - 1.5 * (far_side + far_tall)) / 8.0;
+    }
+    out.map(|v| v.clamp(0.0, 1.0))
+}
+
+/// The numbers of the sensor, `each` for a pixel, row by row. `None` when they are packed in a way that is not known here.
+fn samples(
+    t: &Tiff<'_>,
+    f: &Folder<'_>,
+    (wide, high): (usize, usize),
+    each: usize,
+) -> Result<Option<Vec<u16>>, EngineError> {
+    let bits = f.n(BITS).unwrap_or(16);
+    let packing = f.n(PACKING).unwrap_or(1);
+    if !matches!(packing, 1 | 7) || !matches!(bits, 8..=16) {
+        return Ok(None);
+    }
+    let tiled = f.has(TILES);
+    let (part_wide, part_high, ats, sizes) = if tiled {
+        (f.n(TILE_WIDE).unwrap_or(0), f.n(TILE_HIGH).unwrap_or(0), f.all(TILES), f.all(TILE_BYTES))
+    } else {
+        (wide, f.n(ROWS).unwrap_or(high).min(high), f.all(STRIPS), f.all(STRIP_BYTES))
+    };
+    if part_wide == 0 || part_high == 0 || part_wide > 1 << 17 || part_high > 1 << 17 {
+        return Err(broken("its parts have no size"));
+    }
+    let across = wide.div_ceil(part_wide);
+    if ats.len() < across * high.div_ceil(part_high) || sizes.len() < ats.len() {
+        return Err(broken("parts are missing"));
+    }
+    let row = part_wide * each;
+    // One part, unpacked.
+    let read = |i: usize| -> Result<Option<Vec<u16>>, EngineError> {
+        let (at, n) = (ats[i] as usize, sizes[i] as usize);
+        let b = t.b.get(at..at.saturating_add(n)).ok_or_else(|| broken("it ends too soon"))?;
+        let rows = if tiled { part_high } else { part_high.min(high - i * part_high) };
+        if packing == 7 {
+            return match ljpeg::unpack(b, row * rows) {
+                Ok(v) => Ok(Some(v)),
+                // The other kinds of JPEG in a DNG lose detail and need their own way.
+                Err(ljpeg::Wrong::Other) => Ok(None),
+                Err(ljpeg::Wrong::Broken) => Err(broken("a part of it is damaged")),
+            };
+        }
+        let line = (row * bits).div_ceil(8);
+        if b.len() < line * rows {
+            return Err(broken("it ends too soon"));
+        }
+        let mut out = Vec::with_capacity(row * rows);
+        for r in b.chunks_exact(line).take(rows) {
+            match bits {
+                8 => out.extend(r.iter().map(|v| u16::from(*v))),
+                16 => out.extend(
+                    r.as_chunks::<2>()
+                        .0
+                        .iter()
+                        .map(|v| if t.little { u16::from_le_bytes(*v) } else { u16::from_be_bytes(*v) }),
+                ),
+                _ => {
+                    let (mut hold, mut have) = (0u32, 0);
+                    let mut bytes = r.iter();
+                    for _ in 0..row {
+                        while have < bits {
+                            hold = hold << 8 | u32::from(bytes.next().copied().unwrap_or(0));
+                            have += 8;
+                        }
+                        have -= bits;
+                        out.push((hold >> have) as u16 & ((1u32 << bits) - 1) as u16);
+                    }
+                }
+            }
+        }
+        Ok(Some(out))
+    };
+    let mut all = vec![0u16; wide * high * each];
+    let mut outcome = Ok(true);
+    // Each thread takes whole rows of parts.
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get()).min(8);
+    let band = wide * each * part_high;
+    std::thread::scope(|s| {
+        let mut queue: Vec<Vec<(usize, &mut [u16])>> = (0..threads).map(|_| Vec::new()).collect();
+        for (i, rows) in all.chunks_mut(band).enumerate() {
+            queue[i % threads].push((i, rows));
+        }
+        let working: Vec<_> = (queue.into_iter())
+            .map(|mine| {
+                let read = &read;
+                s.spawn(move || -> Result<bool, EngineError> {
+                    for (i, rows) in mine {
+                        for a in 0..across {
+                            let Some(part) = read(i * across + a)? else { return Ok(false) };
+                            let from = a * row;
+                            let n = row.min(wide * each - from);
+                            for (to, src) in rows.chunks_mut(wide * each).zip(part.chunks(row)) {
+                                to[from..from + n].copy_from_slice(&src[..n]);
+                            }
+                        }
+                    }
+                    Ok(true)
+                })
+            })
+            .collect();
+        for w in working {
+            let one = w.join().unwrap_or_else(|_| Err(broken("it makes no sense")));
+            if !matches!(one, Ok(true)) && matches!(outcome, Ok(true)) {
+                outcome = one;
+            }
+        }
+    });
+    Ok(outcome?.then_some(all))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Picture, Pixels, jpeg};
+
+    /// Writes a small TIFF: a list of tags with their numbers, and data that `STRIPS` or `JPEG_AT` point to.
+    #[derive(Default)]
+    struct Pen(Vec<(u16, u16, Vec<u8>, usize)>);
+    impl Pen {
+        fn short(mut self, tag: u16, v: &[u16]) -> Self {
+            self.0.push((tag, 3, v.iter().flat_map(|v| v.to_le_bytes()).collect(), v.len()));
+            self
+        }
+        fn long(mut self, tag: u16, v: &[u32]) -> Self {
+            self.0.push((tag, 4, v.iter().flat_map(|v| v.to_le_bytes()).collect(), v.len()));
+            self
+        }
+        fn bytes(mut self, tag: u16, v: &[u8]) -> Self {
+            self.0.push((tag, 1, v.to_vec(), v.len()));
+            self
+        }
+        fn ratio(mut self, tag: u16, v: &[f64]) -> Self {
+            let b = |v: &f64| [((v * 10_000.0).round() as i32).to_le_bytes(), 10_000i32.to_le_bytes()].concat();
+            self.0.push((tag, 10, v.iter().flat_map(b).collect(), v.len()));
+            self
+        }
+        /// `points` names the tag that says where `data` starts.
+        fn write(mut self, points: u16, data: &[u8]) -> Vec<u8> {
+            self = self.long(points, &[0]);
+            self.0.sort_by_key(|e| e.0);
+            let far: usize = self.0.iter().map(|e| if e.2.len() > 4 { e.2.len() } else { 0 }).sum();
+            let start = 8 + 2 + self.0.len() * 12 + 4 + far;
+            let mut out = b"II*\0\x08\0\0\0".to_vec();
+            out.extend((self.0.len() as u16).to_le_bytes());
+            let (mut at, mut more) = (start - far, Vec::new());
+            for (tag, ty, mut b, n) in self.0 {
+                if tag == points {
+                    b = (start as u32).to_le_bytes().to_vec();
+                }
+                out.extend(tag.to_le_bytes());
+                out.extend(ty.to_le_bytes());
+                out.extend((n as u32).to_le_bytes());
+                if b.len() > 4 {
+                    out.extend((at as u32).to_le_bytes());
+                    at += b.len();
+                    more.extend(b);
+                } else {
+                    b.resize(4, 0);
+                    out.extend(b);
+                }
+            }
+            out.extend([0; 4]);
+            [out, more, data.to_vec()].concat()
+        }
+    }
+
+    /// A sensor that sees the colours of the screen, but less of red and blue, as real ones do.
+    fn screen_sensor() -> Vec<f64> {
+        times(&slope(NEUTRALS), &TO_SCREEN).concat()
+    }
+
+    const SIZE: (u16, u16) = (64, 48);
+    fn base(bits: u16, packing: u16) -> Pen {
+        Pen::default()
+            .long(KIND, &[0])
+            .short(WIDE, &[SIZE.0])
+            .short(HIGH, &[SIZE.1])
+            .short(BITS, &[bits])
+            .short(PACKING, &[packing])
+            .short(PHOTOMETRIC, &[MOSAIC as u16])
+            .short(SAMPLES, &[1])
+            .short(ROWS, &[SIZE.1])
+            .short(PATTERN_SIZE, &[2, 2])
+            .bytes(PATTERN, &[0, 1, 1, 2])
+            .bytes(DNG_VERSION, &[1, 4, 0, 0])
+            .short(LAMP_1, &[21])
+            .ratio(COLOUR_1, &screen_sensor())
+    }
+
+    /// What the sensor says of a scene, 14 bits with black at 512. Its red and blue see less, as in a real one.
+    const NEUTRALS: [f64; 3] = [0.5, 1.0, 0.7];
+    fn mosaic(scene: impl Fn(usize, usize) -> [f64; 3]) -> Vec<u16> {
+        let (w, h) = (usize::from(SIZE.0), usize::from(SIZE.1));
+        (0..w * h)
+            .map(|i| {
+                let (x, y) = (i % w, i / w);
+                let c = [[0, 1], [1, 2]][y % 2][x % 2];
+                (512.0 + scene(x, y)[c] * NEUTRALS[c] * (16_383.0 - 512.0)).round() as u16
+            })
+            .collect()
+    }
+    fn dng(data: &[u8], packing: u16) -> Vec<u8> {
+        base(16, packing)
+            .short(BLACK, &[512])
+            .short(WHITE, &[16_383])
+            .ratio(NEUTRAL, &NEUTRALS)
+            .short(0x112, &[6])
+            .long(STRIP_BYTES, &[data.len() as u32])
+            .write(STRIPS, data)
+    }
+    fn plain(v: &[u16]) -> Vec<u8> {
+        v.iter().flat_map(|v| v.to_le_bytes()).collect()
+    }
+    fn at(r: &Raw, x: u32, y: u32) -> [f32; 3] {
+        let Raw::Light { wide, light, .. } = r else { panic!("light was expected") };
+        let i = (y * wide + x) as usize * 4;
+        std::array::from_fn(|c| light[i + c].to_f32())
+    }
+    fn near(a: [f32; 3], b: [f32; 3], by: f32) {
+        assert!(a.iter().zip(b).all(|(a, b)| (a - b).abs() < by), "{a:?} is not {b:?}");
+    }
+
+    #[test]
+    fn a_dng_comes_back_as_the_light_of_its_scene() {
+        // Two halves: a grey wall and an orange one.
+        let scene = |x: usize, _: usize| if x < 32 { [0.18; 3] } else { [0.6, 0.3, 0.1] };
+        let r = open_raw(&dng(&plain(&mosaic(scene)), 1), 0).unwrap().unwrap();
+        let Raw::Light { wide, high, exif, .. } = &r else { panic!() };
+        assert_eq!((*wide, *high, exif.orientation), (64, 48, Some(6)));
+        near(at(&r, 10, 20), [0.18; 3], 0.002);
+        near(at(&r, 50, 21), [0.6, 0.3, 0.1], 0.004);
+        near(at(&r, 0, 0), [0.18; 3], 0.002);
+        near(at(&r, 63, 47), [0.6, 0.3, 0.1], 0.004);
+    }
+
+    #[test]
+    fn packed_without_loss_is_the_same() {
+        let numbers = mosaic(|x, y| [x as f64 / 80.0, y as f64 / 60.0, (x + y) as f64 / 150.0]);
+        let one = open_raw(&dng(&plain(&numbers), 1), 0).unwrap().unwrap();
+        let two = open_raw(&dng(&ljpeg::tests::pack(&numbers, 32, 48, 2, 1), 7), 0).unwrap().unwrap();
+        for (x, y) in [(0, 0), (13, 7), (63, 47), (32, 24)] {
+            assert_eq!(at(&one, x, y), at(&two, x, y));
+        }
+    }
+
+    #[test]
+    fn a_small_one_is_half_as_large_and_as_bright() {
+        let data = dng(&plain(&mosaic(|_, _| [0.4, 0.2, 0.3])), 1);
+        let r = open_raw(&data, 32).unwrap().unwrap();
+        let Raw::Light { wide, high, .. } = &r else { panic!() };
+        assert_eq!((*wide, *high), (32, 24));
+        near(at(&r, 5, 5), [0.4, 0.2, 0.3], 0.003);
+    }
+
+    #[test]
+    fn white_that_is_too_bright_stays_white() {
+        // The green of a lamp is full, red and blue are not.
+        let (w, h) = (usize::from(SIZE.0), usize::from(SIZE.1));
+        let r = open_raw(&dng(&plain(&vec![16_383; w * h]), 1), 0).unwrap().unwrap();
+        near(at(&r, 20, 20), [1.0; 3], 0.002);
+    }
+
+    #[test]
+    fn twelve_bits_lie_close_together() {
+        let numbers: Vec<u16> =
+            (0..64 * 48).map(|i| [800, 1600, 1600, 1120][(i / 64 % 2 * 2 + i % 2) as usize]).collect();
+        let packed: Vec<u8> = (numbers.as_chunks::<2>().0.iter())
+            .flat_map(|[a, b]| [(a >> 4) as u8, (a << 4 | b >> 8) as u8, *b as u8])
+            .collect();
+        let file =
+            base(12, 1).ratio(NEUTRAL, &NEUTRALS).long(STRIP_BYTES, &[packed.len() as u32]).write(STRIPS, &packed);
+        let r = open_raw(&file, 0).unwrap().unwrap();
+        near(at(&r, 9, 9), [1600.0 / 4095.0; 3], 0.002);
+    }
+
+    #[test]
+    fn another_kind_of_raw_gives_the_picture_of_the_camera() {
+        let p = Picture { wide: 32, high: 24, pixels: Pixels::Eight([200, 90, 40, 255].repeat(32 * 24)) };
+        let inside = jpeg(&p, 95, &Exif::default()).unwrap();
+        let file = Pen::default().short(0x112, &[8]).long(JPEG_BYTES, &[inside.len() as u32]).write(JPEG_AT, &inside);
+        let Some(Raw::Finished(o)) = open_raw(&file, 0).unwrap() else { panic!("a picture was expected") };
+        assert_eq!((o.wide, o.high, o.exif.orientation), (32, 24, Some(8)));
+        assert!(o.rgba[0].abs_diff(200) < 6 && o.rgba[2].abs_diff(40) < 6);
+    }
+
+    #[test]
+    fn broken_files_are_errors_and_not_crashes() {
+        let whole = dng(&ljpeg::tests::pack(&mosaic(|_, _| [0.3; 3]), 64, 48, 1, 4), 7);
+        for n in (0..whole.len()).step_by(37) {
+            let _ = open_raw(&whole[..n], 0);
+        }
+        for i in 8..whole.len().min(700) {
+            let mut wild = whole.clone();
+            wild[i] ^= 0xFF;
+            let _ = open_raw(&wild, 0);
+        }
+        assert!(open_raw(b"a letter to somebody", 0).unwrap().is_none());
+        assert!(open_raw(b"II*\0", 0).unwrap().is_none());
+    }
 }

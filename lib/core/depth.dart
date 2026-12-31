@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:flutter/widgets.dart' show IconData;
+import 'package:yf_kit/yf_kit.dart' show Ph;
 
 import 'bridge/api/depth.dart' as rust;
 import 'files/places.dart';
@@ -26,6 +28,17 @@ const depthFile = 'depth.png';
 const apertures = [1.2, 1.4, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0];
 
 String apertureName(double f) => 'f/${f < 10 && f != 2 && f != 4 && f != 8 ? f.toStringAsFixed(1) : f.round()}';
+
+/// The words and pictures of the shapes of blur.
+const blurWords = <String, (String word, IconData icon)>{
+  'round': ('Round', Ph.circle),
+  'six': ('Six blades', Ph.hexagon),
+  'eight': ('Eight blades', Ph.octagon),
+  'heart': ('Hearts', Ph.heart),
+  'star': ('Stars', Ph.star),
+  'cat': ('Cat eyes', Ph.eye),
+  'swirl': ('Swirl', Ph.spiral),
+};
 
 /// How light looks when it is out of focus, by its word in the recipe.
 const blurShapes = ['round', 'six', 'eight', 'heart', 'star', 'cat', 'swirl'];

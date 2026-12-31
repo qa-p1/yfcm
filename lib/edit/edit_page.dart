@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/bridge/api/depth.dart' as deep;
+import '../core/depth.dart';
 import '../core/bridge/api/easel.dart' as rust;
 import '../core/cameras.dart';
 import '../core/darkroom.dart';
@@ -37,6 +39,7 @@ import 'tools/crop_tool.dart';
 import 'tools/curve_tool.dart';
 import 'tools/knobs.dart';
 import 'tools/local_tool.dart';
+import 'tools/portrait_tool.dart';
 import 'tools/words_tool.dart';
 import 'work.dart';
 
@@ -51,6 +54,7 @@ enum EditTool {
   tones('Tones', Ph.circlesThree, ['wheels']),
   detail('Detail', Ph.diamondsFour, ['detail']),
   local('Places', Ph.paintBrush, ['local']),
+  portrait('Portrait', Ph.userFocus, [], part: 'depth'),
   lamp('Lamp', Ph.lightbulb, ['lamp']),
   heal('Heal', Ph.bandaids, ['heal']),
   lens('Lens', Ph.aperture, ['lens']),
@@ -162,7 +166,8 @@ class _EditPageState extends ConsumerState<EditPage> {
       if (_chips[t]?.currentContext case final c? when c.mounted) {
         unawaited(Scrollable.ensureVisible(c, alignment: 0.5, duration: pace(c, 220), curve: YfMotion.curve));
       }
-      if (mounted && t != EditTool.words && t.part == null) ref.read(targetProvider.notifier).aim(null);
+      if (mounted && t != EditTool.words && (t.part == null || t == EditTool.portrait))
+        ref.read(targetProvider.notifier).aim(null);
     });
   }
 
@@ -419,6 +424,15 @@ class _EditPageState extends ConsumerState<EditPage> {
         touch: _touch,
         ratio: _ratio,
       ),
+      EditTool.portrait => (_, lay) => PortraitLayer(
+        lay: lay,
+        recipe: s.now,
+        hand: _hand,
+        size: _paint,
+        ratio: _ratio,
+        onFocus: _focus,
+        onLine: _painted,
+      ),
       EditTool.lamp => (_, lay) => PickLayer(lay: lay, onPick: _moveLamp),
       EditTool.heal => (_, lay) => HealLayer(
         lay: lay,
@@ -513,6 +527,113 @@ class _EditPageState extends ConsumerState<EditPage> {
         },
       ]),
     );
+  }
+
+  // ---- near and far ----
+
+  PortraitHand _hand = PortraitHand.focus;
+  double _paint = 0.05;
+  bool _deepening = false;
+
+  static const _noMarks = {
+    'oval': [0.5, 0.52, 0.23, 0.32],
+  };
+
+  Part? _marksOf(Part? d) => (d?['marks'] as Map?)?.cast<String, Object?>();
+
+  void _portrait(String what, Map<String, Object?> to) {
+    final s = ref.read(workProvider(widget.id))!;
+    final d = s.now.depth;
+    final next = {...?d, ...to}..removeWhere((_, v) => v == null || v == 0);
+    if (d?['file'] != null) return _touch(what, s.now.withDepth(next));
+    unawaited(_deepen(what, next, _marksOf(d)));
+  }
+
+  void _focus(Offset at) {
+    final s = ref.read(workProvider(widget.id))!;
+    final d = {...?s.now.depth, 'x': tidy(at.dx), 'y': tidy(at.dy)};
+    final marks = _marksOf(d);
+    // Without a camera that knows, the oval goes where the finger is.
+    final oval = marks?['oval'] as List?;
+    if (d['file'] == null || oval != null) {
+      final o = oval ?? _noMarks['oval']!;
+      final to = {
+        ...?marks,
+        'oval': [tidy(at.dx), tidy(at.dy), o[2], o[3]],
+      };
+      return unawaited(_deepen('Focus', {if (d['f'] == null) 'f': 2.0, ...d}, to));
+    }
+    _touch('Focus', s.now.withDepth(d));
+  }
+
+  void _painted(List<double> line) {
+    final s = ref.read(workProvider(widget.id))!;
+    final d = s.now.depth;
+    final marks = _marksOf(d) ?? (_knows(s) ? const <String, Object?>{} : _noMarks);
+    unawaited(
+      _deepen(
+        _hand == PortraitHand.near ? 'Near, painted' : 'Far, painted',
+        {if (d == null) 'f': 2.0, ...?d},
+        {
+          ...marks,
+          'lines': [
+            ...?(marks['lines'] as List?),
+            {'points': line, 'size': tidy(_paint), 'away': _hand == PortraitHand.far},
+          ],
+        },
+      ),
+    );
+  }
+
+  /// The device wrote down how far away things were, or a first picture of it was made.
+  bool _knows(WorkState s) => File(path.join(s.shot.folder, depthFile)).existsSync();
+
+  /// Makes the picture of depth out of what the camera knew and what the person marked. Each has a file of its own, so
+  /// that every step can be taken back.
+  Future<void> _deepen(String what, Part to, Part? marks) async {
+    final easel = _easel;
+    final s = ref.read(workProvider(widget.id));
+    final id = easel?.facts?.id;
+    if (s == null || id == null || _deepening) return;
+    final places = ref.read(placesProvider);
+    final first = path.join(s.shot.folder, depthFile);
+    final x = (to['x'] as num?)?.toDouble() ?? 0.5, y = (to['y'] as num?)?.toDouble() ?? 0.52;
+    var base = to['base'] as String?;
+    if (to['file'] == null && _knows(s) && marks == null) {
+      // The camera knew it.
+      _touch(what, s.now.withDepth({...to, 'file': homeName(places, first), 'x': x, 'y': y}));
+      return;
+    }
+    setState(() => _deepening = true);
+    try {
+      base ??= s.now.depth?['marks'] == null && _knows(s) ? homeName(places, first) : null;
+      if (base == null) {
+        final person = path.join(s.shot.folder, 'person.png');
+        if (await findPerson(s.shot, person) != null) base = homeName(places, person);
+      }
+      final said = {...(marks ?? _noMarks)};
+      if (base != null && marks?['oval'] == null) said.remove('oval');
+      final name = _knows(s) ? 'depth-${DateTime.now().millisecondsSinceEpoch}.png' : depthFile;
+      final file = path.join(s.shot.folder, name);
+      await deep.easelDepth(
+        id: id,
+        base: base == null ? null : path.join(places.data.path, path.joinAll(path.posix.split(base))),
+        marks: jsonEncode(said),
+        x: x,
+        y: y,
+        to: file,
+      );
+      if (!mounted) return;
+      _touch(
+        what,
+        s.now.withDepth({...to, 'file': homeName(places, file), 'base': ?base, 'x': x, 'y': y, 'marks': said}),
+      );
+    } on Object catch (e) {
+      Log.say('depth', e);
+      if (mounted) showYfToast(context, 'Near and far could not be told apart here.');
+    } finally {
+      if (mounted) setState(() => _deepening = false);
+    }
   }
 
   void _moveLamp(Offset at) {
@@ -706,6 +827,17 @@ class _EditPageState extends ConsumerState<EditPage> {
         onBrush: (b) => setState(() => _brush = b),
         busy: _finding,
         trouble: _trouble,
+      ),
+      EditTool.portrait => PortraitTool(
+        recipe: r,
+        hand: _hand,
+        size: _paint,
+        busy: _deepening,
+        onHand: (h) => setState(() => _hand = h),
+        onSize: (v) => setState(() => _paint = v),
+        onPart: _portrait,
+        onMarks: (what, marks) => unawaited(_deepen(what, {...?r.depth}, marks)),
+        onAway: () => _work.step('No portrait', r.withDepth(null)),
       ),
       EditTool.lamp => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

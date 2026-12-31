@@ -11,17 +11,6 @@ import '../colours.dart';
 import 'over.dart';
 import 'panels.dart';
 
-/// The words and pictures of the shapes of blur.
-const blurWords = <String, (String word, IconData icon)>{
-  'round': ('Round', Ph.circle),
-  'six': ('Six blades', Ph.hexagon),
-  'eight': ('Eight blades', Ph.octagon),
-  'heart': ('Hearts', Ph.heart),
-  'star': ('Stars', Ph.star),
-  'cat': ('Cat eyes', Ph.eye),
-  'swirl': ('Swirl', Ph.spiral),
-};
-
 enum _Row { blur, shape, behind }
 
 /// One row of what is changed, with three words at its end that say what that is.

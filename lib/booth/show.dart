@@ -8,7 +8,9 @@ import 'package:path/path.dart' as p;
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/bridge/api/cutting.dart' as cut show pageExport, showExport;
+import '../core/bridge/api/depth.dart' as deep;
 import '../core/bridge/api/many.dart' as rust;
+import '../core/bridge/api/photo.dart' as photo;
 import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/places.dart';
@@ -18,6 +20,7 @@ import '../core/film/job_view.dart';
 import '../core/film/jobs.dart';
 import '../core/film/room.dart';
 import '../core/film/writer.dart';
+import '../core/log.dart';
 import '../core/moving.dart';
 import '../core/rust.dart';
 import '../core/shots.dart';
@@ -25,7 +28,8 @@ import '../core/shots.dart';
 /// Small shows of what a camera did to a photo.
 enum ShowKind {
   slide('Before and after', 'before-and-after'),
-  grow('The look goes on', 'the-look-goes-on');
+  grow('The look goes on', 'the-look-goes-on'),
+  side('A step to the side', 'a-step-aside');
 
   const ShowKind(this.word, this.file);
   final String word;
@@ -49,7 +53,11 @@ Future<File> makeShow(WidgetRef ref, Shot shot, ShowKind kind) async {
   await Rust.ready();
   final d = developOf(shot, await shot.recipe(), longest: _longest);
   final part = '${to.path}.part';
-  await (kind == ShowKind.slide ? rust.beforeAfter(d: d, to: part) : rust.makingOf(d: d, to: part));
+  await switch (kind) {
+    ShowKind.slide => rust.beforeAfter(d: d, to: part),
+    ShowKind.grow => rust.makingOf(d: d, to: part),
+    ShowKind.side => deep.depthMoving(d: d, kind: 'side', much: 0.6, to: part),
+  };
   return File(part).rename(to.path);
 }
 
@@ -81,6 +89,7 @@ class _ShowState extends ConsumerState<_Show> {
     try {
       final shot = widget.shot;
       final d = developOf(shot, await shot.recipe(), longest: 1440);
+      if (widget.kind == ShowKind.side) return await _aside(d);
       final to = File(
         p.join(
           ref.read(placesProvider).cache.path,
@@ -106,6 +115,28 @@ class _ShowState extends ConsumerState<_Show> {
       if (mounted) setState(() => _trouble = e.trouble);
     }
   }
+
+  /// Two seconds there and back, twice, and it begins anew without a jump.
+  Future<void> _aside(photo.Develop d) async {
+    final at = p.join(ref.read(placesProvider).cache.path, 'films', '${DateTime.now().millisecondsSinceEpoch}');
+    setState(() => _writing = true);
+    try {
+      final one = await deep.depthFrames(d: d, kind: 'side', much: 0.6, count: 48, folder: p.join(at, 'frames'));
+      final f = await writeFilm(
+        [...one, ...one],
+        pace: 24,
+        to: p.join(at, 'yfcm-${widget.shot.id}-${widget.kind.file}.mov'),
+      );
+      if (mounted) await shareFiles([f.path]);
+    } on Object catch (e) {
+      Log.say('aside', e);
+      if (mounted) setState(() => _trouble = isFull(e) ? Trouble.diskFull : Trouble.exportFailed);
+    } finally {
+      if (mounted) setState(() => _writing = false);
+    }
+  }
+
+  bool _writing = false;
 
   @override
   void initState() {
@@ -181,7 +212,11 @@ class _ShowState extends ConsumerState<_Show> {
           onChanged: (v) => setState(() => _film = v),
         ),
         if (_film)
-          YfPrimaryButton(label: 'Make the film', icon: Ph.filmStrip, onTap: () => unawaited(_makeFilm()))
+          YfPrimaryButton(
+            label: _writing ? 'Making the film' : 'Make the film',
+            icon: Ph.filmStrip,
+            onTap: _writing ? null : () => unawaited(_makeFilm()),
+          )
         else ...[
           YfPrimaryButton(
             label: 'Share',

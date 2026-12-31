@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/depth.dart';
 import '../core/film/plays.dart';
 import '../core/files/share.dart';
 import '../core/moving.dart';
@@ -77,6 +78,13 @@ List<ShotTool> boothTools(Ref ref) {
       icon: Ph.sparkle,
       can: _oneLook,
       run: (context, ref, s) => openShow(context, s.single, ShowKind.grow),
+    ),
+    ShotTool(
+      name: 'A step to the side',
+      says: 'The camera moves a little, made from near and far',
+      icon: Ph.cubeFocus,
+      can: (s) => _oneLook(s) && s.single.hasDepth,
+      run: (context, ref, s) => openShow(context, s.single, ShowKind.side),
     ),
     if (film != null)
       ShotTool(

@@ -97,7 +97,7 @@ void main() {
         ),
         places: places,
         overrides: [
-          giverProvider.overrideWith((ref) => Wishes(ref)),
+          photoGiverProvider.overrideWith((ref) => Wishes(ref)),
           sharerProvider.overrideWithValue((_) async => sent++),
           shotToolsProvider.overrideWithValue([
             ShotTool(

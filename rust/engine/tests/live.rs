@@ -154,3 +154,22 @@ fn a_still_is_what_the_camera_sees_without_a_look() {
         .count();
     assert!(coloured > 20, "a black and white camera leaves no mark on it");
 }
+
+#[test]
+fn a_glimpse_has_the_look_and_the_shape_of_the_live_picture() {
+    let gpu = Gpu::new().unwrap();
+    let mut fake = Fake::new(gpu.clone(), &[common::scene("day")]).unwrap();
+    let cameras = common::cameras();
+    let look = Look::of(&gpu, &Recipe::of(cameras.iter().find(|c| c.id == "ink").unwrap(), 1));
+    let settings = LiveSettings { size: (180, 240), ..Default::default() };
+    let mut live = Live::new(gpu, look, settings);
+    let feed = fake.frame(&FakeSettings::default(), 0.0).unwrap();
+    let colour =
+        |p: &yfcm_engine::Picture| (0..80).map(|i| p.at(4 + i, 60)).map(|[r, _, b]| (r - b).abs()).fold(0.0, f32::max);
+    let (small, plain) = (live.glimpse(&feed, 120).unwrap(), live.still(&feed, 120).unwrap());
+    assert_eq!((small.wide, small.high), (90, 120));
+    assert!(colour(&small) < 0.1, "ink has no colours: {}", colour(&small));
+    assert!(colour(&plain) > 0.2);
+    // It changes nothing of the live picture.
+    assert_eq!(live.settings.size, (180, 240));
+}

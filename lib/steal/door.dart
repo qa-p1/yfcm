@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/files/import.dart';
+import '../core/links.dart';
 import 'receive.dart';
 
 /// Stands around the whole app and takes what other apps hand over with "open in" or a link: photos, looks and links.
@@ -46,10 +47,16 @@ class _HandedDoorState extends ConsumerState<HandedDoor> {
       for (final f in files)
         if (!looks.contains(f)) f,
     ];
+    // Photos behind a link that wants them belong to it, and nobody has to say what to do with them.
+    if (all.length > 1 && (YfLink.read(all.first)?.takesFiles ?? false)) {
+      await ref.read(followLinkProvider)(widget.router, all.first, files: files);
+      return;
+    }
     for (final l in links) {
+      if (await ref.read(followLinkProvider)(widget.router, l)) continue;
       final o = await ref.read(receiverProvider).fromText(l);
       if (!context.mounted) return;
-      o == null ? showYfToast(context, 'This link holds no camera of yfcm.') : await receiveCamera(context, ref, o);
+      o == null ? showYfToast(context, 'This link holds no camera of yfcm.') : await receiveCamera(context, o);
       if (!context.mounted) return;
     }
     if (looks.isNotEmpty) await receiveFiles(context, looks);
@@ -100,6 +107,15 @@ String stealPath(List<String> photos) =>
 
 /// Opens the page that steals with one picture. For the slot of a part of the screen.
 Future<void> stealFrom(BuildContext context, String path) => context.push(stealPath([path]));
+
+/// Takes a camera out of a link. For the slot of links.
+Future<bool> openLookLink(BuildContext context, String link) async {
+  final ref = ProviderScope.containerOf(context, listen: false);
+  final o = await ref.read(receiverProvider).fromText(link);
+  if (o == null || !context.mounted) return false;
+  await receiveCamera(context, o);
+  return true;
+}
 
 /// Opens a file that brings looks along. For the slot of files that are no photos.
 Future<void> openLook(BuildContext context, String path) => receiveFiles(context, [path]);

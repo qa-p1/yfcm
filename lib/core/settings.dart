@@ -49,6 +49,16 @@ class Settings extends Notifier<Map<String, Object?>> {
     _soon = Timer(const Duration(milliseconds: 300), save);
   }
 
+  /// Puts some back to how they came. All others stay, also those that this version does not know.
+  void forget(Iterable<Setting<Object>> some) {
+    final names = {for (final s in some) s.name};
+    state = {
+      for (final e in state.entries)
+        if (!names.contains(e.key)) e.key: e.value,
+    };
+    unawaited(save());
+  }
+
   /// Takes over many at once, from a backup.
   void putAll(Map<String, Object?> values) {
     state = {...state, ...values};

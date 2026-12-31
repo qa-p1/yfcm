@@ -22,6 +22,7 @@ enum YfKey {
   open(KeyPlace.everywhere, 'Open photos', [LogicalKeyboardKey.keyO], command: true),
   openFolder(KeyPlace.everywhere, 'Open a folder', [LogicalKeyboardKey.keyO], command: true, shift: true),
   batch(KeyPlace.everywhere, 'Many photos at once', [LogicalKeyboardKey.keyB], command: true),
+  settings(KeyPlace.everywhere, 'Settings', [LogicalKeyboardKey.comma], command: true),
   full(KeyPlace.everywhere, 'Whole screen', [LogicalKeyboardKey.f11]),
 
   shoot(KeyPlace.camera, 'Take a photo', [LogicalKeyboardKey.space, LogicalKeyboardKey.enter]),

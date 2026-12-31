@@ -203,7 +203,7 @@ class YoursPage extends ConsumerWidget {
         if (!context.mounted) return;
         o == null
             ? showYfToast(context, 'There is no camera of yfcm in the clipboard.')
-            : await receiveCamera(context, ref, o);
+            : await receiveCamera(context, o);
       case 'table':
         await giveTable(context, ref, now!);
       default:

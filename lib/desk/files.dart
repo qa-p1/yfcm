@@ -11,6 +11,7 @@ import 'package:yf_kit/yf_kit.dart';
 import '../core/bridge/api/desk.dart' as rust;
 import '../core/errors.dart';
 import '../core/files/bring.dart';
+import '../core/links.dart';
 import '../core/log.dart';
 import '../core/rust.dart';
 import '../core/slots.dart';
@@ -44,6 +45,19 @@ class Files {
   /// One photo goes into the roll and opens. Many, or a folder, get a look together.
   Future<void> take(List<String> paths) async {
     if (paths.isEmpty) return;
+    final links = [
+      for (final path in paths)
+        if (path.startsWith('yfcm:')) path,
+    ];
+    if (links.isNotEmpty) {
+      for (final l in links) {
+        await _link(l);
+      }
+      return take([
+        for (final path in paths)
+          if (!path.startsWith('yfcm:')) path,
+      ]);
+    }
     try {
       await Rust.ready();
     } on YfTrouble catch (e) {
@@ -67,6 +81,16 @@ class Files {
     if (photos.length == 1 && !many) return _open(photos.first);
     _ref.read(batchProvider.notifier).add(photos);
     if (_page != '/batch') unawaited(router?.push('/batch'));
+  }
+
+  /// A link from a browser or another program.
+  Future<void> _link(String link) async {
+    final to = router;
+    if (to != null && await _ref.read(followLinkProvider)(to, link)) return;
+    final open = _ref.read(openLinkProvider), context = _context;
+    if (open == null || context == null || !context.mounted || !await open(context, link)) {
+      say('This link holds no camera of yfcm.');
+    }
   }
 
   Future<void> _open(String path) async {

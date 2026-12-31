@@ -148,6 +148,7 @@ class _DeskButtonState extends ConsumerState<DeskButton> {
                           of: YfKey.full,
                           onTap: () => _do(() => unawaited(ref.read(deskDoorProvider).full())),
                         ),
+                        _Item(Ph.gearSix, 'Settings', of: YfKey.settings, onTap: () => go('/settings')),
                         _Item(Ph.keyboard, 'Keys', of: YfKey.help, onTap: () => go('/keys')),
                       ],
                     ),

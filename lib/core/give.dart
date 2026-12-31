@@ -106,8 +106,8 @@ final giveShapes = <double, String>{
 };
 
 /// Makes the files that go to another app or device, in a folder of the cache.
-class Giver {
-  Giver(this._ref);
+class PhotoGiver {
+  PhotoGiver(this._ref);
   final Ref _ref;
 
   Directory get _folder => Directory(p.join(_ref.read(placesProvider).cache.path, 'give'));
@@ -198,7 +198,7 @@ class Giver {
   }
 }
 
-final giverProvider = Provider<Giver>(Giver.new);
+final photoGiverProvider = Provider<PhotoGiver>(PhotoGiver.new);
 
 /// Hands files to the system. A test hears of it here.
 final sharerProvider = Provider<Future<void> Function(List<String> paths)>((ref) => shareFiles);

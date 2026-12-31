@@ -64,7 +64,7 @@ class _ShareState extends ConsumerState<_Share> {
     setState(() => _done = 0);
     try {
       final files = await ref
-          .read(giverProvider)
+          .read(photoGiverProvider)
           .files(
             _shots,
             _w,
@@ -95,7 +95,7 @@ class _ShareState extends ConsumerState<_Share> {
     ];
     final spotOf = ref.watch(spotOfProvider);
     final placed = still.any((s) => spotOf(s) != null);
-    final originals = still.any(Giver.hasOriginal);
+    final originals = still.any(PhotoGiver.hasOriginal);
     final original = _w.original && originals;
     final busy = _done != null;
     final what = still.length == n ? 'photo' : (still.isEmpty && _shots.every((s) => s.isFilm) ? 'film' : 'file');

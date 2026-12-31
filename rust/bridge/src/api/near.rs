@@ -1,10 +1,11 @@
 //! The secret channel between two devices of one person. Dart has the sockets, this has the keys.
-use std::sync::Mutex;
+use std::{sync::Mutex, time::Duration};
 
 use flutter_rust_bridge::frb;
 use yfcm_core::near::{Near, Seal};
 
-use crate::rooms::hold;
+use super::own::Code;
+use crate::rooms::{self, hold};
 
 /// One end of a channel, from the first words to the last packet.
 #[frb(opaque)]
@@ -65,3 +66,21 @@ impl NearKeys {
 }
 
 const LATE: &str = "not in this order";
+
+/// A text as a picture of squares, for the code of a device.
+#[frb(sync)]
+pub fn near_code(text: String) -> Option<Code> {
+    yfcm_core::own::code(&text)
+        .map(|(side, dark)| Code { side: side as u32, dark: dark.into_iter().map(u8::from).collect() })
+}
+
+/// The live picture as it is on the screen, small and as a JPEG, for the screen of another device. Fails when no frame comes
+/// within two seconds.
+pub fn live_glimpse(id: u32, longest: u32, quality: u8) -> Result<Vec<u8>, String> {
+    let room = rooms::room(id).ok_or("the live picture is closed")?;
+    let (tell, told) = std::sync::mpsc::channel();
+    *hold(&room.glimpse) = Some((longest.clamp(64, 1600), tell));
+    drop(room);
+    let p = told.recv_timeout(Duration::from_secs(2)).map_err(|_| "no frame came")?.map_err(|e| e.to_string())?;
+    yfcm_engine::jpeg(&p, quality.clamp(20, 95), &yfcm_core::Exif::default()).map_err(|e| e.to_string())
+}

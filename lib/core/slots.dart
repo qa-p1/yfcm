@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +36,9 @@ final bodyPictureProvider = Provider<BodyPicture>(
       ),
 );
 
+/// The same drawing as the bytes of a PNG, for menus and widgets of the system. Null while nobody can draw.
+final bodyPngProvider = Provider<Future<Uint8List?> Function(Camera camera, int width)?>((ref) => null);
+
 /// A page that stands in a sheet and scrolls together with it.
 typedef SheetPage = Widget Function(ScrollController? scroll);
 
@@ -62,6 +67,9 @@ final bodyPartsProvider = Provider<BodyParts>((ref) => (shapes: const ['compact'
 typedef PanelPage = Widget Function(VoidCallback close);
 final shelfPanelProvider = Provider<PanelPage?>((ref) => null);
 
+/// Small signs over the live picture that others put there: a remote is connected, another app waits for a photo.
+final cameraSignsProvider = Provider<List<Widget>>((ref) => const []);
+
 /// What stands in the top bar on a computer: open files, many at once, keys. Null on phones.
 final deskButtonProvider = Provider<Widget?>((ref) => null);
 
@@ -75,6 +83,9 @@ final stealFromProvider = Provider<Future<void> Function(BuildContext context, S
 final openersProvider = Provider<Map<String, Future<void> Function(BuildContext context, String path)>>(
   (ref) => const {},
 );
+
+/// Takes a camera out of a link and asks whether to keep it. False when there is none in it.
+final openLinkProvider = Provider<Future<bool> Function(BuildContext context, String link)?>((ref) => null);
 
 /// Something that can be made of one shot or of several: a collage, a strip, a picture that moves, paper.
 class ShotTool {

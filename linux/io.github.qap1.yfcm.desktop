@@ -3,11 +3,28 @@ Type=Application
 Name=yfcm
 GenericName=Camera
 Comment=88 vintage cameras for photos and webcams
-Exec=yfcm %F
+Exec=yfcm %U
 Icon=io.github.qap1.yfcm
 Terminal=false
 Categories=Graphics;Photography;
-MimeType=image/jpeg;image/png;image/webp;image/tiff;image/heif;image/heic;image/avif;image/x-dcraw;image/x-adobe-dng;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;image/x-sony-arw;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/x-pentax-pef;inode/directory;
+MimeType=image/jpeg;image/png;image/webp;image/tiff;image/heif;image/heic;image/avif;image/x-dcraw;image/x-adobe-dng;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;image/x-sony-arw;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/x-pentax-pef;inode/directory;x-scheme-handler/yfcm;
 Keywords=camera;photo;film;vintage;webcam;raw;filter;
 StartupNotify=true
 StartupWMClass=io.github.qap1.yfcm
+Actions=shoot;booth;roll;steal;
+
+[Desktop Action shoot]
+Name=Take a photo
+Exec=yfcm yfcm://shoot
+
+[Desktop Action booth]
+Name=Photo booth
+Exec=yfcm yfcm://booth
+
+[Desktop Action roll]
+Name=All photos
+Exec=yfcm yfcm://roll
+
+[Desktop Action steal]
+Name=Steal a look
+Exec=yfcm yfcm://steal

@@ -30,7 +30,7 @@ class RollActions {
   Future<void> share(List<Shot> shots) async {
     try {
       final files = await ref
-          .read(giverProvider)
+          .read(photoGiverProvider)
           .files(shots, GiveWish.read(ref.read(settingsProvider).pick(giveSetting)));
       await ref.read(sharerProvider)([for (final f in files) f.path]);
     } on Object catch (e) {

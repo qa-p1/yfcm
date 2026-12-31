@@ -34,7 +34,7 @@ void main() {
   group('files for other apps', () {
     late ProviderContainer c;
     late Shot shot;
-    Giver giver() => c.read(giverProvider);
+    PhotoGiver giver() => c.read(photoGiverProvider);
 
     setUp(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
@@ -113,7 +113,7 @@ void main() {
           ),
           places: places,
           overrides: [
-            giverProvider.overrideWith((ref) => Wishes(ref)),
+            photoGiverProvider.overrideWith((ref) => Wishes(ref)),
             sharerProvider.overrideWithValue((paths) async => sent.add(paths)),
           ],
         ),
@@ -160,7 +160,7 @@ void main() {
 }
 
 /// Says what was asked for in place of making files.
-class Wishes extends Giver {
+class Wishes extends PhotoGiver {
   Wishes(super.ref);
 
   @override

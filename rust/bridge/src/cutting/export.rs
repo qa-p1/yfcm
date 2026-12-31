@@ -9,8 +9,8 @@ use std::{
 };
 
 use yfcm_core::{Recipe, cut::Cutting};
-use yfcm_engine::{Frame, Picture, Pixels, cutting::RATE, wgpu};
-use yfcm_film::{FilmError, Kind, Sound, Spec, from_rgba};
+use yfcm_engine::{FileMix, Files, Frame, Grab, Picture, Pixels, cutting::RATE, wgpu};
+use yfcm_film::{FilmError, Kind, Mix, Planes, Sound, Spec};
 
 use super::stage::{Stage, mixer};
 use crate::{film::open_writer, rooms::hold};
@@ -32,7 +32,7 @@ pub struct Cut {
 }
 impl Cut {
     pub fn new(folder: &Path, cut: Cutting, base: Recipe) -> Result<Self, String> {
-        let mixer = mixer(folder, &cut);
+        let mixer = mixer(folder, &cut, &base);
         Ok(Self { stage: Stage::new(folder, cut, base)?, mixer })
     }
     pub fn stage(&mut self) -> &mut Stage {
@@ -151,7 +151,7 @@ fn said(e: FilmError) -> String {
 const STOPPED: &str = "stopped";
 
 /// One piece of work for the thread that packs.
-type Part = (Frame, f64, Vec<f32>);
+type Part = (Grab, f64, Vec<f32>);
 
 fn film(
     mut show: Box<dyn Show>,
@@ -179,15 +179,29 @@ fn film(
     };
     let mut writer = open_writer(to, &spec).map_err(said)?;
     let mix = writer.mix();
+    let how = match mix {
+        Mix::Photo => FileMix::Photo,
+        Mix::Film => FileMix::Film,
+    };
+    // The card mixes the colours for the file, which is much quicker than doing it here.
+    let mut files = Files::new(&crate::rooms::gpu().map_err(|e| e.to_string())?);
     let count = (show.long() * pace).round().max(1.0) as u64;
     // Drawing and packing go on side by side, and memory for two pictures is enough between them.
     let (give, take) = mpsc::sync_channel::<Part>(2);
-    let (back, empty) = mpsc::channel::<Frame>();
+    let (back, empty) = mpsc::channel::<Grab>();
     let done = std::thread::scope(|s| {
         let packing = s.spawn(move || {
             for (frame, time, sound) in take {
-                let p = from_rgba(&frame.rgba, frame.wide, frame.high, mix);
-                writer.frame(&p.planes(), time).map_err(said)?;
+                let picture = Planes {
+                    wide: frame.wide,
+                    high: frame.high,
+                    y: &frame.y,
+                    y_line: frame.wide as usize,
+                    c: &frame.c,
+                    c_line: frame.wide.div_ceil(2) as usize * 2,
+                    mix,
+                };
+                writer.frame(&picture, time).map_err(said)?;
                 if !sound.is_empty() {
                     writer.sound(&sound).map_err(said)?;
                 }
@@ -204,7 +218,8 @@ fn film(
                 let t = i as f64 / pace;
                 let texture = show.draw(t, size)?;
                 let mut frame = empty.try_recv().unwrap_or_default();
-                show.read(&texture, &mut frame)?;
+                let view = texture.create_view(&Default::default());
+                files.grab(&view, size, how, &mut frame).map_err(|e| e.to_string())?;
                 let mut some = Vec::new();
                 if sound.is_some() {
                     let end = ((i + 1) as f64 / pace * f64::from(RATE)).round() as i64;

@@ -7,12 +7,14 @@ use std::{
 use yfcm_core::{
     Recipe,
     cut::{Cutting, JoinKind, Line, Moment, Piece, Seen},
+    parts::{Moment as When, Moved, Reel},
 };
 use yfcm_engine::{
     Look, Planes, Source,
-    cutting::{Composer, Lay, Mixer, Samples},
+    cutting::{Composer, Lay, Mixer, RATE, Samples, Voices},
     wgpu,
 };
+use yfcm_film::{Voice, Voicing};
 
 use super::read::{FilmFacts, FilmFrame, FilmReader, open_film, open_sound};
 use crate::rooms;
@@ -134,6 +136,12 @@ impl Stage {
         r
     }
 
+    /// What moves in the camera of a piece, if anything does.
+    fn reel(&self, piece: usize) -> Option<Reel> {
+        let own = self.cut.pieces.get(piece).and_then(|p| p.recipe.as_ref()).unwrap_or(&self.base);
+        own.reel.clone().filter(|r| r.fps > 0.0 || !r.is_nothing())
+    }
+
     fn look(&mut self, piece: usize) -> (Look, u32) {
         let recipe = self.recipe(piece);
         let text = recipe.write();
@@ -213,9 +221,11 @@ impl Stage {
         for seen in [m.first, m.second] {
             two.push(match seen {
                 Some(s) => {
+                    let reel = self.reel(s.piece);
+                    let (s, moved) = moving(&self.line, &self.cut, s, t, reel.as_ref());
                     let film = self.read(&s, other)?;
                     other = Some(film);
-                    Some((s, film, self.look(s.piece)))
+                    Some((s, film, self.look(s.piece), moved))
                 }
                 None => None,
             });
@@ -223,7 +233,7 @@ impl Stage {
         let lays: Vec<Option<Lay<'_>>> = two
             .iter()
             .map(|t| {
-                let (s, film, (look, seed)) = t.as_ref()?;
+                let (s, film, (look, seed), moved) = t.as_ref()?;
                 let open = &self.films[*film];
                 let (_, source) = open.now.as_ref()?;
                 let piece = &self.cut.pieces[s.piece];
@@ -237,6 +247,7 @@ impl Stage {
                     seed: *seed,
                     // Grain and dust belong to the picture of the film, and a slower film has slower ones.
                     frame: (s.film * open.reader.facts().fps.min(pace.max(24.0))) as u32,
+                    moved: *moved,
                 };
                 lay.crop = piece.crop(s.part, lay.upright(), ratio);
                 Some(lay)
@@ -288,13 +299,57 @@ impl Stage {
     }
 }
 
-/// The sound of a cut film whose files lie in `folder`.
-pub fn mixer(folder: &Path, cut: &Cutting) -> Mixer {
-    let open = |name: &str| -> Option<Box<dyn Samples>> { open_sound(&folder.join(name)) };
-    Mixer::new(cut, open, open)
+/// What the camera of a piece does at the moment `t`: which picture of the film stands in its gate, and how it stands there.
+fn moving(line: &Line, cut: &Cutting, mut seen: Seen, t: f64, reel: Option<&Reel>) -> (Seen, Option<Moved>) {
+    let Some(reel) = reel else { return (seen, None) };
+    let Some(span) = line.spans.iter().find(|s| s.piece == seen.piece) else { return (seen, None) };
+    let since = (t - span.begins).max(0.0);
+    let piece = &cut.pieces[seen.piece];
+    let pace = if reel.fps > 0.0 { f64::from(reel.fps) } else { 24.0 };
+    let frame = (since * pace + 1e-6) as u32;
+    // A slow camera shows each picture for longer, and a slide stands until the next one falls.
+    let stands = match reel.slide(since as f32) {
+        Some(slide) => Some(f64::from(slide) * f64::from(reel.hold.max(0.5))),
+        None => (reel.fps > 0.0).then(|| f64::from(frame) / pace),
+    };
+    if let Some(at) = stands {
+        seen.film = cut.seen(span, span.begins + at).film;
+    }
+    let (first, last) = (std::ptr::eq(span, &line.spans[0]), line.spans.last().is_some_and(|s| std::ptr::eq(s, span)));
+    let left = (span.ends() - t).max(0.0) as f32;
+    let ends = (last && left < reel.end.long()).then(|| reel.end.long() - left);
+    let seed = piece.id.wrapping_mul(7919).wrapping_add(29);
+    (seen, Some(reel.at(When { time: since as f32, frame, begun: first, ends }, seed)))
 }
 
-pub fn remix(mixer: &mut Mixer, folder: &Path, cut: &Cutting) {
+/// The sound of the cameras, for the pieces that were filmed with one that has its own.
+fn voices(cut: &Cutting, base: &Recipe) -> Voices {
+    let all: Vec<Option<(Voice, f32, f32, u32)>> = cut
+        .pieces
+        .iter()
+        .map(|p| {
+            let reel = p.recipe.as_ref().unwrap_or(base).reel.as_ref()?;
+            let voice = Voice::of(&reel.voice);
+            (voice != Voice::Clean && p.voice).then_some((voice, reel.fps, reel.hold, p.id))
+        })
+        .collect();
+    Box::new(move |i| {
+        let (voice, fps, hold, seed) = all.get(i).copied().flatten()?;
+        let mut v = Voicing::new(voice, RATE, 2, fps, hold, seed);
+        Some(Box::new(move |s: &mut [f32]| v.go(s)))
+    })
+}
+
+/// The sound of a cut film whose files lie in `folder`.
+pub fn mixer(folder: &Path, cut: &Cutting, base: &Recipe) -> Mixer {
+    let open = |name: &str| -> Option<Box<dyn Samples>> { open_sound(&folder.join(name)) };
+    let mut mixer = Mixer::new(cut, open, open);
+    mixer.set_voices(voices(cut, base));
+    mixer
+}
+
+pub fn remix(mixer: &mut Mixer, folder: &Path, cut: &Cutting, base: &Recipe) {
     let open = |name: &str| -> Option<Box<dyn Samples>> { open_sound(&folder.join(name)) };
     mixer.change(cut, open, open);
+    mixer.set_voices(voices(cut, base));
 }

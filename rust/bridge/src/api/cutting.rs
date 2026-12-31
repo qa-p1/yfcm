@@ -107,6 +107,7 @@ pub fn film_look(path: String, recipe: Option<String>, time: f64, longest: u32, 
         whole: false,
         seed: recipe.seed,
         frame: 0,
+        moved: None,
     };
     let (w, h) = lay.upright();
     let k = (longest.max(8) as f32 / w.max(h)).min(1.0);

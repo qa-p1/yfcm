@@ -44,7 +44,7 @@ pub use live::{Frame, GLANCE, Live, LiveSettings, Way};
 pub use look::Look;
 pub use picture::{Picture, Pixels};
 pub use plan::{Negative, Shot, View};
-pub use reel::{FileMix, Grab, Inset, Screen, StageSettings};
+pub use reel::{FileMix, Files, Grab, Inset, Screen, StageSettings};
 pub use room::{Beside, Engine};
 pub use source::{Curve, Matrix, Mix, Plane, Planes, Source, measure_curve};
 pub use wgpu;

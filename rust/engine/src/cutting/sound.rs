@@ -149,6 +149,11 @@ struct Grain {
     from: i64,
 }
 
+/// What the sound of a camera makes of a voice, part after part.
+pub type Voice = Box<dyn FnMut(&mut [f32]) + Send>;
+/// Gives the voice of a piece, or nothing when it stays as it was recorded.
+pub type Voices = Box<dyn Fn(usize) -> Option<Voice> + Send>;
+
 /// Puts the sound of a cut film together.
 pub struct Mixer {
     cut: Cutting,
@@ -156,6 +161,9 @@ pub struct Mixer {
     films: HashMap<String, Reading>,
     music: HashMap<String, Reading>,
     grains: HashMap<usize, Grain>,
+    voices: Option<Voices>,
+    /// Voices of the pieces that are heard now, and where each was last.
+    speaking: HashMap<usize, (i64, Option<Voice>)>,
 }
 
 impl Mixer {
@@ -181,7 +189,21 @@ impl Mixer {
                 tunes.insert(m.file.clone(), Reading::new(s));
             }
         }
-        Self { cut: cut.clone(), line: cut.line(), films: open, music: tunes, grains: HashMap::new() }
+        Self {
+            cut: cut.clone(),
+            line: cut.line(),
+            films: open,
+            music: tunes,
+            grains: HashMap::new(),
+            voices: None,
+            speaking: HashMap::new(),
+        }
+    }
+
+    /// Gives pieces the sound of their camera.
+    pub fn set_voices(&mut self, voices: Voices) {
+        self.voices = Some(voices);
+        self.speaking.clear();
     }
 
     pub fn is_silent(&self) -> bool {
@@ -226,6 +248,7 @@ impl Mixer {
             let span = self.line.spans[i];
             if span.ends() <= time(from) || span.begins >= time(from + n) {
                 self.grains.remove(&i);
+                self.speaking.remove(&i);
                 continue;
             }
             let piece = &self.cut.pieces[span.piece];
@@ -244,6 +267,17 @@ impl Mixer {
                 }
             } else {
                 slide(film, begin, &mut own, |t| piece.at(t).0);
+            }
+            if let Some(voices) = &self.voices {
+                let new = || (from, voices(span.piece));
+                let s = self.speaking.entry(i).or_insert_with(new);
+                if s.0 != from {
+                    *s = new();
+                }
+                if let Some(v) = &mut s.1 {
+                    v(&mut own);
+                }
+                s.0 = from + n;
             }
             // The loudness changes slowly, so it is enough to ask for it now and then.
             const STEP: usize = 64;
@@ -515,6 +549,18 @@ mod tests {
         cut.music[0].again = true;
         let out = all(&cut, 1.0);
         assert!((part(&out, 2.0) - 0.1768).abs() < 0.01 && (part(&out, 1.45) - 0.1768).abs() < 0.02);
+    }
+
+    #[test]
+    fn a_camera_has_its_own_voice_for_its_pieces_alone() {
+        let mut cut = Cutting { pieces: vec![piece(0.0, 1.0), piece(1.0, 2.0)], ..Cutting::default() };
+        cut.pieces[1].volume = 0.5;
+        let half: Voices = Box::new(|i| (i == 1).then(|| -> Voice { Box::new(|v| v.fill(0.25)) }));
+        let mut m = Mixer::new(&cut, |_| Some(tone(RATE, 440.0, 4.0)), |_| None);
+        m.set_voices(half);
+        let mut v = vec![0.0; 2 * 48_000 * 2];
+        m.mix(0, &mut v);
+        assert!((loud(&v[..90_000]) - 0.3535).abs() < 0.01 && (v[140_000] - 0.125).abs() < 1e-3);
     }
 
     #[test]

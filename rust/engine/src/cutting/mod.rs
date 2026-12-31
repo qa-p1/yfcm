@@ -5,4 +5,4 @@ mod sound;
 
 pub use compose::{Composer, Lay};
 pub use slides::{Projector, Rattle, Standing, read, standing};
-pub use sound::{Held, Mixer, RATE, Reading, Samples, soft};
+pub use sound::{Held, Mixer, RATE, Reading, Samples, Voice, Voices, soft};

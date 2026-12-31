@@ -94,7 +94,7 @@ impl Player {
         base: Recipe,
         speak: impl FnOnce(Pull) -> Option<(Playing, u32)>,
     ) -> Result<Self, String> {
-        let stage = Stage::new(folder, cut.clone(), base)?;
+        let stage = Stage::new(folder, cut.clone(), base.clone())?;
         let heard = Arc::new(Mutex::new(Heard { pairs: VecDeque::new(), turn: 0, gone: 0, playing: false }));
         let inner = Arc::new(Inner {
             wish: Mutex::new(Wish {
@@ -122,7 +122,7 @@ impl Player {
             let (two, folder) = (inner.clone(), folder.to_owned());
             std::thread::Builder::new()
                 .name("film sound".into())
-                .spawn(move || sound(&two, &folder, rate))
+                .spawn(move || sound(&two, &folder, &base, rate))
                 .map_err(|e| e.to_string())?;
         }
         Ok(Self { inner, _speaker: speaker })
@@ -294,9 +294,9 @@ fn pictures(me: &Inner, room: &Weak<Room>, mut stage: Stage, rate: Option<u32>) 
     }
 }
 
-fn sound(me: &Inner, folder: &Path, rate: u32) {
+fn sound(me: &Inner, folder: &Path, base: &Recipe, rate: u32) {
     let mut known = hold(&me.wish).cut.clone();
-    let mut mix = mixer(folder, &known);
+    let mut mix = mixer(folder, &known, base);
     let mut long = known.line().long;
     let mut turn = u32::MAX;
     let mut at = 0.0;
@@ -338,7 +338,7 @@ fn sound(me: &Inner, folder: &Path, rate: u32) {
             };
             if !Arc::ptr_eq(&cut, &known) {
                 known = cut;
-                remix(&mut mix, folder, &known);
+                remix(&mut mix, folder, &known, base);
                 long = known.line().long;
             }
         }

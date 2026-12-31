@@ -148,6 +148,24 @@ fn a_cut_film_has_the_pictures_and_the_sound_that_were_chosen() {
 }
 
 #[test]
+fn a_camera_with_few_pictures_shows_each_for_longer() {
+    let f = folder("slow");
+    film(&f.join("a.mov"), 64, 48, 50, 440.0, 0);
+    let doc = r#"{"pieces":[{"id":1,"film":"a.mov","from":0,"to":2}]}"#;
+    let slow = r#"{"version":3,"camera":"none","strength":0,"seed":1,"reel":{"fps":5.0,"voice":"silent"}}"#;
+    let out = f.join("slow.mov");
+    let folder = f.to_string_lossy().into_owned();
+    let n = wait(cut_export(folder, doc.into(), slow.into(), text(&out), pack("jpeg")).unwrap());
+    assert!(n.trouble.is_none(), "{:?}", n.trouble);
+    let mut film = Film::open(&out).unwrap();
+    let lights: Vec<u8> = (0..50).map(|i| light(&mut film, i)).collect();
+    assert!((5..10).all(|i| lights[i].abs_diff(lights[5]) <= 1), "{lights:?}");
+    assert!(lights[10] > lights[9] + 5 && lights[4] < 30, "{lights:?}");
+    let heard = sound_peaks(text(&out), 0.0, 2.0, 4);
+    assert!(heard.iter().all(|v| *v < 0.01), "{heard:?}");
+}
+
+#[test]
 fn an_export_can_be_stopped_and_leaves_nothing() {
     let f = folder("stop");
     film(&f.join("a.mov"), 640, 360, 100, 0.0, 0);

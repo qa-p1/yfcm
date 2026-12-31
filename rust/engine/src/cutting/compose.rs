@@ -1,9 +1,12 @@
 //! One frame of a cut film: one piece or two that go over into each other, each with its look and its place.
 use std::sync::Arc;
 
-use yfcm_core::{cut::JoinKind, parts::Crop};
+use yfcm_core::{
+    cut::JoinKind,
+    parts::{Crop, Moved},
+};
 
-use crate::{Engine, EngineError, Frame, Gpu, Look, Negative, Shot, Source, View};
+use crate::{Engine, EngineError, Frame, Gpu, Look, Negative, Shot, Source, StageSettings, View, reel::Stage};
 
 const EIGHT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// The longer side of the small picture that fills what is around a whole one.
@@ -23,6 +26,8 @@ pub struct Lay<'a> {
     pub seed: u32,
     /// Counts up with each picture of the camera.
     pub frame: u32,
+    /// What moves in the camera at this moment: the gate, the lamp, the tape.
+    pub moved: Option<Moved>,
 }
 impl Lay<'_> {
     /// The size of the upright film, with what a front lens pressed together pulled apart.
@@ -97,6 +102,8 @@ pub struct Composer {
     fills: [Kept; 2],
     nothing: Kept,
     buffer: Option<(u64, wgpu::Buffer)>,
+    /// For pieces that were filmed with a camera that shakes.
+    stages: [Option<Stage>; 2],
 }
 
 struct Laid {
@@ -115,6 +122,7 @@ impl Composer {
             fills: Default::default(),
             nothing: Kept::default(),
             buffer: None,
+            stages: Default::default(),
         }
     }
 
@@ -122,17 +130,35 @@ impl Composer {
         self.engine.gpu.clone()
     }
 
+    /// Develops a piece in one size, with what moves in its camera.
+    fn paint(
+        &mut self,
+        which: usize,
+        lay: &Lay<'_>,
+        crop: &Crop,
+        size: (u32, u32),
+    ) -> Result<wgpu::Texture, EngineError> {
+        let gpu = self.gpu();
+        let shot = lay.shot(crop, size);
+        let Some(m) = lay.moved.as_ref().filter(|m| !m.is_still()) else {
+            let picture = self.pictures[which].of(&gpu, size);
+            self.engine.paint(lay.source, lay.look, &shot, &picture.create_view(&Default::default()), EIGHT)?;
+            return Ok(picture);
+        };
+        let stage = match self.stages[which].take() {
+            Some(s) if s.settings.size == size => s,
+            _ => Stage::new(&gpu, StageSettings { size, turned: 0, front: false, reel: Default::default() }),
+        };
+        let stage = self.stages[which].insert(stage);
+        self.engine.paint(lay.source, lay.look, &shot, &stage.look, EIGHT)?;
+        stage.act_as(m);
+        Ok(stage.finished())
+    }
+
     fn lay(&mut self, which: usize, lay: &Lay<'_>, size: (u32, u32)) -> Result<Laid, EngineError> {
         let gpu = self.gpu();
         if !lay.whole {
-            let picture = self.pictures[which].of(&gpu, size);
-            self.engine.paint(
-                lay.source,
-                lay.look,
-                &lay.shot(&lay.crop, size),
-                &picture.create_view(&Default::default()),
-                EIGHT,
-            )?;
+            let picture = self.paint(which, lay, &lay.crop, size)?;
             return Ok(Laid { picture, fill: None, rect: [0.0, 0.0, 1.0, 1.0] });
         }
         // All of the film in the middle of the frame.
@@ -141,14 +167,7 @@ impl Composer {
         let (fw, fh) = (size.0 as f32, size.1 as f32);
         let k = (fw / w).min(fh / h);
         let own = (((w * k).round() as u32).clamp(1, size.0), ((h * k).round() as u32).clamp(1, size.1));
-        let picture = self.pictures[which].of(&gpu, own);
-        self.engine.paint(
-            lay.source,
-            lay.look,
-            &lay.shot(&all, own),
-            &picture.create_view(&Default::default()),
-            EIGHT,
-        )?;
+        let picture = self.paint(which, lay, &all, own)?;
         let (rw, rh) = (own.0 as f32 / fw, own.1 as f32 / fh);
         let rect = [((1.0 - rw) / 2.0 * fw).floor() / fw, ((1.0 - rh) / 2.0 * fh).floor() / fh, rw, rh];
         if rw > 0.999 && rh > 0.999 {

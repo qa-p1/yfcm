@@ -199,19 +199,19 @@ pub(crate) fn texture(gpu: &Gpu, size: (u32, u32), format: wgpu::TextureFormat) 
 }
 
 /// The way of a finished picture into memory.
-pub(crate) struct Files {
+pub struct Files {
     gpu: Arc<Gpu>,
     kit: Arc<Kit>,
     kept: Option<((u32, u32), wgpu::Texture, wgpu::Texture, wgpu::Buffer)>,
 }
 
 impl Files {
-    pub(crate) fn new(gpu: &Arc<Gpu>) -> Self {
+    pub fn new(gpu: &Arc<Gpu>) -> Self {
         Self { gpu: gpu.clone(), kit: Kit::of(gpu), kept: None }
     }
 
     /// Mixes a finished picture into brightness and colour and brings both into memory.
-    pub(crate) fn grab(
+    pub fn grab(
         &mut self,
         picture: &wgpu::TextureView,
         size: (u32, u32),
@@ -428,7 +428,7 @@ impl Stage {
         self.act_as(&m);
     }
 
-    fn act_as(&mut self, m: &Moved) {
+    pub fn act_as(&mut self, m: &Moved) {
         let words = self.words();
         let inset = self.inset.clone();
         let (place, round, split) = match inset.as_ref().map(|i| i.1) {
@@ -468,6 +468,11 @@ impl Stage {
         pass(&self.gpu, &self.kit, &mut encoder, "reel", &numbers, views, &self.out[next].1, STAGE);
         self.gpu.queue.submit([encoder.finish()]);
         self.now = next;
+    }
+
+    /// The same as a texture.
+    pub fn finished(&self) -> wgpu::Texture {
+        self.out[self.now].0.clone()
     }
 
     /// The finished picture, for a second stage or for a texture of the screen.

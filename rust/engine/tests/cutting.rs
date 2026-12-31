@@ -22,7 +22,17 @@ fn plain(gpu: &std::sync::Arc<Gpu>) -> Look {
     Look::with(gpu, &Params::default(), &Table::plain(2), 0.0)
 }
 fn lay<'a>(source: &'a Source, look: &'a Look) -> Lay<'a> {
-    Lay { source, look, quarters: 0, mirror: false, crop: Crop::default(), whole: false, seed: 1, frame: 0 }
+    Lay {
+        source,
+        look,
+        quarters: 0,
+        mirror: false,
+        crop: Crop::default(),
+        whole: false,
+        seed: 1,
+        frame: 0,
+        moved: None,
+    }
 }
 fn at(f: &Frame, x: u32, y: u32) -> [u8; 3] {
     let i = ((y * f.wide + x) * 4) as usize;
@@ -126,6 +136,27 @@ fn a_picture_of_another_shape_is_cut_or_whole() {
 }
 
 #[test]
+fn a_gate_that_shakes_moves_the_picture_and_only_it() {
+    let gpu = Gpu::new().unwrap();
+    let (s, look) = (two(&gpu, RED, BLUE), plain(&gpu));
+    let mut c = Composer::new(gpu);
+    let mut f = Frame::default();
+    let moved = yfcm_core::parts::Moved { shift: [0.2, 0.0], ..yfcm_core::parts::Moved::STILL };
+    for (moved, dark) in [(Some(moved), true), (None, false), (Some(yfcm_core::parts::Moved::STILL), false)] {
+        let t = c.draw(SIZE, Some(&Lay { moved, ..lay(&s, &look) }), None, (JoinKind::Cut, 0.0, 1)).unwrap();
+        c.read(&t, &mut f).unwrap();
+        assert_eq!(at(&f, 10, 45)[0] < 20, dark);
+        assert_eq!(at(&f, 95, 45)[0] > 110, dark);
+    }
+    let mut g = yfcm_engine::Grab::default();
+    let t = c.draw(SIZE, Some(&lay(&s, &look)), None, (JoinKind::Cut, 0.0, 1)).unwrap();
+    let view = t.create_view(&Default::default());
+    yfcm_engine::Files::new(&c.gpu()).grab(&view, SIZE, yfcm_engine::FileMix::Photo, &mut g).unwrap();
+    assert_eq!((g.wide, g.high, g.y.len(), g.c.len()), (160, 90, 14_400, 7_200));
+    assert!(g.c[1] > 170 && g.c[158] > 160);
+}
+
+#[test]
 fn a_camera_looks_the_same_as_on_a_photo() {
     let gpu = Gpu::new().unwrap();
     let cameras = common::cameras();
@@ -135,7 +166,8 @@ fn a_camera_looks_the_same_as_on_a_photo() {
     let s = common::source(&yfcm_engine::Engine::with(gpu.clone()), "day");
     let mut c = Composer::new(gpu.clone());
     let crop = Piece::default().crop(0.0, (s.size.0 as f32, s.size.1 as f32), 16.0 / 9.0);
-    let l = Lay { source: &s, look: &look, quarters: 0, mirror: false, crop, whole: false, seed: 7, frame: 0 };
+    let l =
+        Lay { source: &s, look: &look, quarters: 0, mirror: false, crop, whole: false, seed: 7, frame: 0, moved: None };
     let mut f = Frame::default();
     let t = c.draw(SIZE, Some(&l), None, (JoinKind::Cut, 0.0, 1)).unwrap();
     c.read(&t, &mut f).unwrap();

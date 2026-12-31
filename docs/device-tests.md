@@ -169,3 +169,35 @@ Needs a printer with paper of 10 by 15 cm. `PaperDoor.swift` and `PaperDoor.kt` 
    Save a backup onto the desktop, stop it in the middle, choose the same file again. It goes on, and a third time says that it is checked.
 6. `/Applications/yfcm.app/Contents/Helpers/yfcm develop photo.heic --camera ruby --out out.jpg`, also through a link in `/usr/local/bin`.
 7. Share a photo: the list of the system opens at the lower edge. All entries of the menu work.
+
+## The roll (ROLL)
+
+`Library`, `PrivateDoor`, `Sight`, `PlaceDoor` and `Friends`, in Swift and in Kotlin, and `roll_doors.cpp` have never run on a device.
+
+**Photos of the phone.** On an iPhone and on phones with Android 10, 13 and 14 or newer.
+
+1. Open the roll, Phone. The question comes only there. Choose "some photos": they stand there, and a button chooses more. Change it to all in the settings of the system and come back: all are there without a new start.
+2. With more than ten thousand photos: the page is there in a second, and the grid scrolls without a pause. Films have a sign.
+3. Take a photo with the camera of the system, come back: it is at the top.
+4. Tap one, then edit. Only now a copy stands in the roll. A photo that lies only in the cloud takes a moment.
+5. Say no: one sentence and a button to the settings. No question comes by itself again.
+
+**Private album.**
+
+1. Make one, put three photos in. The system asks once whether their finished copies may be deleted. They are gone from its photos. On an iPhone look into Recently Deleted: yfcm has said so.
+2. Turn on the face or the finger. Lock, open with it. Hold the phone away: the code still opens. Add another finger in the settings of the phone: only the code works, and the switch can be turned on again.
+3. While it is open, look at the list of open apps: a curtain on the iPhone, an empty page on Android. Go away for a moment and come back: it is locked.
+4. Android and Windows: a screenshot shows nothing. iPhone: record the screen, the album is covered.
+5. A Mac with Touch ID and the app from the dmg: the switch is either not there, or it works.
+
+**Places.** Turn them on in Places. Take a photo outside, wait half a minute: details name the town, and the map shows it. Turn off the location of the whole phone: yfcm says it in a sentence. Turn places off: the arrow of the system in the status bar goes.
+
+**Search on Apple.** Leave the phone on its cable for ten minutes with yfcm open, then search for "dog", "food" or "beach". On Android search for "face".
+
+**Between devices.** Phone and computer in the same Wi-Fi. On the computer: menu, Photos from your phone, Photos come here. On the phone: choose twenty photos and a film, Share, To another device, scan the code. The iPhone asks once about the local network. All arrive with their looks, and once more sends nothing. Pull the Wi-Fi in the middle: both say so within 15 seconds, and nothing half is in the roll. Then the other way round, and between iPhone and Android.
+
+**Share.** Story shape with a blurred photo around it into an app for stories: nothing is cut. Send one with the place and one without to yourself, and look at the data of both.
+
+**The yf apps.** With yfgo installed: Share, Show in yfgo, on all five systems. It opens at the place. With yfvp on Android, Mac, Windows or Linux: a film opens there. With yfme: a new note holds the photo. Without them the rows are not there.
+
+**Backup from a phone.** Collections, Backup, save one: the sheet of the system opens with the ZIP. Bring it back on a computer.

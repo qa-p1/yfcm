@@ -21,6 +21,11 @@ The parts of yfcm that others made, and their licences.
 - **ttf-parser:** MIT or Apache-2.0.
 - **qrcode, miniz_oxide:** MIT or Apache-2.0 (miniz_oxide also Zlib). **rqrr:** MIT or Apache-2.0, with parts of quirc under the ISC licence.
 - **spake2, hkdf, sha2, chacha20poly1305** and what they stand on (the channel between two devices): MIT or Apache-2.0. **curve25519-dalek, subtle:** BSD-3-Clause.
+- **argon2, blake2, zeroize, getrandom** (the private album): MIT or Apache-2.0.
+
+## The map
+
+- **Coastlines, borders, lakes, rivers and towns** (`assets/world.map`): Natural Earth, public domain, from `nvkelso/natural-earth-vector`. `tool/map.py` made them small.
 
 ## Pictures
 

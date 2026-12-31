@@ -97,3 +97,22 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - The code of a computer with several networks shows the address that is most likely, `192.168` before others. The picture of the code holds all of them.
 - Listening and being visited needs no permission on an iPhone, visiting does, and the first visit fails while the question is on the screen. So the guest tries for 12 seconds.
 - Windows asks by itself, on the first time, whether yfcm may be reached in private networks.
+
+## The roll, the private album and sharing
+
+- Photos of the phone are now seen without copying them, in the third part of the roll. On a phone that is the photo library, on a computer a folder that the person chose, with all folders in it. Only an edit copies one.
+- The small pictures of the library come from the system, which has made most of them already. A photo that lies only in the cloud of Apple shows its small copy, and the system brings the whole one when somebody edits it. yfcm itself speaks to nobody for that.
+- Only Apple's system names what is in a photo. Android finds faces that look at the camera, with a detector from its first days that sees no profile. Better ones come with a model or a service that is not free. Windows and Linux find neither, so there search knows colours, light, sky, time, camera, album and place, and its page says nothing about more.
+- Location comes from the system on iPhone, Mac and Android. Linux and Windows are not asked: a computer knows its place only by asking a server of somebody else about the networks around it. Photos with a place in them are on the map everywhere.
+- The key of the private album is made from the code with Argon2id and wraps a random key, so changing the code packs nothing anew. A face or a finger gives back a second secret out of Keychain or Keystore that wraps the same key. Windows Hello gives a program a yes or no and no key that only it opens, so on Windows there is only the code, and on Linux too.
+- A Mac app that is signed for one machine has no place in that part of the Keychain. yfcm tries it once and hides Touch ID when it does not work.
+- An iPhone does not let an app stop a screenshot. The curtain covers the picture in the list of open apps, and the screen while it is recorded or mirrored. Android and Windows show others nothing at all.
+- A finished copy may lie in the photos of the system before a photo goes private. yfcm asks the system to delete it, all of them in one question. When it may not, it says that they are still there. Photos on iPhone and Mac keeps deleted ones for 30 days, and yfcm says that too.
+- The name of a shared file holds the second in which a photo was taken. Without camera data the file is called yfcm-photo, or the switch would promise too much.
+- The place is off in the sheet for sharing each time, also when it was on the last time. An original that is no JPEG cannot be told to be silent about its place, so it is developed plain into a JPEG when something shall stay behind.
+- Linux and Windows have no sheet of the system for sharing that takes files from every program. The strong button shows the files in their folder there, and says so.
+- To another device a photo goes whole, with original, recipe, heart, albums and place, so its look can still be changed there. It goes to yfcm only. The one that receives answers for each photo, so nothing is sent twice and a broken line leaves nothing half.
+- yfgo reads `geo:` links on all systems. For yfvp and yfme nobody has written down yet how they take things, and their code was not open to this work. So yfcm hands them a file in the usual way of each system, and only offers it where they are installed and say that they take it. On an iPhone an app cannot hand a file to one certain app, and there both stand in the sheet of the system.
+- One year ago means the day itself or one beside it, because holidays move. Only the newest year is shown, so it stays one card.
+- A gradient higher than 250 px breaks off on the software card, as seen before with bodies. The shade under the year is 210 px high for that.
+- The three hidden cameras are described in `docs/progress/S.md`. That is a spoiler.

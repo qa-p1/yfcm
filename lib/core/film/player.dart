@@ -54,9 +54,12 @@ class CutPlayer extends ChangeNotifier {
     if (_over) return;
     final (was, before) = (_cut, _size);
     if (identical(was, cut) && before == size) return;
-    (_cut, _size) = (cut, size);
+    _cut = cut;
+    _size = size;
     if (was == null) {
-      _last = _last.then((_) => _open()).onError((e, _) => _failed(e));
+      _last = _last.then((_) => _open()).onError((e, _) {
+        _failed(e);
+      });
       return;
     }
     _last = _last.then((_) async {
@@ -71,7 +74,9 @@ class CutPlayer extends ChangeNotifier {
         _look();
         _follow();
       }
-    }).onError((e, _) => _failed(e));
+    }).onError((e, _) {
+      _failed(e);
+    });
   }
 
   Future<void> _open() async {
@@ -155,8 +160,10 @@ class CutPlayer extends ChangeNotifier {
     final said = n.trouble;
     if (said != null && said != trouble) Log.say('film', said);
     if (n.at == at && n.long == long && n.playing == playing && said == trouble) return;
-    (long, playing, trouble) = (n.long, n.playing, said);
     at = n.at;
+    long = n.long;
+    playing = n.playing;
+    trouble = said;
     notifyListeners();
   }
 
@@ -170,7 +177,9 @@ class CutPlayer extends ChangeNotifier {
         await _live?.close();
         // Decoders are given back, so that the camera finds them free.
         await rust.filmRest();
-      }).onError((e, _) => Log.say('close', e)),
+      }).onError((e, _) {
+        Log.say('close', e);
+      }),
     );
     super.dispose();
   }

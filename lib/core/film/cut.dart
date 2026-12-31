@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -68,6 +69,9 @@ class Piece {
   Piece withRecipe(Recipe? r) => put('recipe', r == null ? null : jsonDecode(r.write()));
   Piece withJoin(Join j) => put('join', j.kind == JoinKind.cut ? null : {'kind': j.kind.name, 'long': j.long});
 
+  /// So much of the film has to stay, or nobody would see the piece.
+  double get least => 0.12 * max(1, speed);
+
   String write() => jsonEncode(all);
 }
 
@@ -131,6 +135,33 @@ class Cut {
     return c;
   }
 
+  /// Nothing is heard, neither films nor music.
+  bool get isSilent => music.isEmpty && pieces.every((e) => e.mute || e.volume == 0);
+
+  /// The piece stands somewhere else in the line.
+  Cut moved(int from, int to) {
+    final all = [...pieces];
+    all.insert(to.clamp(0, all.length - 1), all.removeAt(from));
+    return withPieces(all);
+  }
+
+  /// Nothing is left out of the last one: a film has at least one piece.
+  Cut without(int i) => pieces.length < 2 ? this : withPieces([...pieces]..removeAt(i));
+  Cut twice(int i) => withPieces([...pieces]..insert(i + 1, pieces[i].put('id', next)));
+
+  /// The look of one piece, or of all of them.
+  Cut dressed(Recipe r, {int? only}) =>
+      withPieces([for (final (i, e) in pieces.indexed) only == null || only == i ? e.withRecipe(r) : e]);
+
+  /// Moves an end of a piece by seconds of its film. `most` is how long that film is.
+  Cut trimmed(int i, {required bool start, required double by, required double most}) => withPiece(i, (e) {
+    // Backwards the end of the film is seen first.
+    final low = start != e.back;
+    return low
+        ? e.put('from', (e.from + by).clamp(0, max(0, e.to - e.least)).toDouble())
+        : e.put('to', (e.to + by).clamp(min(most, e.from + e.least), most).toDouble());
+  });
+
   /// The files beside the original that it needs.
   Set<String> get files => {for (final e in pieces) e.film, for (final m in music) m.file};
 
@@ -138,7 +169,7 @@ class Cut {
 }
 
 /// Films in the roll.
-extension Films on Shot {
+extension CutShot on Shot {
   /// It was cut, and is seen and shared as it was cut.
   bool get isCut => isFilm && rest['cut'] != null;
   File get cutFile => File(p.join(folder, 'cut.json'));
@@ -149,7 +180,7 @@ extension Films on Shot {
 
 /// How the films of a shot are developed where a piece says nothing.
 Recipe filmBase(Recipe shot) =>
-    Films.isBaked(shot) ? Recipe(camera: 'none', p: const {}, seed: shot.seed, strength: 0) : shot;
+    CutShot.isBaked(shot) ? Recipe(camera: 'none', p: const {}, seed: shot.seed, strength: 0) : shot;
 
 /// The cut of a shot: the one that was made, or all of it as it was filmed.
 Future<Cut> cutOf(Shot shot) async {
@@ -162,7 +193,7 @@ Future<Cut> firstCut(Shot shot) async {
   await Rust.ready();
   final said = await rust.filmSaid(path: shot.originalPath);
   final r = await shot.recipe();
-  final own = said.wide / said.high, baked = Films.isBaked(r);
+  final own = said.wide / said.high, baked = CutShot.isBaked(r);
   final shape = baked ? 0.0 : r.rest.number('shape');
   final zoom = baked ? 1.0 : r.rest.number('cut', 1);
   final slow = shot.rest['slow'];

@@ -10,6 +10,7 @@ add_library(${PLUGIN_NAME} SHARED
   "yfcm_native_plugin.cpp"
   "webcam.cpp"
   "opener.cpp"
+  "film.cpp"
   "desk.cpp"
   "main_thread.cpp"
   "words.cpp"

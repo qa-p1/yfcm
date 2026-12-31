@@ -7,11 +7,11 @@ Pod::Spec.new do |s|
   s.author           = { 'yfcm contributors' => 'noreply@github.com' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
-  s.public_header_files = 'Classes/yfcm.h'
+  s.public_header_files = 'Classes/yfcm.h', 'Classes/yfcm_film.h'
   s.dependency 'FlutterMacOS'
   s.platform = :osx, '13.0'
   s.swift_version = '5.0'
-  s.frameworks = 'AppKit', 'AVFoundation', 'Metal', 'CoreVideo', 'CoreImage', 'ImageIO', 'Photos', 'QuartzCore', 'Vision'
+  s.frameworks = 'AppKit', 'AVFoundation', 'CoreMedia', 'VideoToolbox', 'Metal', 'CoreVideo', 'CoreImage', 'ImageIO', 'Photos', 'QuartzCore', 'Vision'
 
   s.script_phase = {
     :name => 'Build Rust library',

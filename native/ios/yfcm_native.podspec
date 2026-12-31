@@ -7,11 +7,11 @@ Pod::Spec.new do |s|
   s.author           = { 'yfcm contributors' => 'noreply@github.com' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
-  s.public_header_files = 'Classes/yfcm.h'
+  s.public_header_files = 'Classes/yfcm.h', 'Classes/yfcm_film.h'
   s.dependency 'Flutter'
   s.platform = :ios, '16.0'
   s.swift_version = '5.0'
-  s.frameworks = 'AVFoundation', 'Metal', 'CoreVideo', 'CoreImage', 'ImageIO', 'Photos', 'PhotosUI', 'QuartzCore', 'Vision'
+  s.frameworks = 'AVFoundation', 'CoreMedia', 'VideoToolbox', 'Metal', 'CoreVideo', 'CoreImage', 'ImageIO', 'Photos', 'PhotosUI', 'QuartzCore', 'Vision'
   s.weak_frameworks = 'AVKit'
 
   s.script_phase = {

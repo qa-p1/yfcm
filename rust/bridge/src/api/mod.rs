@@ -2,6 +2,7 @@ pub mod desk;
 pub mod easel;
 pub mod export;
 pub mod fake;
+pub mod film;
 pub mod frame;
 pub mod live;
 pub mod many;

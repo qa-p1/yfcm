@@ -5,8 +5,9 @@ cd "$(dirname "$0")/.."
 cargo fmt --manifest-path rust/Cargo.toml --all --check
 dart format --set-exit-if-changed lib test tool > /dev/null || { echo 'dart format lib test tool'; exit 1; }
 for f in native/ios/Classes/yfcm.h native/macos/Classes/yfcm.h; do cmp native/yfcm.h "$f"; done
+for f in native/ios/Classes/yfcm_film.h native/macos/Classes/yfcm_film.h; do cmp native/yfcm_film.h "$f"; done
 # One file for both systems of Apple.
-cmp native/ios/Classes/Pictures.swift native/macos/Classes/Pictures.swift
+for f in Pictures FilmWriter; do cmp "native/ios/Classes/$f.swift" "native/macos/Classes/$f.swift"; done
 dart run tool/check_imports.dart
 flutter analyze
 cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings

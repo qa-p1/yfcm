@@ -1402,6 +1402,7 @@ dependencies = [
  "windows",
  "yfcm-core",
  "yfcm-engine",
+ "yfcm-film",
 ]
 
 [[package]]
@@ -2237,6 +2238,16 @@ dependencies = [
  "ttf-parser",
  "wgpu",
  "yfcm-core",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "yfcm-film"
+version = "1.0.0"
+dependencies = [
+ "jpeg-encoder",
+ "serde",
+ "serde_json",
  "zune-jpeg",
 ]
 

@@ -58,6 +58,7 @@ class YfcmNativePlugin :
         context = binding.applicationContext
         textures = binding.textureRegistry
         Native.start(Opener())
+        FilmMaker().start()
         cameras = Cameras(context)
         camera = CameraSession(
             context, cameras,

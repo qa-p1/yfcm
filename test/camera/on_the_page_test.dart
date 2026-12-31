@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -202,6 +203,21 @@ void main() {
       await rest(t);
     });
   }
+
+  testWidgets('X shows the picture without a look while it is held, and not after the page has lost it', (t) async {
+    await open(t, const CameraPage(), settings: hearts, runs: true);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    expect(ref.read(besideProvider).bare, isTrue);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    expect(ref.read(besideProvider).bare, isFalse);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await t.pumpAndSettle();
+    expect(find.text('the shelf'), findsOneWidget);
+    expect(ref.read(besideProvider).bare, isFalse);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await rest(t);
+  });
 
   testWidgets('beside the picture the finger moves up and down', (t) async {
     await open(

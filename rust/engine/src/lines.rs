@@ -84,12 +84,12 @@ pub fn lines(p: &Picture) -> Vec<u8> {
     out
 }
 
-fn soften(field: &mut Vec<f32>, w: usize, h: usize, sigma: f32) {
+fn soften(field: &mut [f32], w: usize, h: usize, sigma: f32) {
     let far = (sigma * 3.0).ceil() as isize;
     let weights: Vec<f32> = (-far..=far).map(|d| (-(d * d) as f32 / (2.0 * sigma * sigma)).exp()).collect();
     let all: f32 = weights.iter().sum();
     for across in [true, false] {
-        let old = field.clone();
+        let old = field.to_vec();
         for y in 0..h {
             for x in 0..w {
                 let v: f32 = weights

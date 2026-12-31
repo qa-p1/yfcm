@@ -78,13 +78,24 @@ String? filmOf(List<Shot> shots, int of) {
 /// How many shots are on a roll.
 int onFilm(List<Shot> shots, String film) => shots.where((s) => Wait.read(s)?.film == film).length;
 
-/// The shots on rolls that never get full, because the person now takes rolls of another size or none at all.
-List<Shot> leftOn(List<Shot> shots, int of) {
-  final on = _counts(shots);
-  return [
-    for (final s in shots)
-      if (Wait.read(s) case final w? when w.film != null && w.of != of && on[w.film]! < w.of) s,
-  ];
+/// Takes the shots off their roll that need it no longer: those on a full one, which stays developed also when a photo of it
+/// is deleted, and those on one that never gets full, because the person now takes rolls of another size or none at all.
+/// When they also wait for a time, they go on waiting for that.
+Future<void> endRolls(Shots shots, List<Shot> all, int of) async {
+  final on = _counts(all);
+  for (final s in all) {
+    final w = Wait.read(s);
+    if (w?.film == null || (w!.of == of && on[w.film]! < w.of)) continue;
+    await shots.change(
+      s.id,
+      (x) => x.copyWith(
+        rest: {
+          ...x.rest,
+          'waits': Wait(until: w.until).write(),
+        },
+      ),
+    );
+  }
 }
 
 /// How many shots are on each roll.

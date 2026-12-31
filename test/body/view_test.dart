@@ -129,6 +129,24 @@ void main() {
     await rest(t);
   });
 
+  testWidgets('two thumbs do not disturb each other', (t) async {
+    await open(t, _with(BodyUse.light, BodyKind.dial));
+    final dial = await t.startGesture(t.getCenter(part(BodyUse.light)), pointer: 7);
+    await dial.moveBy(const Offset(30, 0));
+    await t.pump();
+    final ev = ref.read(shooterProvider).ev;
+    expect(ev, greaterThan(0));
+    final shutter = await t.startGesture(t.getCenter(part(BodyUse.shutter)), pointer: 8);
+    await dial.moveBy(const Offset(1, 0));
+    await t.pump();
+    expect(ref.read(shooterProvider).ev, closeTo(ev, 0.34));
+    await shutter.up();
+    await dial.up();
+    await onDisk(t);
+    expect(camera.taken, 1);
+    await rest(t);
+  });
+
   testWidgets('the switch of the flash goes through its places, and follows the panel', (t) async {
     await open(t, _with(BodyUse.flash, BodyKind.toggle));
     String flash() => ref.read(settingsProvider).pick(flashSetting);

@@ -514,9 +514,7 @@ class Shooter extends Notifier<Shooting> {
         rest: waitsFor(_settings, ref.read(shotsProvider), at),
       );
       await shots.add(shot);
-      // A roll of another size that was begun would never get full.
-      final left = leftOn(ref.read(shotsProvider), _settings.pick(filmSetting).toInt());
-      if (left.isNotEmpty) await developNow(shots, left);
+      if (ref.mounted) await endRolls(shots, ref.read(shotsProvider), _settings.pick(filmSetting).toInt());
       if (ref.mounted && shot.rest.isEmpty && fades(c, _settings)) ref.read(fadingProvider.notifier).begin(shot.id);
       if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);
       return shot;

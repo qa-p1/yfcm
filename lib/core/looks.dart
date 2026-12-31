@@ -10,15 +10,9 @@ import 'look/extras.dart';
 import 'recipe.dart';
 import 'settings.dart';
 
-export 'closet.dart' show favourites;
+export 'closet.dart' show favourites, secondSetting, tweaks;
 
 const _chosen = Setting('camera', 'marigold');
-
-/// What the person changed on each camera: its id, and names with numbers.
-const tweaks = Setting<Map<String, Object?>>('tweaks', {});
-
-/// Another camera on the same shot: its id in `camera`, and how much of it in `mix`.
-const secondSetting = Setting<Map<String, Object?>>('second', {});
 
 /// Another camera for each shot, picked by chance.
 const luckSetting = Setting('luck', false);

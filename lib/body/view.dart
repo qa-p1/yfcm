@@ -236,12 +236,15 @@ class WorkingBack extends ConsumerStatefulWidget {
 
 class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderStateMixin {
   final _moves = <BodyUse, AnimationController>{};
-  final _held = <BodyUse>{};
-  Timer? _again;
+
+  /// What each finger does on its part. There can be several: one turns a dial while another one shoots.
+  final _held = <BodyUse, _Hold>{};
 
   @override
   void dispose() {
-    _again?.cancel();
+    for (final h in _held.values) {
+      h.again?.cancel();
+    }
     for (final m in _moves.values) {
       m.dispose();
     }
@@ -334,28 +337,21 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
 
   // ---- what a finger does
 
-  Offset _from = Offset.zero;
-  double _start = 0;
-  int _click = 0;
-  bool _done = false;
-  bool _moved = false;
-
   void _down(BodyControl c, Offset at, Size size) {
-    _held.add(c.use);
-    _from = at;
-    _done = _moved = false;
-    _start = _move(c.use).value;
+    // A second finger on the same part starts anew.
+    _held.remove(c.use)?.again?.cancel();
+    final h = _held[c.use] = _Hold(at, _move(c.use).value);
     switch (c.kind) {
       case BodyKind.button:
         _go(c.use, 1, quick: true);
         // The shutter works when the finger lands, everything else when it leaves.
         if (c.use == BodyUse.shutter) {
-          _done = true;
+          h.done = true;
           _act(c);
         }
       case BodyKind.lever:
         if (c.use == BodyUse.shutter) {
-          _done = true;
+          h.done = true;
           _go(c.use, 1, quick: true);
           _act(c);
         }
@@ -364,9 +360,9 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
         _go(c.use, way.toDouble(), quick: true);
         _rock(c, way);
         // Held, it goes on.
-        _again = Timer.periodic(const Duration(milliseconds: 260), (_) => _rock(c, way));
+        h.again = Timer.periodic(const Duration(milliseconds: 260), (_) => _rock(c, way));
       case BodyKind.dial:
-        _click = (_start * 9).round();
+        h.click = (h.start * 9).round();
       case BodyKind.toggle:
     }
   }
@@ -380,23 +376,25 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
       HapticFeedback.selectionClick();
     } else {
       _act(c, way);
-      if (c.use != BodyUse.light) _again?.cancel();
+      if (c.use != BodyUse.light) _held[c.use]?.again?.cancel();
     }
   }
 
   void _pull(BodyControl c, Offset at, Size size) {
-    final way = at - _from;
-    if (way.distance > 6) _moved = true;
+    final h = _held[c.use];
+    if (h == null) return;
+    final way = at - h.from;
+    if (way.distance > 6) h.moved = true;
     // To the right and up is more.
     final by = way.dx.abs() > way.dy.abs() ? way.dx : -way.dy;
     switch (c.kind) {
       case BodyKind.dial:
-        final to = (_start + by / max(90, size.longestSide * 1.6)).clamp(-1.0, 1.0);
+        final to = (h.start + by / max(90, size.longestSide * 1.6)).clamp(-1.0, 1.0);
         _move(c.use).value = to;
         final click = (to * 9).round();
-        if (click == _click) return;
-        final step = click > _click ? 1 : -1;
-        _click = click;
+        if (click == h.click) return;
+        final step = click > h.click ? 1 : -1;
+        h.click = click;
         if (c.use == BodyUse.light) {
           // A third of a step for each click, and nothing in the middle.
           HapticFeedback.selectionClick();
@@ -408,30 +406,31 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
           _act(c, step);
         }
       case BodyKind.lever:
-        if (_done && c.use == BodyUse.shutter) return;
+        if (h.done && c.use == BodyUse.shutter) return;
         final to = (way.distance / max(40, size.longestSide * 0.8)).clamp(0.0, 1.0);
         _move(c.use).value = to;
-        if (to > 0.7 && !_done) {
-          _done = true;
+        if (to > 0.7 && !h.done) {
+          h.done = true;
           _act(c);
         }
       case BodyKind.toggle:
         final places = max(2, c.places);
         final step = max(16, size.longestSide / places);
-        _move(c.use).value = (_start + by / step / (places - 1)).clamp(0.0, 1.0);
+        _move(c.use).value = (h.start + by / step / (places - 1)).clamp(0.0, 1.0);
       case BodyKind.button || BodyKind.rocker:
     }
   }
 
   void _up(BodyControl c, {bool gone = false}) {
-    _held.remove(c.use);
-    _again?.cancel();
+    final h = _held.remove(c.use);
+    if (h == null) return;
+    h.again?.cancel();
     switch (c.kind) {
       case BodyKind.button:
-        if (!_done && !gone) _act(c);
+        if (!h.done && !gone) _act(c);
       case BodyKind.lever:
         // A tap pulls it once.
-        if (!_done && !_moved && !gone) {
+        if (!h.done && !h.moved && !gone) {
           _act(c);
           if (!context.yfCalm) {
             final m = _move(c.use);
@@ -446,7 +445,7 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
       case BodyKind.toggle:
         if (gone) break;
         if (c.use == BodyUse.flash) {
-          if (_moved) {
+          if (h.moved) {
             final to = (_move(c.use).value * 2).round();
             if (to != _flash) {
               HapticFeedback.selectionClick();
@@ -455,12 +454,12 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
           } else {
             _act(c);
           }
-        } else if (!_moved || (_move(c.use).value - _start).abs() > 0.4) {
+        } else if (!h.moved || (_move(c.use).value - h.start).abs() > 0.4) {
           _act(c);
         }
       case BodyKind.dial:
         // A tap on a dial turns it by one.
-        if (!_moved && !gone) _act(c);
+        if (!h.moved && !gone) _act(c);
       case BodyKind.rocker:
     }
     // Turning around takes its time, so the switch follows what the camera does.
@@ -482,13 +481,13 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
       ..watch(shooterProvider.select((s) => (s.ev, s.side)));
     final parts = widget.works ? layout.controls : const <BodyControl>[];
     for (final c in layout.controls) {
-      if (_held.contains(c.use) || (_moves[c.use]?.isAnimating ?? false)) continue;
+      if (_held.containsKey(c.use) || (_moves[c.use]?.isAnimating ?? false)) continue;
       final rest = _rest(c), m = _moves[c.use];
       if (m == null) {
         if (rest != 0) _move(c.use).value = rest;
       } else if ((m.value - rest).abs() > 0.001) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && !_held.contains(c.use) && !m.isAnimating) _go(c.use, _rest(c));
+          if (mounted && !_held.containsKey(c.use) && !m.isAnimating) _go(c.use, _rest(c));
         });
       }
     }
@@ -529,6 +528,17 @@ class _WorkingBackState extends ConsumerState<WorkingBack> with TickerProviderSt
         (Offset.zero & l.size * scale).contains(large.topLeft);
     return free ? large : own;
   }
+}
+
+/// One finger on one part: where it landed, where the part stood then, and what has happened since.
+class _Hold {
+  _Hold(this.from, this.start);
+  final Offset from;
+  final double start;
+  int click = 0;
+  bool done = false;
+  bool moved = false;
+  Timer? again;
 }
 
 /// A part under a finger. It takes the finger at once, so that turning a dial does not pull the whole camera away.

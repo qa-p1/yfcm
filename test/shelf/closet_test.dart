@@ -69,6 +69,12 @@ void main() {
       ..renameGroup('Trip', 'Rome');
     expect(all().single.name, 'Rome');
     expect(all().single.ids, ['ruby']);
+    // The name of another group: both become one, and no camera is lost.
+    closet()
+      ..inGroup('Night', 'neon', on: true)
+      ..inGroup('Night', 'ruby', on: true)
+      ..renameGroup('Night', 'Rome');
+    expect(all().single.ids, ['ruby', 'neon']);
     closet().removeGroup('Rome');
     expect(all(), isEmpty);
   });
@@ -104,6 +110,27 @@ void main() {
     expect(c.read(everyCameraProvider).length, 88);
     // It was in use. Then there is still a camera.
     expect(c.read(chosenProvider), isNotNull);
+  });
+
+  test('a new version has nothing of one that was removed', () async {
+    await start();
+    final ruby = c.read(cameraByIdProvider)['ruby']!;
+    final old = closet().keep(ruby, 'Soft', const {});
+    c.read(settingsProvider.notifier)
+      ..set(tweaks, {
+        old.id: {'grain': 2.0},
+      })
+      ..set(secondSetting, {'camera': old.id, 'mix': 0.5});
+    closet()
+      ..hide(old.id)
+      ..removeVersion(old.id);
+    final settings = c.read(settingsProvider);
+    expect(settings.pick(tweaks), isEmpty);
+    expect(settings.pick(secondSetting), isEmpty);
+    expect(settings.pick(hiddenSetting), isEmpty);
+    // Old photos still name the one that is gone.
+    expect(closet().keep(ruby, 'Evening', const {}).id, isNot(old.id));
+    expect(c.read(cameraNameProvider(old.id)), 'ruby');
   });
 
   test('each setting does something on each camera, and the usual one nothing', () {

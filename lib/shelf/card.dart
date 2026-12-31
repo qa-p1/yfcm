@@ -110,7 +110,15 @@ class _CameraCardState extends ConsumerState<CameraCard> {
                           ),
                         ),
                       ),
-                      Positioned(left: 14, top: picture - small * 0.75 * 0.62, child: body(c, small)),
+                      Positioned(
+                        left: 14,
+                        top: picture - small * 0.75 * 0.62,
+                        child: AnimatedOpacity(
+                          opacity: _seen ? 1 : 0,
+                          duration: pace(context, 260),
+                          child: body(c, small),
+                        ),
+                      ),
                       Positioned(
                         left: small + 26,
                         right: 14,

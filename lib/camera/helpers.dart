@@ -16,6 +16,7 @@ import '../core/recipe.dart';
 import '../core/rust.dart';
 import '../core/settings.dart';
 import '../core/shots.dart';
+import '../core/waiting.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
 
@@ -35,7 +36,11 @@ class HelpLayer extends ConsumerWidget {
     final id = lines['shot'];
     final roll = id == null && ghost == 'off' ? const <Shot>[] : ref.watch(rollProvider);
     final from = roll.where((s) => s.id == id).firstOrNull;
-    final last = ghost == 'off' ? null : roll.where((s) => s.seen > 0 && !s.isFilm).firstOrNull;
+    // An instant photo that still comes would be given away.
+    final coming = ref.watch(fadingProvider.select((f) => f.keys.join(' '))).split(' ');
+    final last = ghost == 'off'
+        ? null
+        : roll.where((s) => s.seen > 0 && !s.isFilm && !coming.contains(s.id)).firstOrNull;
     if (from == null && last == null) return const SizedBox();
     Widget photo(Shot s, BoxFit fit) => Image.file(
       File(s.viewPath),

@@ -140,6 +140,10 @@ class _CameraPageState extends ConsumerState<CameraPage> {
         child: Focus(
           autofocus: true,
           onKeyEvent: _held,
+          // Another page that opens meanwhile hears the end of the key, and this one does not.
+          onFocusChange: (has) {
+            if (!has && mounted) ref.read(besideProvider.notifier).bare(on: false);
+          },
           child: Scaffold(
             backgroundColor: CameraColours.ground,
             body: BackdropGroup(

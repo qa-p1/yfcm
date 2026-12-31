@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'cameras.dart';
 import 'closet.dart';
 import 'log.dart';
+import 'look/extras.dart';
 import 'looks.dart';
 import 'recipe.dart';
 import 'settings.dart';
@@ -30,9 +31,12 @@ class BesideState {
 class Beside extends Notifier<BesideState> {
   @override
   BesideState build() {
-    // Its own settings, or a new live picture, make it anew.
+    // Everything that is set for the next photo, or a new live picture, makes it anew.
     ref
-      ..listen(settingsProvider.select((s) => s[tweaks.name]), (_, _) => state.open ? _tell() : null)
+      ..listen(
+        settingsProvider.select((s) => (s[tweaks.name], s[extrasSetting.name], s[flashSetting.name])),
+        (_, _) => state.open ? _tell() : null,
+      )
       ..listen(shooterProvider.select((s) => s.live), (_, _) => _tell());
     return const BesideState();
   }
@@ -72,11 +76,16 @@ class Beside extends Notifier<BesideState> {
     if (_moving) return;
     _moving = true;
     double? told;
-    // Only the newest place counts.
-    while (ref.mounted && told != state.at) {
-      await ref.read(shooterProvider).live?.line(told = state.at);
+    try {
+      // Only the newest place counts.
+      while (ref.mounted && told != state.at) {
+        await ref.read(shooterProvider).live?.line(told = state.at);
+      }
+    } on Object catch (e) {
+      Log.say('line', e);
+    } finally {
+      _moving = false;
     }
-    _moving = false;
   }
 
   bool _telling = false, _again = false;
@@ -95,7 +104,11 @@ class Beside extends Notifier<BesideState> {
           await live.beside(null, 0);
         } else {
           final c = ref.read(cameraByIdProvider)[s.other];
-          await live.beside(c == null ? plain : recipeFor(c, ref.read(settingsProvider), seed: 1), s.at);
+          final flashes = ref.read(shooterProvider.notifier).flashes;
+          await live.beside(
+            c == null ? plain : recipeFor(c, ref.read(settingsProvider), seed: 1, flashes: flashes),
+            s.at,
+          );
         }
       }
     } on Object catch (e) {

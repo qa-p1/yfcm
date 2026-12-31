@@ -13,6 +13,12 @@ import 'settings.dart';
 /// The hearts, in the order the person gave them.
 const favourites = Setting<List<Object?>>('favourites', ['marigold', 'ruby', 'plate', 'neon', 'ink']);
 
+/// What the person changed on each camera: its id, and names with numbers.
+const tweaks = Setting<Map<String, Object?>>('tweaks', {});
+
+/// Another camera on the same shot: its id in `camera`, and how much of it in `mix`.
+const secondSetting = Setting<Map<String, Object?>>('second', {});
+
 /// Own groups: each has a `name` and its `ids` in order.
 const groupsSetting = Setting<List<Object?>>('groups', []);
 
@@ -174,8 +180,22 @@ class Closet {
     ]);
   }
 
-  void renameGroup(String from, String to) =>
-      groups([for (final g in CameraGroup.all(_settings.all)) g.name == from ? CameraGroup(to, g.ids) : g]);
+  /// With the name of another group, both become one.
+  void renameGroup(String from, String to) {
+    if (from == to) return;
+    final all = CameraGroup.all(_settings.all);
+    final moved = all.where((g) => g.name == from).expand((g) => g.ids).toList();
+    final there = all.any((g) => g.name == to);
+    groups([
+      for (final g in all)
+        if (g.name == to)
+          CameraGroup(to, {...g.ids, ...moved}.toList())
+        else if (g.name != from)
+          g
+        else if (!there)
+          CameraGroup(to, g.ids),
+    ]);
+  }
 
   void removeGroup(String name) => groups([
     for (final g in CameraGroup.all(_settings.all))
@@ -186,11 +206,12 @@ class Closet {
   Version keep(Camera c, String name, Map<String, Object?> tweak) {
     final of = c.of ?? c.id;
     final all = Version.all(_settings.all);
-    var n = 1;
-    while (all.any((v) => v.id == '$of~$n')) {
+    // Never the id of an older one: photos that were taken with that still name it.
+    var n = DateTime.now().millisecondsSinceEpoch;
+    while (all.any((v) => v.id == '$of~${n.toRadixString(36)}')) {
       n++;
     }
-    final v = Version(id: '$of~$n', of: of, name: name, tweak: tweak);
+    final v = Version(id: '$of~${n.toRadixString(36)}', of: of, name: name, tweak: tweak);
     _settings.set(versionsSetting, [for (final o in all) o.write(), v.write()]);
     return v;
   }
@@ -209,7 +230,13 @@ class Closet {
       ..set(favourites, [
         for (final h in _settings.get(favourites))
           if (h != id) h,
-      ]);
+      ])
+      ..set(tweaks, {
+        for (final e in _settings.get(tweaks).entries)
+          if (e.key != id) e.key: e.value,
+      });
+    show(id);
+    if (_settings.get(secondSetting)['camera'] == id) _settings.set(secondSetting, const {});
     groups([
       for (final g in CameraGroup.all(_settings.all)) CameraGroup(g.name, [...g.ids.where((i) => i != id)]),
     ]);

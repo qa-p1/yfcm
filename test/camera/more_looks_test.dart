@@ -10,6 +10,7 @@ import 'package:yfcm/core/closet.dart';
 import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/live.dart';
+import 'package:yfcm/core/look/extras.dart';
 import 'package:yfcm/core/looks.dart';
 import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/shooter.dart';
@@ -148,6 +149,16 @@ void main() {
     beside.bare(on: false);
     await settle();
     expect((live.sides.last.recipe!.camera, live.sides.last.at), ('plate', 0.8));
+    // What is set for the next photo is on both sides.
+    settings().set(extrasSetting, {
+      'stamp': {'style': 'orange', 'date': '1999-01-01T10:00'},
+    });
+    await settle();
+    expect(live.sides.last.recipe!.rest['stamp'], containsPair('date', '1999-01-01T10:00'));
+    settings().set(flashSetting, 'on');
+    await settle();
+    expect(shooter().flashes, isTrue);
+    expect(live.sides.last.recipe!.rest['flash'], live.now.rest['flash'].runtimeType == Null ? isNull : isNotNull);
     beside.close();
     await settle();
     expect(live.sides.last.recipe, isNull);
@@ -200,6 +211,29 @@ void main() {
     await shooter().shoot();
     expect(c.read(rollProvider).length, 4);
     expect(c.read(newestWaitsProvider), isFalse);
+  });
+
+  test('a full roll stays developed when one of its photos is deleted', () async {
+    await start(set: {'camera': 'ruby', 'film': 12});
+    for (var i = 0; i < 12; i++) {
+      await shooter().shoot();
+    }
+    final shots = c.read(shotsProvider.notifier);
+    await shots.remove([c.read(rollProvider).first]);
+    expect(c.read(rollProvider).length, 11);
+    // The next one is on a new roll.
+    await shooter().shoot();
+    expect(c.read(rollProvider).length, 11);
+    expect(c.read(waitsProvider).length, 1);
+  });
+
+  test('another size of roll ends no wait for a time', () async {
+    await start(set: {'camera': 'ruby', 'film': 24, 'wait': 'tomorrow'});
+    await shooter().shoot();
+    settings().set(filmSetting, 0);
+    await shooter().shoot();
+    expect(c.read(rollProvider), isEmpty);
+    expect(c.read(waitsProvider).length, 2);
   });
 
   test('only instant cameras fade in, and shaking or one press ends it', () async {

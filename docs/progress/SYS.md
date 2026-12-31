@@ -2,6 +2,12 @@
 
 What the part for the system, settings and other devices left behind, and what the next person must know.
 
+## Done, seen, open
+
+Done and seen on Linux: the channel, settings, links, languages (ground), the remote with two instances.
+Written, first compiled in the final build: the iPhone side of widgets and menus (`Around.swift`, `Extras.swift`, `Intents.swift`).
+Open: targets of the iPhone project, widgets, controls and Lock Screen camera, all of Android, links and menus of Windows and macOS, watch, smile and wave, voice, camera of the day.
+
 ## The channel between two devices
 
 `lib/core/near/` with `near.dart` as its door, `rust/core/src/near.rs` for the keys, `rust/bridge/src/api/near.rs` between them.

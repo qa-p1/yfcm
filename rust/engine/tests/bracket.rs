@@ -104,7 +104,9 @@ fn the_same_light_three_times_changes_nothing() {
 #[test]
 fn somebody_who_walks_on_is_there_once() {
     let world = scene("day");
-    let body = |at: f32| move |x: f32, y: f32| ((x - at).abs() < 26.0 && (y - 420.0).abs() < 90.0).then_some([0.5, 0.05, 0.05]);
+    let body = |at: f32| {
+        move |x: f32, y: f32| ((x - at).abs() < 26.0 && (y - 420.0).abs() < 90.0).then_some([0.5, 0.05, 0.05])
+    };
     let shots = [
         taken(&world, 1.0, [0.0; 2], body(300.0)),
         taken(&world, 0.25, [0.0; 2], body(400.0)),
@@ -112,7 +114,10 @@ fn somebody_who_walks_on_is_there_once() {
     ];
     let clean = taken(&world, 1.0, [0.0; 2], |_, _| None);
     let all = bracket(3, &mut |i| shots.get(i).cloned(), &[1.0, 0.25, 4.0]).unwrap();
-    let red = |p: &Photo, at: u32| { let c = mean(p, [at - 18, 350, at + 18, 490]); c[0] / c[1].max(1e-3) };
+    let red = |p: &Photo, at: u32| {
+        let c = mean(p, [at - 18, 350, at + 18, 490]);
+        c[0] / c[1].max(1e-3)
+    };
     assert!(red(&all, 300) > 4.0, "{}", red(&all, 300));
     for at in [400, 520] {
         assert!((red(&all, at) / red(&clean, at)).log2().abs() < 0.3, "{at}: {} {}", red(&all, at), red(&clean, at));

@@ -38,7 +38,12 @@ pub fn focus(count: usize, load: &mut dyn FnMut(usize) -> Option<Photo>) -> Opti
     // Neighbours in the row are most alike, so each is compared with the first and, if that fails, with the one before.
     let mut before: Option<(Grey, Similar)> = None;
     for index in 0..count {
-        let p = if index == 0 { first.clone() } else { let Some(p) = load(index).map(less) else { continue }; p };
+        let p = if index == 0 {
+            first.clone()
+        } else {
+            let Some(p) = load(index).map(less) else { continue };
+            p
+        };
         if (p.wide, p.high) != (first.wide, first.high) {
             continue;
         }
@@ -71,7 +76,12 @@ pub fn focus(count: usize, load: &mut dyn FnMut(usize) -> Option<Photo>) -> Opti
     }
     let mut all = vec![0.0f32; fw * fh * 4];
     for (index, to, e) in &lie {
-        let p = if *index == 0 { first.clone() } else { let Some(p) = load(*index).map(less) else { continue }; p };
+        let p = if *index == 0 {
+            first.clone()
+        } else {
+            let Some(p) = load(*index).map(less) else { continue };
+            p
+        };
         let much = Grey::new(w, h, e.iter().zip(&sums).map(|(v, s)| v / s.max(1e-9)).collect());
         let to = to.grown(k);
         rows(&mut all, fw * 4, |y, row| {

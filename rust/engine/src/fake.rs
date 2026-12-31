@@ -52,7 +52,16 @@ pub struct FakeSettings {
 }
 impl Default for FakeSettings {
     fn default() -> Self {
-        Self { scene: 0, lens: 1.0, focus: 1.0, ev: 0.0, flash: false, pan: [0.0; 2], person: None, hand: Hand::default() }
+        Self {
+            scene: 0,
+            lens: 1.0,
+            focus: 1.0,
+            ev: 0.0,
+            flash: false,
+            pan: [0.0; 2],
+            person: None,
+            hand: Hand::default(),
+        }
     }
 }
 

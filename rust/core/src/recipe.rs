@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use crate::{
     Camera, Exif, Params,
     look::Look,
-    parts::{DateStamp, Edit, Flashed, Frame, Glass, Layers, Second, Texture, kindly},
+    parts::{DateStamp, Edit, Flashed, Frame, Glass, Layers, Noted, Second, Texture, kindly},
 };
 
 /// 2 brought glass, texture, flash, stamp and frame, 3 brought layers, edits and a second camera.
@@ -48,6 +48,9 @@ pub struct Recipe {
     pub edit: Option<Edit>,
     #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
     pub layers: Option<Layers>,
+    /// What a person wrote into the data of the photo.
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub data: Option<Noted>,
     /// Everything that is thrown like dice comes from this number.
     pub seed: u32,
     /// What a newer yfcm wrote. It is kept, so opening a shot in an old one loses nothing.
@@ -92,6 +95,7 @@ impl Recipe {
             second: None,
             edit: None,
             layers: None,
+            data: None,
             seed,
             rest: Map::new(),
         }

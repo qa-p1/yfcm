@@ -8,7 +8,7 @@ use std::{
 };
 
 use yfcm_core::Exif;
-use yfcm_engine::{Fake, FakeSettings, jpeg, read_hdr, save};
+use yfcm_engine::{Fake, FakeSettings, Hand, jpeg, read_hdr, save};
 
 use crate::{
     rooms::{self, hold},
@@ -25,6 +25,21 @@ pub struct FakeShape {
     pub flash: bool,
     /// Somebody stands in the scene, this far from its left side.
     pub person: Option<f32>,
+    /// What was set by hand. What is not stays automatic.
+    pub iso: Option<f32>,
+    pub shutter: Option<f32>,
+    /// 0 is far, 1 is near.
+    pub near: Option<f32>,
+    pub kelvin: Option<f32>,
+    pub tint: f32,
+}
+
+/// What the camera for tests uses after it measured.
+pub struct FakeLight {
+    pub iso: f32,
+    pub shutter: f32,
+    /// Steps away from what it would have chosen by itself.
+    pub off: f32,
 }
 impl From<FakeShape> for FakeSettings {
     fn from(s: FakeShape) -> Self {
@@ -36,6 +51,7 @@ impl From<FakeShape> for FakeSettings {
             flash: s.flash,
             pan: [0.0; 2],
             person: s.person,
+            hand: Hand { iso: s.iso, shutter: s.shutter, near: s.near, kelvin: s.kelvin, tint: s.tint },
         }
     }
 }
@@ -70,7 +86,12 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
             if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
                 break;
             }
-            std::thread::sleep(Duration::from_millis(33).saturating_sub(began.elapsed()).max(Duration::from_millis(1)));
+            // A long time for each frame leaves few of them.
+            let each = {
+                let r = hold(&running);
+                Duration::from_secs_f32(r.fake.meter(&r.settings).shutter.clamp(0.033, 0.5))
+            };
+            std::thread::sleep(each.saturating_sub(began.elapsed()).max(Duration::from_millis(1)));
         }
     });
     Ok(())
@@ -101,20 +122,28 @@ pub fn fake_shape(shape: FakeShape) {
     }
 }
 
+/// How the camera for tests would take a photo now.
+#[flutter_rust_bridge::frb(sync)]
+pub fn fake_light(shape: FakeShape) -> Option<FakeLight> {
+    let fake = hold(&FAKE).clone()?;
+    let m = hold(&fake).fake.meter(&shape.into());
+    Some(FakeLight { iso: m.iso, shutter: m.shutter, off: m.off })
+}
+
 /// Takes a photo and writes it as a JPEG, as a phone would.
 pub fn fake_photo(path: String, taken: String) -> Result<(), String> {
     let running = hold(&FAKE).clone().ok_or("the camera is closed")?;
-    let (picture, s) = {
+    let (picture, s, m) = {
         let mut r = hold(&running);
         let (settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
-        (r.fake.photo(&settings, at).map_err(|e| e.to_string())?, settings)
+        (r.fake.photo(&settings, at).map_err(|e| e.to_string())?, settings, r.fake.meter(&settings))
     };
     let exif = Exif {
         taken: Some(taken),
         make: Some("yfcm".into()),
         model: Some("camera for tests".into()),
-        iso: Some(if s.scene == 0 { 100 } else { 800 }),
-        shutter: Some(if s.scene == 0 { 0.002 } else { 1.0 / 30.0 }),
+        iso: Some(m.iso.round() as u32),
+        shutter: Some(f64::from(m.shutter)),
         aperture: Some(1.8),
         focal35: Some((24.0 * s.lens) as u16),
         ..Exif::default()

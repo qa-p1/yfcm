@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1678683045;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -821825155;
 
 // Section: executor
 
@@ -714,6 +714,31 @@ fn wire__crate__api__photo__facts_impl(
         },
     )
 }
+fn wire__crate__api__fake__fake_light_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "fake_light",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_shape = <crate::api::fake::FakeShape>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::fake::fake_light(api_shape))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__fake__fake_photo_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1182,6 +1207,37 @@ fn wire__crate__api__live__live_look_impl(
         },
     )
 }
+fn wire__crate__api__scope__live_marks_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "live_marks",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_marks = <Option<crate::api::scope::MarksShape>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::scope::live_marks(api_id, api_marks);
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__live__live_measure_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1262,6 +1318,31 @@ fn wire__crate__api__live__live_open_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__scope__live_scope_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "live_scope",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::scope::live_scope(api_id))?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -2462,6 +2543,16 @@ impl SseDecode for f64 {
     }
 }
 
+impl SseDecode for crate::api::fake::FakeLight {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_iso = <f32>::sse_decode(deserializer);
+        let mut var_shutter = <f32>::sse_decode(deserializer);
+        let mut var_off = <f32>::sse_decode(deserializer);
+        return crate::api::fake::FakeLight { iso: var_iso, shutter: var_shutter, off: var_off };
+    }
+}
+
 impl SseDecode for crate::api::fake::FakeShape {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2471,6 +2562,11 @@ impl SseDecode for crate::api::fake::FakeShape {
         let mut var_ev = <f32>::sse_decode(deserializer);
         let mut var_flash = <bool>::sse_decode(deserializer);
         let mut var_person = <Option<f32>>::sse_decode(deserializer);
+        let mut var_iso = <Option<f32>>::sse_decode(deserializer);
+        let mut var_shutter = <Option<f32>>::sse_decode(deserializer);
+        let mut var_near = <Option<f32>>::sse_decode(deserializer);
+        let mut var_kelvin = <Option<f32>>::sse_decode(deserializer);
+        let mut var_tint = <f32>::sse_decode(deserializer);
         return crate::api::fake::FakeShape {
             scene: var_scene,
             lens: var_lens,
@@ -2478,6 +2574,11 @@ impl SseDecode for crate::api::fake::FakeShape {
             ev: var_ev,
             flash: var_flash,
             person: var_person,
+            iso: var_iso,
+            shutter: var_shutter,
+            near: var_near,
+            kelvin: var_kelvin,
+            tint: var_tint,
         };
     }
 }
@@ -2595,6 +2696,18 @@ impl SseDecode for Vec<f64> {
     }
 }
 
+impl SseDecode for Vec<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<u32>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2699,6 +2812,26 @@ impl SseDecode for crate::api::live::LiveShape {
     }
 }
 
+impl SseDecode for crate::api::scope::LoupeShape {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_ofX = <f32>::sse_decode(deserializer);
+        let mut var_ofY = <f32>::sse_decode(deserializer);
+        let mut var_atX = <f32>::sse_decode(deserializer);
+        let mut var_atY = <f32>::sse_decode(deserializer);
+        let mut var_round = <f32>::sse_decode(deserializer);
+        let mut var_times = <f32>::sse_decode(deserializer);
+        return crate::api::scope::LoupeShape {
+            of_x: var_ofX,
+            of_y: var_ofY,
+            at_x: var_atX,
+            at_y: var_atY,
+            round: var_round,
+            times: var_times,
+        };
+    }
+}
+
 impl SseDecode for crate::api::photo::Made {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2706,6 +2839,26 @@ impl SseDecode for crate::api::photo::Made {
         let mut var_high = <u32>::sse_decode(deserializer);
         let mut var_ms = <u32>::sse_decode(deserializer);
         return crate::api::photo::Made { wide: var_wide, high: var_high, ms: var_ms };
+    }
+}
+
+impl SseDecode for crate::api::scope::MarksShape {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_blown = <bool>::sse_decode(deserializer);
+        let mut var_drowned = <bool>::sse_decode(deserializer);
+        let mut var_bands = <bool>::sse_decode(deserializer);
+        let mut var_edges = <u8>::sse_decode(deserializer);
+        let mut var_fine = <f32>::sse_decode(deserializer);
+        let mut var_loupe = <Option<crate::api::scope::LoupeShape>>::sse_decode(deserializer);
+        return crate::api::scope::MarksShape {
+            blown: var_blown,
+            drowned: var_drowned,
+            bands: var_bands,
+            edges: var_edges,
+            fine: var_fine,
+            loupe: var_loupe,
+        };
     }
 }
 
@@ -2775,6 +2928,17 @@ impl SseDecode for Option<f64> {
     }
 }
 
+impl SseDecode for Option<crate::api::fake::FakeLight> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::fake::FakeLight>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::frame::FrameShape> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2797,11 +2961,44 @@ impl SseDecode for Option<crate::api::live::LiveNumbers> {
     }
 }
 
+impl SseDecode for Option<crate::api::scope::LoupeShape> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::scope::LoupeShape>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::scope::MarksShape> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::scope::MarksShape>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<(u32, u32)> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<(u32, u32)>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::scope::ScopeNow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::scope::ScopeNow>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -2921,6 +3118,30 @@ impl SseDecode for (u32, u32) {
         let mut var_field0 = <u32>::sse_decode(deserializer);
         let mut var_field1 = <u32>::sse_decode(deserializer);
         return (var_field0, var_field1);
+    }
+}
+
+impl SseDecode for crate::api::scope::ScopeNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_red = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_green = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_blue = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_bright = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_wave = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_blown = <f32>::sse_decode(deserializer);
+        let mut var_drowned = <f32>::sse_decode(deserializer);
+        let mut var_middle = <Vec<f32>>::sse_decode(deserializer);
+        return crate::api::scope::ScopeNow {
+            red: var_red,
+            green: var_green,
+            blue: var_blue,
+            bright: var_bright,
+            wave: var_wave,
+            blown: var_blown,
+            drowned: var_drowned,
+            middle: var_middle,
+        };
     }
 }
 
@@ -3064,50 +3285,51 @@ fn pde_ffi_dispatcher_primary_impl(
         21 => wire__crate__api__easel__easel_touch_impl(port, ptr, rust_vec_len, data_len),
         22 => wire__crate__api__export__export_photo_impl(port, ptr, rust_vec_len, data_len),
         23 => wire__crate__api__photo__facts_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__fake__fake_photo_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__fake__fake_start_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__fake__fake_stop_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__frame__frame_paper_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__frame__frame_shape_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__live__live_beside_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__live__live_close_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__live__live_curve_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__live__live_line_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__live__live_look_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__live__live_measure_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__live__live_open_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__live__live_shape_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__live__live_still_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__many__live_under_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__many__making_of_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__many__moving_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__many__moving_frames_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__own__own_code_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__own__own_from_photo_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__own__own_link_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__own__own_pack_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__own__own_unpack_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__page__page_frames_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__desk__photo_head_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__photo__photo_lines_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__desk__photos_in_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__photo__small_default_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__own__steal_look_impl(port, ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__desk__usual_recipe_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__fake__fake_photo_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__fake__fake_start_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__fake__fake_stop_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__frame__frame_paper_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__frame__frame_shape_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__live__live_beside_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__live__live_close_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__live__live_curve_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__live__live_line_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__live__live_look_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__scope__live_marks_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__live__live_measure_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__live__live_open_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__live__live_shape_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__live__live_still_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__many__live_under_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__many__making_of_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__many__moving_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__many__moving_frames_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__own__own_code_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__own__own_from_photo_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__own__own_link_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__own__own_pack_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__own__own_unpack_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__page__page_frames_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__desk__photo_head_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__photo__photo_lines_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__desk__photos_in_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__photo__small_default_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__own__steal_look_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__desk__usual_recipe_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3125,16 +3347,18 @@ fn pde_ffi_dispatcher_sync_impl(
         7 => wire__crate__api__easel__crop_map_impl(ptr, rust_vec_len, data_len),
         10 => wire__crate__api__easel__curve_line_impl(ptr, rust_vec_len, data_len),
         19 => wire__crate__api__easel__easel_shape_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__fake__fake_shape_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__desk__finished_name_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__desk__is_photo_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__live__live_code_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__live__live_seek_code_impl(ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__desk__seed_of_impl(ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__fake__fake_light_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__fake__fake_shape_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__desk__finished_name_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__desk__is_photo_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__live__live_code_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__scope__live_scope_impl(ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__live__live_seek_code_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__desk__seed_of_impl(ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3295,6 +3519,23 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::export::ExportAs> for crate::
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::fake::FakeLight {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.iso.into_into_dart().into_dart(),
+            self.shutter.into_into_dart().into_dart(),
+            self.off.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::fake::FakeLight {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::fake::FakeLight> for crate::api::fake::FakeLight {
+    fn into_into_dart(self) -> crate::api::fake::FakeLight {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::fake::FakeShape {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3304,6 +3545,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::fake::FakeShape {
             self.ev.into_into_dart().into_dart(),
             self.flash.into_into_dart().into_dart(),
             self.person.into_into_dart().into_dart(),
+            self.iso.into_into_dart().into_dart(),
+            self.shutter.into_into_dart().into_dart(),
+            self.near.into_into_dart().into_dart(),
+            self.kelvin.into_into_dart().into_dart(),
+            self.tint.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3405,6 +3651,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::live::LiveShape> for crate::a
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::scope::LoupeShape {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.of_x.into_into_dart().into_dart(),
+            self.of_y.into_into_dart().into_dart(),
+            self.at_x.into_into_dart().into_dart(),
+            self.at_y.into_into_dart().into_dart(),
+            self.round.into_into_dart().into_dart(),
+            self.times.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::scope::LoupeShape {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::scope::LoupeShape> for crate::api::scope::LoupeShape {
+    fn into_into_dart(self) -> crate::api::scope::LoupeShape {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::photo::Made {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3418,6 +3684,26 @@ impl flutter_rust_bridge::IntoDart for crate::api::photo::Made {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::photo::Made {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::photo::Made> for crate::api::photo::Made {
     fn into_into_dart(self) -> crate::api::photo::Made {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::scope::MarksShape {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.blown.into_into_dart().into_dart(),
+            self.drowned.into_into_dart().into_dart(),
+            self.bands.into_into_dart().into_dart(),
+            self.edges.into_into_dart().into_dart(),
+            self.fine.into_into_dart().into_dart(),
+            self.loupe.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::scope::MarksShape {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::scope::MarksShape> for crate::api::scope::MarksShape {
+    fn into_into_dart(self) -> crate::api::scope::MarksShape {
         self
     }
 }
@@ -3492,6 +3778,28 @@ impl flutter_rust_bridge::IntoDart for crate::api::page::PrintSheet {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::page::PrintSheet {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::page::PrintSheet> for crate::api::page::PrintSheet {
     fn into_into_dart(self) -> crate::api::page::PrintSheet {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::scope::ScopeNow {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.red.into_into_dart().into_dart(),
+            self.green.into_into_dart().into_dart(),
+            self.blue.into_into_dart().into_dart(),
+            self.bright.into_into_dart().into_dart(),
+            self.wave.into_into_dart().into_dart(),
+            self.blown.into_into_dart().into_dart(),
+            self.drowned.into_into_dart().into_dart(),
+            self.middle.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::scope::ScopeNow {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::scope::ScopeNow> for crate::api::scope::ScopeNow {
+    fn into_into_dart(self) -> crate::api::scope::ScopeNow {
         self
     }
 }
@@ -3751,6 +4059,15 @@ impl SseEncode for f64 {
     }
 }
 
+impl SseEncode for crate::api::fake::FakeLight {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.iso, serializer);
+        <f32>::sse_encode(self.shutter, serializer);
+        <f32>::sse_encode(self.off, serializer);
+    }
+}
+
 impl SseEncode for crate::api::fake::FakeShape {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3760,6 +4077,11 @@ impl SseEncode for crate::api::fake::FakeShape {
         <f32>::sse_encode(self.ev, serializer);
         <bool>::sse_encode(self.flash, serializer);
         <Option<f32>>::sse_encode(self.person, serializer);
+        <Option<f32>>::sse_encode(self.iso, serializer);
+        <Option<f32>>::sse_encode(self.shutter, serializer);
+        <Option<f32>>::sse_encode(self.near, serializer);
+        <Option<f32>>::sse_encode(self.kelvin, serializer);
+        <f32>::sse_encode(self.tint, serializer);
     }
 }
 
@@ -3866,6 +4188,16 @@ impl SseEncode for Vec<f64> {
     }
 }
 
+impl SseEncode for Vec<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <u32>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3942,12 +4274,36 @@ impl SseEncode for crate::api::live::LiveShape {
     }
 }
 
+impl SseEncode for crate::api::scope::LoupeShape {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.of_x, serializer);
+        <f32>::sse_encode(self.of_y, serializer);
+        <f32>::sse_encode(self.at_x, serializer);
+        <f32>::sse_encode(self.at_y, serializer);
+        <f32>::sse_encode(self.round, serializer);
+        <f32>::sse_encode(self.times, serializer);
+    }
+}
+
 impl SseEncode for crate::api::photo::Made {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.wide, serializer);
         <u32>::sse_encode(self.high, serializer);
         <u32>::sse_encode(self.ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::scope::MarksShape {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.blown, serializer);
+        <bool>::sse_encode(self.drowned, serializer);
+        <bool>::sse_encode(self.bands, serializer);
+        <u8>::sse_encode(self.edges, serializer);
+        <f32>::sse_encode(self.fine, serializer);
+        <Option<crate::api::scope::LoupeShape>>::sse_encode(self.loupe, serializer);
     }
 }
 
@@ -4011,6 +4367,16 @@ impl SseEncode for Option<f64> {
     }
 }
 
+impl SseEncode for Option<crate::api::fake::FakeLight> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::fake::FakeLight>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::frame::FrameShape> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4031,12 +4397,42 @@ impl SseEncode for Option<crate::api::live::LiveNumbers> {
     }
 }
 
+impl SseEncode for Option<crate::api::scope::LoupeShape> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::scope::LoupeShape>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::scope::MarksShape> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::scope::MarksShape>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<(u32, u32)> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <(u32, u32)>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::scope::ScopeNow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::scope::ScopeNow>::sse_encode(value, serializer);
         }
     }
 }
@@ -4136,6 +4532,20 @@ impl SseEncode for (u32, u32) {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.0, serializer);
         <u32>::sse_encode(self.1, serializer);
+    }
+}
+
+impl SseEncode for crate::api::scope::ScopeNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u32>>::sse_encode(self.red, serializer);
+        <Vec<u32>>::sse_encode(self.green, serializer);
+        <Vec<u32>>::sse_encode(self.blue, serializer);
+        <Vec<u32>>::sse_encode(self.bright, serializer);
+        <Vec<u32>>::sse_encode(self.wave, serializer);
+        <f32>::sse_encode(self.blown, serializer);
+        <f32>::sse_encode(self.drowned, serializer);
+        <Vec<f32>>::sse_encode(self.middle, serializer);
     }
 }
 

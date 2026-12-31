@@ -116,7 +116,8 @@ fn false_colours_grow_brighter_with_the_light() {
     let gpu = Gpu::new().unwrap();
     let mut l = live(&gpu, (1000, 40));
     l.set_marks(Some(Marks { bands: true, ..Marks::default() }));
-    let px: Vec<u8> = (0..1000 * 40).flat_map(|i| [[(i % 1000 * 255 / 999) as u8; 3].as_slice(), &[255]].concat()).collect();
+    let px: Vec<u8> =
+        (0..1000 * 40).flat_map(|i| [[(i % 1000 * 255 / 999) as u8; 3].as_slice(), &[255]].concat()).collect();
     let f = drawn(&mut l, &Source::screen(&gpu, 1000, 40, &px).unwrap());
     let seen: Vec<f32> = (0..1000)
         .map(|x| {

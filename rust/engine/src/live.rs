@@ -1,7 +1,8 @@
 use std::{sync::Arc, time::Duration};
 
 use crate::{
-    Beside, Engine, EngineError, Gpu, Look, Marker, Marks, Negative, Picture, Shot, Source, View, gpu::Pass, join::Under,
+    Beside, Engine, EngineError, Gpu, Look, Marker, Marks, Negative, Picture, Shot, Source, View, gpu::Pass,
+    join::Under,
 };
 
 /// What the live picture shows. The look is set apart, because making one takes a moment.
@@ -103,7 +104,16 @@ struct Out {
 
 impl Live {
     pub fn new(gpu: Arc<Gpu>, look: Look, settings: LiveSettings) -> Self {
-        Self { engine: Engine::with(gpu), look, settings, last: None, out: None, leaves: None, beside: None, marks: None }
+        Self {
+            engine: Engine::with(gpu),
+            look,
+            settings,
+            last: None,
+            out: None,
+            leaves: None,
+            beside: None,
+            marks: None,
+        }
     }
 
     pub fn gpu(&self) -> &Arc<Gpu> {

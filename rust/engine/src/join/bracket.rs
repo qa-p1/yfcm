@@ -196,7 +196,8 @@ fn agrees(first: &Photo, p: &Photo, to: &Similar, gain: f32) -> Grey {
         let (va, vb) = (brightest(a), brightest(b));
         // White here must be at least that bright there, black at most that dark.
         let far = (0..3).map(|n| (a[n].max(2e-3) / (b[n] * gain).max(2e-3)).log2().abs()).fold(0.0, f32::max);
-        let hidden = (va >= 0.93 && grey(b) * gain >= grey(a) * 0.7) || (va <= 0.10 && grey(b) * gain <= grey(a) * 2.5 + 0.004);
+        let hidden =
+            (va >= 0.93 && grey(b) * gain >= grey(a) * 0.7) || (va <= 0.10 && grey(b) * gain <= grey(a) * 2.5 + 0.004);
         let blind = !(0.06..0.95).contains(&vb);
         if !hidden && !(blind && va > 0.06) {
             off[i] = f32::from(u8::from(far > 0.75));
@@ -249,7 +250,14 @@ fn soften(p: Photo) -> Photo {
     let r = (w.max(h) / 24).max(2);
     let mean = boxed(&g, w, h, r);
     let square = boxed(&g.iter().map(|v| v * v).collect::<Vec<_>>(), w, h, r);
-    let a: Vec<f32> = mean.iter().zip(&square).map(|(m, s)| { let v = (s - m * m).max(0.0); v / (v + 0.35) }).collect();
+    let a: Vec<f32> = mean
+        .iter()
+        .zip(&square)
+        .map(|(m, s)| {
+            let v = (s - m * m).max(0.0);
+            v / (v + 0.35)
+        })
+        .collect();
     let b: Vec<f32> = mean.iter().zip(&a).map(|(m, a)| m * (1.0 - a)).collect();
     let (a, b) = (Grey::new(w, h, boxed(&a, w, h, r)), Grey::new(w, h, boxed(&b, w, h, r)));
     let light = p.as_light();
@@ -257,7 +265,8 @@ fn soften(p: Photo) -> Photo {
     let mut out = vec![f16::ONE; light.len()];
     rows(&mut out, fw * 4, |y, row| {
         let my = ((y as f32 + 0.5) / k - 0.5).clamp(0.0, h as f32 - 1.0);
-        for (x, (o, c)) in row.as_chunks_mut::<4>().0.iter_mut().zip(light[y * fw * 4..].as_chunks::<4>().0).enumerate() {
+        for (x, (o, c)) in row.as_chunks_mut::<4>().0.iter_mut().zip(light[y * fw * 4..].as_chunks::<4>().0).enumerate()
+        {
             let mx = ((x as f32 + 0.5) / k - 0.5).clamp(0.0, w as f32 - 1.0);
             let v = steps(c);
             let even = a.at(mx, my).unwrap_or(0.0) * v + b.at(mx, my).unwrap_or(v);

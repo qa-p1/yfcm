@@ -353,7 +353,11 @@ impl Marker {
         };
         let (a, b) = (uniform(gpu, &numbers(source, shot)), uniform(gpu, &step));
         let slot = |buffer, size: usize| {
-            wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer, offset: 0, size: wgpu::BufferSize::new(size as u64) })
+            wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                buffer,
+                offset: 0,
+                size: wgpu::BufferSize::new(size as u64),
+            })
         };
         let entry = |binding, resource| wgpu::BindGroupEntry { binding, resource };
         let mut entries = vec![

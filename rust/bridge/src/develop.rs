@@ -128,7 +128,10 @@ pub(crate) fn light_of(d: &Develop, recipe: &Recipe) -> Result<Ready, String> {
 /// An original with its recipe, ready for the engine.
 pub(crate) fn ready(d: &Develop) -> Result<(Ready, Recipe), String> {
     let mut recipe = Recipe::read(&d.recipe).map_err(|e| e.to_string())?;
-    let ready = light_of(d, &recipe)?;
+    let mut ready = light_of(d, &recipe)?;
+    if let Some(n) = &recipe.data {
+        ready.exif = n.on(ready.exif);
+    }
     recipe.told(&ready.exif);
     Ok((ready, recipe))
 }

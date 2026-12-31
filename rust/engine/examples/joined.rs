@@ -8,7 +8,9 @@ use yfcm_engine::{
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let all: Vec<String> = std::env::args().skip(1).collect();
-    let [kind, out, files @ ..] = all.as_slice() else { return Err("bracket or focus, a file to write, photos".into()) };
+    let [kind, out, files @ ..] = all.as_slice() else {
+        return Err("bracket or focus, a file to write, photos".into());
+    };
     let mut load = |i: usize| {
         let o = open_photo(&std::fs::read(files.get(i)?).ok()?).ok()??;
         Some(Photo::screen(o.wide, o.high, o.rgba))

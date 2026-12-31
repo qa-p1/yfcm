@@ -8,6 +8,7 @@ pub mod many;
 pub mod own;
 pub mod page;
 pub mod photo;
+pub mod scope;
 
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {}

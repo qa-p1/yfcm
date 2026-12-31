@@ -438,7 +438,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
         ),
         if (part == null)
           Positioned(
-            left: side.left,
+            left: left,
             width: roomW,
             bottom: side.bottom + 4,
             height: ModeStrip.height,

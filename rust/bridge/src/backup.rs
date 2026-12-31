@@ -196,7 +196,11 @@ fn everything(home: &Path) -> io::Result<Vec<(String, PathBuf, u64, u32)>> {
             let kind = e.file_type()?;
             let top = before.is_empty();
             let ours = !(name.starts_with('.') || name.ends_with(".part"))
-                && !(top && matches!(name.as_str(), "cache" | "pictures" | "index.json" | "window.ini" | "watch.json" | ABOUT));
+                && !(top
+                    && matches!(
+                        name.as_str(),
+                        "cache" | "pictures" | "index.json" | "window.ini" | "watch.json" | ABOUT
+                    ));
             if !ours || kind.is_symlink() {
                 continue;
             }

@@ -685,6 +685,9 @@ class _Start extends ConsumerWidget {
             icon: Ph.play,
             onTap: batch.start,
           )
+        else if (s.trouble != null)
+          // Only those of the watched folder are left, and nobody else would start them again.
+          YfPrimaryButton(label: 'Go on', icon: Ph.play, onTap: batch.startOwn)
         else if (done > 0 && look.roll)
           YfPrimaryButton(label: 'Show the roll', icon: Ph.images, onTap: () => context.push('/roll'))
         else if (done > 0)

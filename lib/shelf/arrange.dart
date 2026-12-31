@@ -55,9 +55,9 @@ class ArrangePage extends ConsumerWidget {
           children: [
             Semantics(
               header: true,
-              child: Text(text, style: YfType.title.copyWith(color: p.ink)),
+              child: YfText(text, style: YfType.title.copyWith(color: p.ink)),
             ),
-            if (under != null) Text(under, style: YfType.caption.copyWith(color: p.inkSoft)),
+            if (under != null) YfText(under, style: YfType.caption.copyWith(color: p.inkSoft)),
           ],
         ),
       ),
@@ -80,7 +80,7 @@ class ArrangePage extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: YfType.strong.copyWith(color: p.ink),
                 ),
-                Text('${c.year}', style: YfType.small.copyWith(color: p.inkSoft)),
+                YfText('${c.year}', style: YfType.small.copyWith(color: p.inkSoft)),
               ],
             ),
           ),
@@ -100,7 +100,7 @@ class ArrangePage extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('Your order', style: YfType.headline.copyWith(color: p.ink)),
+                      child: YfText('Your order', style: YfType.headline.copyWith(color: p.ink)),
                     ),
                     GlassButton(icon: Ph.x, label: 'Close', size: 44, onTap: context.pop),
                   ],
@@ -175,7 +175,7 @@ class ArrangePage extends ConsumerWidget {
                             style: YfType.strong.copyWith(color: p.ink),
                           ),
                         ),
-                        Text('${g.ids.length}', style: YfType.numberSmall.copyWith(color: p.inkSoft)),
+                        YfText('${g.ids.length}', style: YfType.numberSmall.copyWith(color: p.inkSoft)),
                         Tap(
                           label: 'Rename ${g.name}',
                           onTap: () async {
@@ -222,7 +222,7 @@ class ArrangePage extends ConsumerWidget {
                           onTap: () => closet.show(c.id),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('Show', style: YfType.strong.copyWith(color: p.accentText)),
+                            child: YfText('Show', style: YfType.strong.copyWith(color: p.accentText)),
                           ),
                         ),
                       ),

@@ -307,7 +307,8 @@ class EditorTools extends StatelessWidget {
           onTap: () => desk.put(templated(_d, t, date: dayOf(DateTime.now())), step: true),
         ),
     ]),
-    if (_d.made['template'] case final String now) Text(now, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
+    if (_d.made['template'] case final String now)
+      YfText(now, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
     _wrap([
       if (_d.filled < _d.cells.length) DoChip(Ph.plus, 'Photos', () => unawaited(desk.addPhotos())),
       ..._freeChip(),
@@ -373,7 +374,7 @@ class EditorTools extends StatelessWidget {
         ),
       ),
       _wrap([DoChip(Ph.plus, 'Photos', () => unawaited(desk.addPhotos()))]),
-      Text(
+      YfText(
         'Pencil draws on the sheet. A tap puts a ring around the good ones.',
         style: YfType.caption.copyWith(color: context.yf.inkSoft),
       ),
@@ -598,7 +599,7 @@ class EditorTools extends StatelessWidget {
       ] else
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
+          child: YfText(
             'Tap a photo. A second tap takes it away.',
             style: YfType.caption.copyWith(color: context.yf.inkSoft),
           ),
@@ -635,7 +636,7 @@ class _Under extends StatelessWidget {
     children: [
       child,
       ExcludeSemantics(
-        child: Text(word, style: YfType.small.copyWith(color: context.yf.inkSoft)),
+        child: YfText(word, style: YfType.small.copyWith(color: context.yf.inkSoft)),
       ),
     ],
   );
@@ -707,7 +708,7 @@ class _LayoutToolState extends State<_LayoutTool> {
             ),
       ]),
       if (d.aside.isNotEmpty)
-        Text(
+        YfText(
           d.aside.length == 1
               ? 'One photo waits for a layout with more places.'
               : '${d.aside.length} photos wait for a layout with more places.',
@@ -803,7 +804,7 @@ class _WordsToolState extends State<_WordsTool> {
       if (w == null)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
+          child: YfText(
             _desk.doc.words.isEmpty
                 ? 'Type something, then put it where you like.'
                 : 'Tap words on the page to change them.',

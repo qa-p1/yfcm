@@ -199,13 +199,13 @@ class OwnShape extends ConsumerWidget {
           child: Icon(Ph.minus, size: 18, color: p.ink),
         ),
         Semantics(
-          label: '$name $v',
+          label: YfWords.of('$name $v'),
           excludeSemantics: true,
           child: SizedBox(
             width: 32,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
+              child: YfText(
                 '$v',
                 style: YfType.title.copyWith(color: p.ink, fontFeatures: const [FontFeature.tabularFigures()]),
               ),
@@ -273,7 +273,7 @@ class SetsPanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        YfText(
           all.isEmpty
               ? 'Save all controls as they are now under a name, for example "concert". One tap brings them back.'
               : 'A tap brings all controls back.',
@@ -305,7 +305,7 @@ class SetsPanel extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(s.name, style: YfType.strong.copyWith(color: p.ink)),
-                        Text(setWords(s), style: YfType.caption.copyWith(color: p.inkSoft)),
+                        YfText(setWords(s), style: YfType.caption.copyWith(color: p.inkSoft)),
                       ],
                     ),
                   ),
@@ -372,7 +372,7 @@ Future<String?> askName(BuildContext context, {required String title, String now
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(title, style: YfType.heading.copyWith(color: context.yf.ink)),
+          YfText(title, style: YfType.heading.copyWith(color: context.yf.ink)),
           const SizedBox(height: 12),
           YfField(controller: field, hint: 'Name', autofocus: true, onSubmitted: (_) => done()),
           const SizedBox(height: 12),

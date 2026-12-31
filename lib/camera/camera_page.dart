@@ -652,8 +652,8 @@ class _WordState extends ConsumerState<_Word> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(t.what, style: YfType.strong.copyWith(color: CameraColours.ink)),
-                      Text(t.out, style: YfType.caption.copyWith(color: CameraColours.inkSoft)),
+                      YfText(t.what, style: YfType.strong.copyWith(color: CameraColours.ink)),
+                      YfText(t.out, style: YfType.caption.copyWith(color: CameraColours.inkSoft)),
                     ],
                   ),
                 ),

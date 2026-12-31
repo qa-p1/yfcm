@@ -30,7 +30,7 @@ class HandsFreeSign extends ConsumerWidget {
         onTap: () => unawaited(ref.read(allowedProvider).open(Right.microphone)),
         child: Glass(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Text(
+          child: YfText(
             'yfcm may not listen. Tap to allow the microphone.'.t,
             textAlign: TextAlign.center,
             style: YfType.small.copyWith(color: p.ink),
@@ -44,7 +44,7 @@ class HandsFreeSign extends ConsumerWidget {
       if (s.on.contains(Sense.word)) '${'Say this word for a photo:'.t} ${s.word}',
     ].join(' ');
     return Semantics(
-      label: says,
+      label: YfWords.of(says),
       excludeSemantics: true,
       child: Tooltip(
         message: says,
@@ -128,9 +128,9 @@ class _WordSheetState extends ConsumerState<WordSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('A word'.t, style: YfType.heading.copyWith(color: p.ink)),
+        YfText('A word'.t, style: YfType.heading.copyWith(color: p.ink)),
         const SizedBox(height: 6),
-        Text(
+        YfText(
           'yfcm listens only while the camera is open and this is on. Nothing is kept and nothing leaves this device.'
               .t,
           style: YfType.body.copyWith(color: p.inkSoft),
@@ -154,7 +154,7 @@ class _WordSheetState extends ConsumerState<WordSheet> {
         ),
         if (!_good(_word.text)) ...[
           const SizedBox(height: 8),
-          Text('Take one with three letters or more.'.t, style: YfType.small.copyWith(color: p.inkSoft)),
+          YfText('Take one with three letters or more.'.t, style: YfType.small.copyWith(color: p.inkSoft)),
         ],
       ],
     );

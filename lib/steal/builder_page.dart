@@ -147,7 +147,7 @@ class _BuilderPageState extends ConsumerState<BuilderPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Keep what you built?', style: YfType.heading.copyWith(color: context.yf.ink)),
+          YfText('Keep what you built?', style: YfType.heading.copyWith(color: context.yf.ink)),
           const SizedBox(height: 14),
           YfPrimaryButton(label: 'Keep it', icon: Ph.check, onTap: () => Navigator.pop(context, true)),
           const SizedBox(height: 8),
@@ -269,7 +269,7 @@ class _BuilderPageState extends ConsumerState<BuilderPage> {
               borderRadius: BorderRadius.circular(22),
               color: changed ? context.yf.accent : context.yf.ink.withValues(alpha: 0.08),
             ),
-            child: Text(
+            child: YfText(
               'Keep',
               style: YfType.strong.copyWith(color: changed ? context.yf.onAccent : context.yf.inkFaint),
             ),
@@ -394,7 +394,7 @@ class _BuilderPageState extends ConsumerState<BuilderPage> {
               onChanged: (v) => _bench.put('strength', v == 1 ? null : (v * 1000).round() / 1000),
               onEnd: (_) => _bench.settle(),
             ),
-            Text(
+            YfText(
               'Its colours are taken as a whole. Contrast, colour and tones below do nothing to them.',
               style: YfType.caption.copyWith(color: context.yf.inkSoft),
             ),
@@ -431,7 +431,7 @@ class _Start extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        YfText(
           'Begin with nothing, or with a camera that is near to what you want. Then go through the tools.',
           style: YfType.body.copyWith(color: p.inkSoft),
         ),
@@ -469,7 +469,7 @@ class _Start extends ConsumerWidget {
                               : ref.watch(bodyPictureProvider)(c, 78),
                         ),
                       ),
-                      Text(
+                      YfText(
                         c?.name ?? 'Nothing',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

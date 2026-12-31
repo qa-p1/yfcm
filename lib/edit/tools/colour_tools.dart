@@ -99,7 +99,7 @@ class Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Text(text, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
+    child: YfText(text, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
   );
 }
 
@@ -245,7 +245,7 @@ class _Wheel extends StatelessWidget {
     return Semantics(
       button: true,
       selected: open,
-      label: '$label, hue ${value[0].round()} degrees, strength ${(value[1] * 100).round()}',
+      label: YfWords.of('$label, hue ${value[0].round()} degrees, strength ${(value[1] * 100).round()}'),
       excludeSemantics: true,
       onTap: onOpen,
       child: Column(
@@ -276,7 +276,7 @@ class _Wheel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          YfText(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

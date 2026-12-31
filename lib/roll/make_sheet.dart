@@ -110,7 +110,7 @@ class _ShareState extends ConsumerState<_Share> {
       children: [
         Semantics(
           header: true,
-          child: Text(widget.title, style: YfType.heading.copyWith(color: p.ink)),
+          child: YfText(widget.title, style: YfType.heading.copyWith(color: p.ink)),
         ),
         const SizedBox(height: 12),
         AbsorbPointer(
@@ -198,7 +198,7 @@ class _ShareState extends ConsumerState<_Share> {
               if (still.length < n && _shots.any((s) => s.isFilm))
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Text(
+                  child: YfText(
                     'A film goes as it is, with what is written in it.',
                     style: YfType.caption.copyWith(color: p.inkSoft),
                   ),
@@ -245,7 +245,7 @@ class _Preview extends StatelessWidget {
     final sheets = shots.length.clamp(1, 3);
     return Semantics(
       image: true,
-      label: shots.length == 1 ? 'How it will look' : 'How the first one will look',
+      label: YfWords.of(shots.length == 1 ? 'How it will look' : 'How the first one will look'),
       child: SizedBox(
         height: high + 8,
         child: Center(

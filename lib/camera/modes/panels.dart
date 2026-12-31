@@ -59,7 +59,7 @@ class ModeWord extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: icon == null
-          ? Text(word, style: YfType.strong.copyWith(color: on ? CameraColours.lamp : CameraColours.ink))
+          ? YfText(word, style: YfType.strong.copyWith(color: on ? CameraColours.lamp : CameraColours.ink))
           : Icon(icon, size: 20, color: on ? CameraColours.lamp : CameraColours.ink),
     ),
   );
@@ -104,7 +104,7 @@ class _Grows extends ConsumerWidget {
           liveRegion: true,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text('${run.have} of ${run.want}', style: YfType.strong.copyWith(color: CameraColours.ink)),
+            child: YfText('${run.have} of ${run.want}', style: YfType.strong.copyWith(color: CameraColours.ink)),
           ),
         ),
         ...more,
@@ -186,7 +186,7 @@ class FourPanel extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Text('${run.have} of ${run.want}', style: YfType.strong.copyWith(color: CameraColours.ink)),
+            child: YfText('${run.have} of ${run.want}', style: YfType.strong.copyWith(color: CameraColours.ink)),
           ),
         ],
       );

@@ -144,7 +144,7 @@ class GroupedGrid extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(
+                  child: YfText(
                     groups[g].$1,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

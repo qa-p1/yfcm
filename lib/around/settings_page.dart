@@ -213,8 +213,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text('Everything back to normal?'.t, style: YfType.heading.copyWith(color: context.yf.ink)),
-          Text(
+          YfText('Everything back to normal?'.t, style: YfType.heading.copyWith(color: context.yf.ink)),
+          YfText(
             'All settings go back to how they came. Your photos, the cameras you made, favourites and groups stay.'.t,
             style: YfType.body.copyWith(color: context.yf.inkSoft),
           ),
@@ -262,7 +262,7 @@ class _Value extends StatelessWidget {
         spacing: 6,
         children: [
           Flexible(
-            child: Text(
+            child: YfText(
               text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -293,11 +293,11 @@ class _Choices extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: YfType.heading.copyWith(color: p.ink)),
+        YfText(title, style: YfType.heading.copyWith(color: p.ink)),
         if (says != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(says!, style: YfType.body.copyWith(color: p.inkSoft)),
+            child: YfText(says!, style: YfType.body.copyWith(color: p.inkSoft)),
           ),
         const SizedBox(height: 10),
         for (final c in choices.entries)
@@ -311,7 +311,7 @@ class _Choices extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(c.value, style: YfType.strong.copyWith(color: c.key == now ? p.accentText : p.ink)),
+                    child: YfText(c.value, style: YfType.strong.copyWith(color: c.key == now ? p.accentText : p.ink)),
                   ),
                   SizedBox(height: 24, child: c.key == now ? Icon(Ph.check, size: 20, color: p.accentText) : null),
                 ],

@@ -70,7 +70,7 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text('Many photos at once', style: YfType.heading.copyWith(color: c.ink)),
+                      child: YfText('Many photos at once', style: YfType.heading.copyWith(color: c.ink)),
                     ),
                   ),
                   GlassButton(
@@ -179,7 +179,7 @@ class _Photos extends ConsumerWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: YfText(
                             wrong.length == 1 ? 'One photo did not work' : '${wrong.length} photos did not work',
                             style: YfType.strong.copyWith(color: c.ink),
                           ),
@@ -191,15 +191,15 @@ class _Photos extends ConsumerWidget {
                           onTap: ref.read(batchProvider.notifier).again,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Text('Try again', style: YfType.strong.copyWith(color: c.accentText)),
+                            child: YfText('Try again', style: YfType.strong.copyWith(color: c.accentText)),
                           ),
                         ),
                       ],
                     ),
                     for (final i in wrong.take(6))
-                      Text('${p.basename(i.path)}: ${i.wrong}', style: YfType.caption.copyWith(color: c.inkSoft)),
+                      YfText('${p.basename(i.path)}: ${i.wrong}', style: YfType.caption.copyWith(color: c.inkSoft)),
                     if (wrong.length > 6)
-                      Text('and ${wrong.length - 6} more', style: YfType.caption.copyWith(color: c.inkSoft)),
+                      YfText('and ${wrong.length - 6} more', style: YfType.caption.copyWith(color: c.inkSoft)),
                   ],
                 ),
               ),
@@ -373,7 +373,7 @@ class _Look extends ConsumerWidget {
                   ),
                 ]),
                 YfCard.rows([
-                  Text('Where they go', style: YfType.strong.copyWith(color: c.ink)),
+                  YfText('Where they go', style: YfType.strong.copyWith(color: c.ink)),
                   YfSegmented<bool>(
                     value: look.roll,
                     onChanged: (v) => use(look.copyWith(roll: v)),
@@ -385,7 +385,7 @@ class _Look extends ConsumerWidget {
                   else ...[
                     _Folder(look),
                     _Name(look, photo: photo),
-                    Text('Longest side', style: YfType.caption.copyWith(color: c.inkSoft)),
+                    YfText('Longest side', style: YfType.caption.copyWith(color: c.inkSoft)),
                     YfChips<int>(
                       inCard: true,
                       value: look.longest,
@@ -438,7 +438,7 @@ class _CameraRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(camera.name, style: YfType.strong.copyWith(color: c.ink)),
-                Text(
+                YfText(
                   camera.note,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -490,7 +490,7 @@ class _PreviewState extends ConsumerState<_Preview> {
         builder: (context, got) {
           if (got.hasError) {
             return Center(
-              child: Text(
+              child: YfText(
                 batchWords(got.error!),
                 textAlign: TextAlign.center,
                 style: YfType.caption.copyWith(color: c.inkSoft),
@@ -503,7 +503,7 @@ class _PreviewState extends ConsumerState<_Preview> {
               : widget.look.recipe(widget.camera, from, widget.path, head);
           return Semantics(
             image: true,
-            label: '${p.basename(widget.path)} with ${widget.camera.name}',
+            label: YfWords.of('${p.basename(widget.path)} with ${widget.camera.name}'),
             child: Developed(
               recipe == null
                   ? null
@@ -613,7 +613,7 @@ class _NameState extends ConsumerState<_Name> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(12)),
-                  child: Text(says, style: YfType.caption.copyWith(color: c.ink)),
+                  child: YfText(says, style: YfType.caption.copyWith(color: c.ink)),
                 ),
               ),
           ],
@@ -654,14 +654,14 @@ class _Start extends ConsumerWidget {
       spacing: 8,
       children: [
         if (s.trouble != null)
-          Text('${s.trouble!.what} ${s.trouble!.out}', style: YfType.strong.copyWith(color: c.warn)),
+          YfText('${s.trouble!.what} ${s.trouble!.out}', style: YfType.strong.copyWith(color: c.warn)),
         if (s.over > 0 || s.busy) ...[
           Semantics(
             liveRegion: true,
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: YfText(
                     s.finished ? many : '${s.over} of ${s.items.length}',
                     style: YfType.strong.copyWith(color: c.ink),
                   ),

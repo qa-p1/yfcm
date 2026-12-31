@@ -53,7 +53,7 @@ class WordPage extends ConsumerWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(capital(word), style: YfType.big.copyWith(color: p.accentText)),
+                    child: YfText(capital(word), style: YfType.big.copyWith(color: p.accentText)),
                   ),
                   if (mine != null)
                     Tap(
@@ -66,7 +66,7 @@ class WordPage extends ConsumerWidget {
                         child: AspectRatio(aspectRatio: mine.ratio.clamp(0.8, 2), child: SmallPhoto(mine, size: 580)),
                       ),
                     ),
-                  Text(
+                  YfText(
                     today.isEmpty
                         ? 'One photo of it today, if you like. Any way you see it is right.'
                         : (mine == null ? 'Is it one of these from today?' : 'Another one says it better?'),
@@ -153,8 +153,8 @@ class WordPage extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(capital(s.word!), style: YfType.strong.copyWith(color: p.ink)),
-                              Text(dayWords(s.taken), style: YfType.caption.copyWith(color: p.inkSoft)),
+                              YfText(capital(s.word!), style: YfType.strong.copyWith(color: p.ink)),
+                              YfText(dayWords(s.taken), style: YfType.caption.copyWith(color: p.inkSoft)),
                             ],
                           ),
                         ),

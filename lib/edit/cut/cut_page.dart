@@ -370,7 +370,7 @@ class _CutPageState extends ConsumerState<CutPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Add a film', style: YfType.heading.copyWith(color: context.yf.ink)),
+                YfText('Add a film', style: YfType.heading.copyWith(color: context.yf.ink)),
                 const SizedBox(height: 8),
                 if (own.isNotEmpty)
                   YfRow(
@@ -434,7 +434,7 @@ class _CutPageState extends ConsumerState<CutPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Films in your roll', style: YfType.heading.copyWith(color: context.yf.ink)),
+        YfText('Films in your roll', style: YfType.heading.copyWith(color: context.yf.ink)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 6,
@@ -890,7 +890,7 @@ class _CutPageState extends ConsumerState<CutPage> {
           listenable: player,
           builder: (context, layer) => Semantics(
             image: true,
-            label: 'The film',
+            label: YfWords.of('The film'),
             child: SizedBox.fromSize(
               size: fit,
               child: ClipRRect(
@@ -903,7 +903,7 @@ class _CutPageState extends ConsumerState<CutPage> {
                       Center(
                         child: Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Text(
+                          child: YfText(
                             '${Trouble.filmStrange.what} ${Trouble.filmStrange.out}',
                             textAlign: TextAlign.center,
                             style: YfType.body.copyWith(color: context.yf.inkSoft),
@@ -923,7 +923,7 @@ class _CutPageState extends ConsumerState<CutPage> {
                             child: Glass(
                               radius: 14,
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              child: Text('As it was filmed', style: YfType.small.copyWith(color: Paper.white)),
+                              child: YfText('As it was filmed', style: YfType.small.copyWith(color: Paper.white)),
                             ),
                           ),
                         ),
@@ -1091,7 +1091,7 @@ class _CutPageState extends ConsumerState<CutPage> {
                         ],
                       ),
                       const SizedBox(height: 3),
-                      Text(
+                      YfText(
                         t.label,
                         maxLines: 1,
                         style: YfType.small.copyWith(color: t == _tool ? p.accentText : p.inkSoft),
@@ -1366,7 +1366,7 @@ Future<void> showCutHistory(BuildContext context, String id) => showYfSheet<void
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('History', style: YfType.heading.copyWith(color: p.ink)),
+          YfText('History', style: YfType.heading.copyWith(color: p.ink)),
           const SizedBox(height: 12),
           for (var i = s.steps.length - 1; i >= 0; i--)
             YfRow(
@@ -1377,7 +1377,7 @@ Future<void> showCutHistory(BuildContext context, String id) => showYfSheet<void
               onTap: () => ref.read(cutWorkProvider(id).notifier).goTo(i),
             ),
           const SizedBox(height: 8),
-          Text(
+          YfText(
             'The history stays with the film. The film itself is never changed.',
             style: YfType.caption.copyWith(color: p.inkSoft),
           ),

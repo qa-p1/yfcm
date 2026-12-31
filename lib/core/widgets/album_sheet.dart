@@ -55,9 +55,9 @@ class _AlbumsState extends ConsumerState<_Albums> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(widget.ask ? 'Put into an album' : 'Album', style: YfType.heading.copyWith(color: p.ink)),
+        YfText(widget.ask ? 'Put into an album' : 'Album', style: YfType.heading.copyWith(color: p.ink)),
         const SizedBox(height: 4),
-        Text(
+        YfText(
           widget.ask ? 'The photos stay in the roll as well.' : 'New photos go into the open album.',
           style: YfType.body.copyWith(color: p.inkSoft),
         ),
@@ -92,7 +92,7 @@ class _AlbumsState extends ConsumerState<_Albums> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          YfText(
             open.look == null
                 ? 'Then ${camera?.name ?? 'the camera'} comes back each time you open this album.'
                 : 'Opening ${open.name} brings back the camera you used there last.',

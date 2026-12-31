@@ -103,15 +103,15 @@ class _JobViewState extends ConsumerState<JobView> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        YfText(
           job.over ? (job.trouble == null ? '${job.name} ready' : job.name) : '${job.name} is being made',
           style: YfType.heading.copyWith(color: c.ink),
         ),
         const SizedBox(height: 14),
         if (!job.over)
           Semantics(
-            label: 'Done',
-            value: '${(job.done * 100).round()} percent',
+            label: YfWords.of('Done'),
+            value: YfWords.of('${(job.done * 100).round()} percent'),
             child: Row(
               children: [
                 Expanded(
@@ -128,7 +128,7 @@ class _JobViewState extends ConsumerState<JobView> {
                 const SizedBox(width: 12),
                 SizedBox(
                   width: MediaQuery.textScalerOf(context).scale(38),
-                  child: Text(
+                  child: YfText(
                     '${(job.done * 100).round()}%',
                     textAlign: TextAlign.end,
                     style: YfType.numberSmall.copyWith(color: c.ink),
@@ -138,8 +138,8 @@ class _JobViewState extends ConsumerState<JobView> {
             ),
           ),
         const SizedBox(height: 10),
-        Text(words, style: YfType.body.copyWith(color: c.inkSoft)),
-        if (job.ready && widget.says != null) Text(widget.says!, style: YfType.body.copyWith(color: c.inkSoft)),
+        YfText(words, style: YfType.body.copyWith(color: c.inkSoft)),
+        if (job.ready && widget.says != null) YfText(widget.says!, style: YfType.body.copyWith(color: c.inkSoft)),
         const SizedBox(height: 16),
         if (job.ready) ...[
           YfPrimaryButton(
@@ -161,7 +161,7 @@ class _JobViewState extends ConsumerState<JobView> {
           if (_kept)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(
+              child: YfText(
                 _phone ? 'It is with your photos.' : 'It is in your pictures, in the folder yfcm.',
                 textAlign: TextAlign.center,
                 style: YfType.caption.copyWith(color: c.inkSoft),
@@ -259,7 +259,7 @@ class JobsPill extends ConsumerWidget {
                                   ),
                           ),
                           const SizedBox(width: 9),
-                          Text(
+                          YfText(
                             job.over
                                 ? (job.trouble == null ? '${job.name} ready' : 'The film could not be made')
                                 : '${job.name}, ${(job.done * 100).round()}%',

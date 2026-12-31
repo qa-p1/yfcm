@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
+import 'said.dart';
 import 'tokens.dart';
 import 'type.dart';
 
@@ -33,7 +34,7 @@ class YfPill extends StatelessWidget {
         spacing: 5,
         children: [
           if (icon != null) Icon(icon, size: 14, color: fg),
-          Text(label, maxLines: 1, style: YfType.small.copyWith(color: fg)),
+          YfText(label, maxLines: 1, style: YfType.small.copyWith(color: fg)),
         ],
       ),
     );
@@ -64,7 +65,7 @@ class YfLive extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(color: p.warn, shape: BoxShape.circle),
             ),
-            Text(label, maxLines: 1, style: YfType.small.copyWith(fontSize: 13, color: p.warn)),
+            YfText(label, maxLines: 1, style: YfType.small.copyWith(fontSize: 13, color: p.warn)),
           ],
         ),
       ),

@@ -229,7 +229,7 @@ class _MapPageState extends ConsumerState<MapPage> with TickerProviderStateMixin
                   }),
                   onScaleEnd: (d) => _letGo(d.velocity.pixelsPerSecond),
                   child: Semantics(
-                    label: 'Map with ${counted(all.length, 'photo')}',
+                    label: YfWords.of('Map with ${counted(all.length, 'photo')}'),
                     child: CustomPaint(
                       painter: WorldPainter(
                         _paths!,
@@ -308,7 +308,7 @@ class _MapPageState extends ConsumerState<MapPage> with TickerProviderStateMixin
                           : all.isEmpty
                           ? Glass(
                               padding: const EdgeInsets.all(16),
-                              child: Text(
+                              child: YfText(
                                 'No photo has a place yet. The next ones you take stand here.',
                                 style: YfType.body.copyWith(color: p.ink),
                               ),
@@ -392,7 +392,7 @@ class _HeapSign extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(10)),
-                child: Text(
+                child: YfText(
                   n > 999 ? '999+' : '$n',
                   textScaler: TextScaler.noScaling,
                   style: YfType.small.copyWith(color: p.onAccent),
@@ -434,7 +434,7 @@ class _Drawer extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: YfType.strong.copyWith(color: p.ink),
                     ),
-                    Text(
+                    YfText(
                       '${counted(shots.length, 'photo')}, ${spanWords(shots.last.taken, shots.first.taken)}',
                       style: YfType.caption.copyWith(color: p.inkSoft),
                     ),
@@ -486,7 +486,7 @@ class _PlaceSheet extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text('Places', style: YfType.heading.copyWith(color: p.ink)),
+        YfText('Places', style: YfType.heading.copyWith(color: p.ink)),
         YfSwitchRow(
           icon: Ph.mapPin,
           title: 'Places',
@@ -516,7 +516,7 @@ class _PlaceSheet extends ConsumerWidget {
               if (context.mounted) Navigator.pop(context);
             },
           ),
-        Text(
+        YfText(
           'Made with Natural Earth. The map is a file in yfcm and is never fetched.',
           style: YfType.caption.copyWith(color: p.inkSoft),
         ),

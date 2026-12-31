@@ -77,7 +77,7 @@ class _BodyChoiceState extends ConsumerState<BodyChoice> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         picture(bodyCamera([s, _at(1), _at(2), _at(3), '']), 76),
-                        Text(
+                        YfText(
                           _word(s),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

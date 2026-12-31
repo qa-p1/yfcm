@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
+import 'said.dart';
 import 'tokens.dart';
 
 /// Anything tappable: a quick press-in, a focus ring, a ripple, and the right
@@ -47,7 +48,7 @@ class _YfPressState extends State<YfPress> {
       button: true,
       enabled: enabled,
       selected: widget.selected,
-      label: widget.label,
+      label: YfWords.of(widget.label),
       child: AnimatedScale(
         scale: _down && !context.yfCalm ? 0.97 : 1,
         duration: YfMotion.press,

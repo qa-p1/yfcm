@@ -111,7 +111,7 @@ class _FilmViewState extends ConsumerState<FilmView> {
       Center(
         child: Glass(
           padding: const EdgeInsets.all(14),
-          child: Text(
+          child: YfText(
             Trouble.filmStrange.what,
             textAlign: TextAlign.center,
             style: YfType.body.copyWith(color: context.yf.ink),
@@ -136,8 +136,8 @@ class _FilmViewState extends ConsumerState<FilmView> {
       Expanded(
         child: Semantics(
           slider: true,
-          label: 'Moment of the film',
-          value: '${player.at.round()} of ${player.long.round()} seconds',
+          label: YfWords.of('Moment of the film'),
+          value: YfWords.of('${player.at.round()} of ${player.long.round()} seconds'),
           increasedValue: 'a second later',
           decreasedValue: 'a second earlier',
           onIncrease: () => player.seek(player.at + 1),

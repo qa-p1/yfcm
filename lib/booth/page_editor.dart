@@ -466,7 +466,7 @@ class _PageEditorState extends ConsumerState<PageEditor> implements PageDesk {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text('Keep this page?', style: YfType.heading.copyWith(color: context.yf.ink)),
+          YfText('Keep this page?', style: YfType.heading.copyWith(color: context.yf.ink)),
           YfPrimaryButton(label: 'Keep it', onTap: () => Navigator.pop(context, true)),
           YfQuietButton(
             label: _into == null ? 'Throw it away' : 'Leave it as it was',
@@ -581,7 +581,7 @@ class _PageEditorState extends ConsumerState<PageEditor> implements PageDesk {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(doc.kind.word, style: YfType.heading.copyWith(color: p.ink)),
+              child: YfText(doc.kind.word, style: YfType.heading.copyWith(color: p.ink)),
             ),
           ),
           GlassButton(icon: Ph.arrowUUpLeft, label: 'One step back', size: 44, onTap: _before.isEmpty ? null : _undo),
@@ -599,7 +599,7 @@ class _PageEditorState extends ConsumerState<PageEditor> implements PageDesk {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2.5, color: p.onAccent),
                     )
-                  : Text('Keep', style: YfType.strong.copyWith(color: p.onAccent)),
+                  : YfText('Keep', style: YfType.strong.copyWith(color: p.onAccent)),
             ),
           ),
         ],
@@ -688,7 +688,9 @@ class _PageEditorState extends ConsumerState<PageEditor> implements PageDesk {
       container: true,
       button: true,
       selected: chosen == Mark.cell(i),
-      label: hasPhoto(c) ? 'Photo ${i + 1} of ${d.cells.length}' : 'Empty place ${i + 1} of ${d.cells.length}',
+      label: YfWords.of(
+        hasPhoto(c) ? 'Photo ${i + 1} of ${d.cells.length}' : 'Empty place ${i + 1} of ${d.cells.length}',
+      ),
       onTap: () => _tap(Window(c, size).box.center),
       child: const SizedBox.expand(),
     ),

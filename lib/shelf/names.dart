@@ -45,7 +45,7 @@ class _NameState extends State<_Name> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(widget.title, style: YfType.heading.copyWith(color: context.yf.ink)),
+      YfText(widget.title, style: YfType.heading.copyWith(color: context.yf.ink)),
       const SizedBox(height: 14),
       YfField(controller: _text, hint: widget.hint, autofocus: true, onSubmitted: (_) => _done()),
       const SizedBox(height: 14),

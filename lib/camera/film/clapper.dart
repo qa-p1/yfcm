@@ -99,7 +99,7 @@ class _ClapperState extends ConsumerState<Clapper> with SingleTickerProviderStat
             children: [
               _Step(icon: Ph.minus, label: '$name, one less', onTap: less),
               Flexible(
-                child: FittedBox(child: Text(value, style: large.copyWith(fontSize: 44))),
+                child: FittedBox(child: YfText(value, style: large.copyWith(fontSize: 44))),
               ),
               _Step(icon: Ph.plus, label: '$name, one more', onTap: more),
             ],
@@ -123,7 +123,7 @@ class _ClapperState extends ConsumerState<Clapper> with SingleTickerProviderStat
                   children: [
                     Semantics(
                       button: true,
-                      label: 'Clap',
+                      label: YfWords.of('Clap'),
                       onTap: () => unawaited(_clap()),
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -132,7 +132,7 @@ class _ClapperState extends ConsumerState<Clapper> with SingleTickerProviderStat
                       ),
                     ),
                     FittedBox(
-                      child: Text(
+                      child: YfText(
                         codeWords(_picture, _fps),
                         textScaler: TextScaler.noScaling,
                         style: large.copyWith(fontSize: 58, color: CameraColours.lamp),
@@ -149,7 +149,7 @@ class _ClapperState extends ConsumerState<Clapper> with SingleTickerProviderStat
                         ),
                       ],
                     ),
-                    Text(
+                    YfText(
                       '${two(now.day)}.${two(now.month)}.${now.year}   ${_fps.round()} pictures a second   '
                       '${ref.watch(chosenProvider)?.name ?? ''}',
                       textAlign: TextAlign.center,

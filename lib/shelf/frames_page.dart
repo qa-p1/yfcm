@@ -98,8 +98,8 @@ class FramesPage extends ConsumerWidget {
                   children: [
                     Icon(Ph.filePng, size: 34, color: p.ink),
                     const SizedBox(height: 8),
-                    Text('Your own', style: YfType.strong.copyWith(color: p.ink)),
-                    Text('A PNG with a hole', style: YfType.small.copyWith(color: p.inkSoft)),
+                    YfText('Your own', style: YfType.strong.copyWith(color: p.ink)),
+                    YfText('A PNG with a hole', style: YfType.small.copyWith(color: p.inkSoft)),
                   ],
                 ),
               ),
@@ -112,7 +112,7 @@ class FramesPage extends ConsumerWidget {
             sliver: SliverToBoxAdapter(
               child: Semantics(
                 header: true,
-                child: Text(g, style: YfType.title.copyWith(color: p.ink)),
+                child: YfText(g, style: YfType.title.copyWith(color: p.ink)),
               ),
             ),
           ),

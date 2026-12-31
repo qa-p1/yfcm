@@ -213,8 +213,8 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                   Expanded(
                     child: Column(
                       children: [
-                        Text(dayWords(shot.taken), style: YfType.strong.copyWith(color: p.ink)),
-                        Text(
+                        YfText(dayWords(shot.taken), style: YfType.strong.copyWith(color: p.ink)),
+                        YfText(
                           '${two(shot.taken.hour)}:${two(shot.taken.minute)}  ${ref.watch(cameraNameProvider(shot.camera))}',
                           style: YfType.caption.copyWith(color: p.inkSoft),
                         ),
@@ -246,7 +246,7 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                     itemCount: roll.length,
                     itemBuilder: (_, i) => Semantics(
                       button: true,
-                      label: 'Photo ${i + 1}',
+                      label: YfWords.of('Photo ${i + 1}'),
                       child: GestureDetector(
                         onTap: () => _pages.jumpToPage(i),
                         child: AnimatedPadding(

@@ -101,7 +101,7 @@ class _YearPageState extends ConsumerState<YearPage> with Looks {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             spacing: 12,
                             children: [
-                              Text('$year in short', style: YfType.title.copyWith(color: p.ink)),
+                              YfText('$year in short', style: YfType.title.copyWith(color: p.ink)),
                               _Short(y),
                               if (y.picks.length > 1) ...[
                                 const SizedBox(height: 4),
@@ -126,7 +126,7 @@ class _YearPageState extends ConsumerState<YearPage> with Looks {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(24, 16, 24, 40 + MediaQuery.paddingOf(context).bottom),
-                      child: Text(
+                      child: YfText(
                         'Made now, on this device. Hearts come first.',
                         textAlign: TextAlign.center,
                         style: YfType.caption.copyWith(color: p.inkSoft),
@@ -176,7 +176,7 @@ class _Cover extends StatelessWidget {
           if (y.cover case final s?)
             Semantics(
               button: true,
-              label: 'The photo of the year, ${s.spoken}',
+              label: YfWords.of('The photo of the year, ${s.spoken}'),
               child: GestureDetector(
                 onTap: onTap,
                 child: SmallPhoto(s, size: size.width),
@@ -212,10 +212,10 @@ class _Cover extends StatelessWidget {
                   FittedBox(
                     child: Semantics(
                       header: true,
-                      child: Text('${y.year}', style: YfType.big.copyWith(color: Paper.white, fontSize: 88)),
+                      child: YfText('${y.year}', style: YfType.big.copyWith(color: Paper.white, fontSize: 88)),
                     ),
                   ),
-                  Text('Your year in pictures', style: YfType.title.copyWith(color: Paper.white)),
+                  YfText('Your year in pictures', style: YfType.title.copyWith(color: Paper.white)),
                 ],
               ),
             ),
@@ -247,10 +247,10 @@ class _MonthBlock extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(monthNames[month.month - 1], style: YfType.headline.copyWith(color: p.ink)),
+                  child: YfText(monthNames[month.month - 1], style: YfType.headline.copyWith(color: p.ink)),
                 ),
               ),
-              Text(counted(month.count, 'photo'), style: YfType.caption.copyWith(color: p.inkSoft)),
+              YfText(counted(month.count, 'photo'), style: YfType.caption.copyWith(color: p.inkSoft)),
             ],
           ),
         ),
@@ -340,7 +340,7 @@ class _Short extends ConsumerWidget {
               children: [
                 Icon(icon, size: 20, color: p.inkSoft),
                 Expanded(
-                  child: Text(words, style: YfType.strong.copyWith(color: p.ink)),
+                  child: YfText(words, style: YfType.strong.copyWith(color: p.ink)),
                 ),
               ],
             ),

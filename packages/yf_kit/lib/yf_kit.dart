@@ -12,6 +12,7 @@ export 'src/field.dart';
 export 'src/icons.dart';
 export 'src/palette.dart';
 export 'src/press.dart';
+export 'src/said.dart';
 export 'src/shell.dart';
 export 'src/status.dart';
 export 'src/theme.dart';

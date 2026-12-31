@@ -62,7 +62,7 @@ class BurstBadge extends StatelessWidget {
           children: [
             Icon(Ph.stack, size: 18, color: context.yf.ink),
             Flexible(
-              child: Text(
+              child: YfText(
                 '${shot.burst.length} photos of this moment',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -139,8 +139,8 @@ class _BurstPageState extends ConsumerState<BurstPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: YfSpace.m,
         children: [
-          Text('Keep the others too?', style: YfType.title.copyWith(color: context.yf.ink)),
-          Text(
+          YfText('Keep the others too?', style: YfType.title.copyWith(color: context.yf.ink)),
+          YfText(
             'The other ${shot.burst.length - n} go into the bin for 30 days when you keep only these.',
             style: YfType.body.copyWith(color: context.yf.inkSoft),
           ),
@@ -203,12 +203,12 @@ class _BurstPageState extends ConsumerState<BurstPage> {
                     Expanded(
                       child: Column(
                         children: [
-                          Text(
+                          YfText(
                             '${_at + 1} of ${names.length}',
                             maxLines: 1,
                             style: YfType.strong.copyWith(color: p_.ink),
                           ),
-                          Text(
+                          YfText(
                             shot.best.contains(now) ? 'Suggested' : 'Choose the ones to keep',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -235,7 +235,7 @@ class _BurstPageState extends ConsumerState<BurstPage> {
                   itemBuilder: (_, i) => Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Semantics(
-                      label: 'Photo ${i + 1}',
+                      label: YfWords.of('Photo ${i + 1}'),
                       selected: _chosen.contains(names[i]),
                       onTap: () => _toggle(names[i]),
                       child: GestureDetector(
@@ -338,7 +338,7 @@ class _Small extends StatelessWidget {
     return Semantics(
       button: true,
       selected: chosen,
-      label: label,
+      label: YfWords.of(label),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

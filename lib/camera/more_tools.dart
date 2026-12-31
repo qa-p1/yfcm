@@ -143,7 +143,7 @@ class SecondPanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        YfText(
           second == null ? 'Choose one to go with ${now?.name}.' : '${now?.name} and ${second.camera.name}',
           style: YfType.caption.copyWith(color: p.inkSoft),
         ),
@@ -181,7 +181,7 @@ class BesidePanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        YfText(
           'What stands beside ${now?.name}? Pull the line on the picture.',
           style: YfType.caption.copyWith(color: p.inkSoft),
         ),
@@ -236,7 +236,7 @@ class _Wide extends StatelessWidget {
           Icon(icon, size: 18, color: ink),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(
+            child: YfText(
               label,
               maxLines: 2,
               textAlign: TextAlign.center,
@@ -265,7 +265,7 @@ class HoldBare extends ConsumerWidget {
       container: true,
       button: true,
       toggled: on,
-      label: 'Without the look',
+      label: YfWords.of('Without the look'),
       onTap: () => beside.bare(on: !on),
       excludeSemantics: true,
       child: Listener(
@@ -364,7 +364,7 @@ class LinesPanel extends ConsumerWidget {
     final said = ref.setting(linesSetting);
     final much = ((said['much'] as num?) ?? 0.8).toDouble();
     if (roll.isEmpty) {
-      return Text(
+      return YfText(
         'Take a photo first. Its lines help you to take it again.',
         style: YfType.body.copyWith(color: p.ink),
       );
@@ -374,7 +374,7 @@ class LinesPanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Choose the photo you want to take again.', style: YfType.caption.copyWith(color: p.inkSoft)),
+        YfText('Choose the photo you want to take again.', style: YfType.caption.copyWith(color: p.inkSoft)),
         const SizedBox(height: 8),
         SizedBox(
           height: 64,

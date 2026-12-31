@@ -45,7 +45,7 @@ class LightCircle extends ConsumerWidget {
               left: at.$1 * box.maxWidth - size / 2,
               top: at.$2 * box.maxHeight - size / 2,
               child: Semantics(
-                label: 'The light is measured here',
+                label: YfWords.of('The light is measured here'),
                 child: Container(
                   width: size,
                   height: size,
@@ -89,7 +89,7 @@ class LockWords extends ConsumerWidget {
           decoration: BoxDecoration(color: CameraColours.lamp, borderRadius: BorderRadius.circular(6)),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            child: Text('Focus and light held', style: YfType.small.copyWith(color: CameraColours.ground)),
+            child: YfText('Focus and light held', style: YfType.small.copyWith(color: CameraColours.ground)),
           ),
         ),
       ),

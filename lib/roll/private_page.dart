@@ -165,7 +165,7 @@ class _PrivatePageState extends ConsumerState<PrivatePage> with WidgetsBindingOb
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: Text(
+                                child: YfText(
                                   _picking ? '${picked.length} chosen' : 'Private',
                                   style: YfType.heading.copyWith(color: p.ink),
                                 ),
@@ -177,7 +177,7 @@ class _PrivatePageState extends ConsumerState<PrivatePage> with WidgetsBindingOb
                                 onTap: _stop,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  child: Text('Done', style: YfType.strong.copyWith(color: p.accentText)),
+                                  child: YfText('Done', style: YfType.strong.copyWith(color: p.accentText)),
                                 ),
                               )
                             else ...[
@@ -204,7 +204,7 @@ class _PrivatePageState extends ConsumerState<PrivatePage> with WidgetsBindingOb
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          child: Text(
+                          child: YfText(
                             s.left > 0
                                 ? '${counted(s.left, 'photo')} to go'
                                 : '${counted(s.lost, 'photo')} cannot be read any more. The others are whole.',
@@ -411,7 +411,7 @@ class _Cell extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: picking ? picked : null,
-    label: 'Private photo, ${dayWords(shot.shot.taken)}',
+    label: YfWords.of('Private photo, ${dayWords(shot.shot.taken)}'),
     child: GestureDetector(
       onTap: onTap,
       onLongPress: onHold,
@@ -501,7 +501,7 @@ class _PrivateViewerState extends ConsumerState<PrivateViewer> {
                         onPageChanged: (i) => setState(() => _at = i),
                         itemBuilder: (_, i) => Semantics(
                           image: true,
-                          label: 'Private photo, ${dayWords(widget.shots[i].shot.taken)}',
+                          label: YfWords.of('Private photo, ${dayWords(widget.shots[i].shot.taken)}'),
                           child: InteractiveViewer(
                             maxScale: 8,
                             child: PrivatePicture(
@@ -525,7 +525,7 @@ class _PrivateViewerState extends ConsumerState<PrivateViewer> {
                                 onTap: () => Navigator.pop(context),
                               ),
                               Expanded(
-                                child: Text(
+                                child: YfText(
                                   '${dayWords(s.shot.taken)}, ${timeWords(s.shot.taken)}',
                                   textAlign: TextAlign.center,
                                   style: YfType.strong.copyWith(color: p.ink),
@@ -689,12 +689,12 @@ class _PrivateGateState extends ConsumerState<PrivateGate> {
         spacing: 14,
         children: [
           if (!widget.inSheet) const Center(child: YfBadge(Ph.lockKey, size: 64)),
-          Text(
+          YfText(
             title,
             textAlign: widget.inSheet ? TextAlign.start : TextAlign.center,
             style: YfType.heading.copyWith(color: p.ink),
           ),
-          Text(
+          YfText(
             detail,
             textAlign: widget.inSheet ? TextAlign.start : TextAlign.center,
             style: YfType.body.copyWith(color: p.inkSoft),
@@ -719,7 +719,7 @@ class _PrivateGateState extends ConsumerState<PrivateGate> {
           if (_says != null || waits)
             Semantics(
               liveRegion: true,
-              child: Text(
+              child: YfText(
                 waits ? 'Too many tries. The next one is possible in ${wait.inSeconds + 1} seconds.' : _says!,
                 textAlign: widget.inSheet ? TextAlign.start : TextAlign.center,
                 style: YfType.strong.copyWith(color: p.warn),
@@ -737,7 +737,7 @@ class _PrivateGateState extends ConsumerState<PrivateGate> {
               onTap: _busy ? null : () => unawaited(_byDevice()),
             ),
           if (!made)
-            Text(
+            YfText(
               'Nobody can open it without the code, also not yfcm. Write it down somewhere safe.',
               textAlign: widget.inSheet ? TextAlign.start : TextAlign.center,
               style: YfType.caption.copyWith(color: p.inkSoft),
@@ -813,7 +813,7 @@ class _LockSheetState extends ConsumerState<_LockSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text('Code and lock', style: YfType.heading.copyWith(color: p.ink)),
+        YfText('Code and lock', style: YfType.heading.copyWith(color: p.ink)),
         if (by?.can case final can?)
           YfSwitchRow(
             icon: _sign(can),
@@ -827,10 +827,10 @@ class _LockSheetState extends ConsumerState<_LockSheet> {
               ref.invalidate(deviceKeyProvider);
             },
           ),
-        Text('Another code', style: YfType.title.copyWith(color: p.ink)),
+        YfText('Another code', style: YfType.title.copyWith(color: p.ink)),
         YfField(controller: _one, hint: 'A new code', obscure: true, onChanged: (_) => setState(() {})),
         YfField(controller: _two, hint: 'The same code', obscure: true, onChanged: (_) => setState(() {})),
-        if (_says != null) Text(_says!, style: YfType.strong.copyWith(color: p.warn)),
+        if (_says != null) YfText(_says!, style: YfType.strong.copyWith(color: p.warn)),
         YfPrimaryButton(label: 'Change the code', onTap: long ? () => unawaited(_change()) : null),
       ],
     );

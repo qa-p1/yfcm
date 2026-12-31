@@ -42,13 +42,13 @@ class StartPage extends ConsumerWidget {
                     children: [
                       const YfBadge(Ph.imagesSquare, size: 64),
                       const SizedBox(height: 18),
-                      Text(
+                      YfText(
                         'Drop photos here',
                         textAlign: TextAlign.center,
                         style: YfType.heading.copyWith(color: p.ink),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      YfText(
                         'One opens at once. Many, or a folder, get the same look together. The files stay as they are.',
                         textAlign: TextAlign.center,
                         style: YfType.body.copyWith(color: p.inkSoft),
@@ -74,7 +74,7 @@ class StartPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Text(
+              YfText(
                 words,
                 textAlign: TextAlign.center,
                 style: YfType.body.copyWith(color: p.inkSoft),
@@ -91,7 +91,7 @@ class StartPage extends ConsumerWidget {
                   children: [
                     const KeyCaps(YfKey.help),
                     Flexible(
-                      child: Text('shows all keys', style: YfType.caption.copyWith(color: p.inkFaint)),
+                      child: YfText('shows all keys', style: YfType.caption.copyWith(color: p.inkFaint)),
                     ),
                   ],
                 ),

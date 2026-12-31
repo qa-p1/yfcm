@@ -28,7 +28,7 @@ class Hint extends StatelessWidget {
         decoration: BoxDecoration(color: CameraColours.shade, borderRadius: BorderRadius.circular(14)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          child: Text(
+          child: YfText(
             text,
             textAlign: TextAlign.center,
             style: YfType.strong.copyWith(color: lit ? CameraColours.lamp : CameraColours.ink),

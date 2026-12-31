@@ -177,7 +177,7 @@ class _ShowState extends ConsumerState<_Show> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
-        Text(widget.kind.word, style: YfType.heading.copyWith(color: c.ink)),
+        YfText(widget.kind.word, style: YfType.heading.copyWith(color: c.ink)),
         Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: high),
@@ -200,7 +200,7 @@ class _ShowState extends ConsumerState<_Show> {
           ),
         ),
         if (_trouble case final t?)
-          Text(
+          YfText(
             '${t.what} ${t.out}',
             textAlign: TextAlign.center,
             style: YfType.body.copyWith(color: c.inkSoft),

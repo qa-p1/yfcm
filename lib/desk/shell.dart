@@ -192,7 +192,7 @@ class _DropHere extends StatelessWidget {
               spacing: 14,
               children: [
                 const YfBadge(Ph.downloadSimple, size: 68, filled: true),
-                Text(
+                YfText(
                   'Let go to open',
                   style: YfType.heading.copyWith(color: p.ink, decoration: TextDecoration.none),
                 ),
@@ -253,7 +253,7 @@ class _Making extends ConsumerWidget {
                                         backgroundColor: p.line,
                                       ),
                               ),
-                              Text(
+                              YfText(
                                 s.trouble?.what ?? '${s.over} of ${s.items.length}',
                                 style: YfType.strong.copyWith(color: p.ink, decoration: TextDecoration.none),
                               ),

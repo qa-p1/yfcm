@@ -178,7 +178,7 @@ class BesideLayer extends ConsumerWidget {
         Widget name(String text) => Glass(
           radius: 12,
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-          child: Text(
+          child: YfText(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -214,8 +214,8 @@ class BesideLayer extends ConsumerWidget {
               width: 52,
               child: Semantics(
                 slider: true,
-                label: 'Line between the two looks',
-                value: '${(s.at * 100).round()}%',
+                label: YfWords.of('Line between the two looks'),
+                value: YfWords.of('${(s.at * 100).round()}%'),
                 increasedValue: '${((s.at + 0.1).clamp(0, 1) * 100).round()}%',
                 decreasedValue: '${((s.at - 0.1).clamp(0, 1) * 100).round()}%',
                 onIncrease: () => beside.to(s.at + 0.1),

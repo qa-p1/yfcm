@@ -104,7 +104,7 @@ class _ShelfPageState extends ConsumerState<ShelfPage> {
             children: [
               Expanded(
                 child: tabs.length == 1
-                    ? Text('Cameras', style: YfType.heading.copyWith(color: p.ink))
+                    ? YfText('Cameras', style: YfType.heading.copyWith(color: p.ink))
                     : YfSegmented<ShelfTab>(
                         values: tabs,
                         labels: [for (final t in tabs) t.label],

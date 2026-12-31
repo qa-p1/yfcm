@@ -110,7 +110,7 @@ class _GiveState extends ConsumerState<_Give> {
         ),
         const SizedBox(height: 12),
         if (o.hasTable) ...[
-          Text(
+          YfText(
             'Its colours stand in a table, which is too large for a code. Hand on the table.',
             style: YfType.body.copyWith(color: ink.inkSoft),
           ),
@@ -132,13 +132,13 @@ class _GiveState extends ConsumerState<_Give> {
                   if (code != null) ...[
                     Center(child: CodeView(code, label: 'The code of ${o.camera.name}')),
                     const SizedBox(height: 10),
-                    Text(
+                    YfText(
                       'Scan it with yfcm on another phone. It works without a network.',
                       textAlign: TextAlign.center,
                       style: YfType.caption.copyWith(color: ink.inkSoft),
                     ),
                   ] else if (got.connectionState == ConnectionState.done)
-                    Text(
+                    YfText(
                       'It is too large for a code. The file and the link hold all of it.',
                       style: YfType.body.copyWith(color: ink.inkSoft),
                     ),
@@ -196,9 +196,9 @@ class _TableSizeState extends State<_TableSize> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Colours of ${widget.camera.name}', style: YfType.heading.copyWith(color: context.yf.ink)),
+      YfText('Colours of ${widget.camera.name}', style: YfType.heading.copyWith(color: context.yf.ink)),
       const SizedBox(height: 6),
-      Text(
+      YfText(
         'A .cube file for programs that cut films and edit photos. It holds colour and tone. Grain, glow and frames are '
         'no colours and stay here.',
         style: YfType.body.copyWith(color: context.yf.inkSoft),
@@ -226,7 +226,7 @@ class CodeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
-    label: label,
+    label: YfWords.of(label),
     child: ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: CustomPaint(size: Size.square(size), painter: _CodePainter(code)),

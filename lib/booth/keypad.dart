@@ -68,7 +68,7 @@ class _KeypadState extends State<Keypad> with SingleTickerProviderStateMixin {
         height: 56,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: p.ink.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(16)),
-        child: Text(d, style: YfType.heading.copyWith(color: p.ink)),
+        child: YfText(d, style: YfType.heading.copyWith(color: p.ink)),
       ),
     );
     return Focus(
@@ -80,20 +80,20 @@ class _KeypadState extends State<Keypad> with SingleTickerProviderStateMixin {
         children: [
           // The sheet is as wide as the page.
           const SizedBox(width: double.infinity),
-          Text(
+          YfText(
             widget.title,
             textAlign: TextAlign.center,
             style: YfType.heading.copyWith(color: p.ink),
           ),
           if (widget.says case final s?)
-            Text(
+            YfText(
               s,
               textAlign: TextAlign.center,
               style: YfType.body.copyWith(color: p.inkSoft),
             ),
           Semantics(
             container: true,
-            label: '${_typed.length} of 4 digits',
+            label: YfWords.of('${_typed.length} of 4 digits'),
             liveRegion: true,
             child: AnimatedBuilder(
               animation: _no,

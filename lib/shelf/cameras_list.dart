@@ -192,12 +192,12 @@ class _CamerasListState extends ConsumerState<CamerasList> {
                     children: [
                       Icon(own != null && !typing ? Ph.folderSimple : Ph.magnifyingGlass, size: 32, color: p.inkFaint),
                       const SizedBox(height: 12),
-                      Text(
+                      YfText(
                         own != null && !typing ? 'This group is empty.' : 'No camera fits.',
                         style: YfType.title.copyWith(color: p.ink),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      YfText(
                         own != null && !typing
                             ? 'Open a camera and add it there.'
                             : 'Try a mood, a colour, a year, or what you want to photograph.',
@@ -234,7 +234,7 @@ class _CamerasListState extends ConsumerState<CamerasList> {
                       child: SizedBox(
                         height: 44,
                         child: Center(
-                          child: Text(
+                          child: YfText(
                             found.length == 1 ? '1 camera' : '${found.length} cameras',
                             style: YfType.caption.copyWith(color: p.inkFaint),
                           ),
@@ -249,7 +249,7 @@ class _CamerasListState extends ConsumerState<CamerasList> {
                         onTap: () => context.push('/arrange'),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Text('$away put away', style: YfType.strong.copyWith(color: p.accentText)),
+                          child: YfText('$away put away', style: YfType.strong.copyWith(color: p.accentText)),
                         ),
                       ),
                   ],
@@ -288,7 +288,7 @@ class _CamerasListState extends ConsumerState<CamerasList> {
           const SizedBox(width: 10),
           Expanded(
             child: Semantics(
-              label: 'Search cameras',
+              label: YfWords.of('Search cameras'),
               child: TextField(
                 controller: _typed,
                 focusNode: _field,
@@ -298,7 +298,7 @@ class _CamerasListState extends ConsumerState<CamerasList> {
                 style: YfType.body.copyWith(color: p.ink),
                 cursorColor: p.accent,
                 decoration: InputDecoration(
-                  hintText: 'Night, food, 1986, blue',
+                  hintText: YfWords.of('Night, food, 1986, blue'),
                   hintStyle: YfType.body.copyWith(color: p.inkFaint),
                   hintMaxLines: 1,
                   filled: false,
@@ -353,7 +353,7 @@ class _Chip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[Icon(icon, size: 17, color: ink), const SizedBox(width: 6)],
-            Text(label, style: YfType.strong.copyWith(color: ink)),
+            YfText(label, style: YfType.strong.copyWith(color: ink)),
           ],
         ),
       ),

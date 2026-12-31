@@ -20,12 +20,12 @@ Future<void> bringIn(BuildContext context, WidgetRef ref) async {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Bring photos and films in', style: YfType.heading.copyWith(color: context.yf.ink)),
+              YfText('Bring photos and films in', style: YfType.heading.copyWith(color: context.yf.ink)),
               const SizedBox(height: 8),
               for (final s in places)
                 YfRow(icon: s.icon, title: s.label, detail: s.says, onTap: () => Navigator.pop(context, s)),
               const SizedBox(height: 8),
-              Text(
+              YfText(
                 'They stay where they are. yfcm works on a copy.',
                 style: YfType.caption.copyWith(color: context.yf.inkSoft),
               ),
@@ -86,7 +86,7 @@ class _Progress extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Bringing photos in', style: YfType.heading.copyWith(color: context.yf.ink)),
+        YfText('Bringing photos in', style: YfType.heading.copyWith(color: context.yf.ink)),
         const SizedBox(height: 14),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
@@ -98,7 +98,7 @@ class _Progress extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Text('$n of $all', style: YfType.body.copyWith(color: context.yf.inkSoft)),
+        YfText('$n of $all', style: YfType.body.copyWith(color: context.yf.inkSoft)),
       ],
     ),
   );

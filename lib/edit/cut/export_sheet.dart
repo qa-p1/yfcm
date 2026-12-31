@@ -165,7 +165,7 @@ class _FilmExportState extends ConsumerState<FilmExport> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Export', style: YfType.heading.copyWith(color: c.ink)),
+        YfText('Export', style: YfType.heading.copyWith(color: c.ink)),
         const SizedBox(height: 12),
         Chips<String>(
           label: 'File',
@@ -174,7 +174,7 @@ class _FilmExportState extends ConsumerState<FilmExport> {
           onTap: _take,
         ),
         const SizedBox(height: 8),
-        Text(says, style: YfType.caption.copyWith(color: c.inkSoft)),
+        YfText(says, style: YfType.caption.copyWith(color: c.inkSoft)),
         Named(
           label: 'Longest side',
           child: Chips<int>(
@@ -225,7 +225,7 @@ class _FilmExportState extends ConsumerState<FilmExport> {
         const SizedBox(height: 16),
         Semantics(
           liveRegion: true,
-          child: Text(
+          child: YfText(
             size == null
                 ? ' '
                 : _isLive
@@ -235,7 +235,7 @@ class _FilmExportState extends ConsumerState<FilmExport> {
           ),
         ),
         if (_isGif && size != null && _whole != null && size.seconds < _whole!.seconds - 0.2)
-          Text(
+          YfText(
             'A GIF holds only the first ${clock(size.seconds)} of this film.',
             style: YfType.caption.copyWith(color: c.inkSoft),
           ),

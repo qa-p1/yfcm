@@ -211,7 +211,7 @@ class _ReadingSheetState extends ConsumerState<_ReadingSheet> {
       mainAxisSize: MainAxisSize.min,
       spacing: YfSpace.m,
       children: [
-        Text('Words to read', style: YfType.title.copyWith(color: p.ink)),
+        YfText('Words to read', style: YfType.title.copyWith(color: p.ink)),
         YfField(
           controller: _text,
           hint: 'Write or paste what you want to say.',
@@ -223,7 +223,7 @@ class _ReadingSheetState extends ConsumerState<_ReadingSheet> {
           },
         ),
         if (seconds > 0)
-          Text('About ${clockWords(seconds)} to read.', style: YfType.caption.copyWith(color: p.inkSoft)),
+          YfText('About ${clockWords(seconds)} to read.', style: YfType.caption.copyWith(color: p.inkSoft)),
         YfSwitchRow(
           icon: Ph.textAlignCenter,
           title: 'Show it over the picture',

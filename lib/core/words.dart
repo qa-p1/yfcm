@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:yf_kit/yf_kit.dart' show YfWords;
 
 import 'log.dart';
 import 'settings.dart';
@@ -44,12 +45,17 @@ const languages = <String, String>{
 /// that nobody translated yet is still there in English.
 @immutable
 class Words {
-  const Words._(this.language, this._said);
+  Words._(this.language, this._said);
 
-  static const english = Words._('en', {});
+  static final english = Words._('en', const {});
 
   /// The language on the screen.
-  static Words now = english;
+  static Words get now => _now;
+  static Words _now = english;
+  static set now(Words to) {
+    _now = to;
+    YfWords.say = to.say;
+  }
 
   final String language;
 
@@ -59,10 +65,38 @@ class Words {
   /// Written from right to left.
   bool get leftwards => const {'ar', 'ur', 'fa', 'he'}.contains(language);
 
-  String say(String english) => switch (_said[english]) {
-    final String s when s.isNotEmpty => s,
-    _ => english,
-  };
+  String say(String english) {
+    if (_said.isEmpty || english.isEmpty) return english;
+    if (_said[english] case final String s when s.isNotEmpty) return s;
+    if (_asked.length > 4000) _asked.clear();
+    return _asked[english] ??= _byShape(english);
+  }
+
+  final _asked = <String, String>{};
+
+  /// Texts with something in them: `{1} photos` is found for `12 photos`. The longest one that fits is the right one.
+  late final _shapes = [
+    for (final k in _said.keys)
+      if (_place.hasMatch(k)) (key: k, shape: RegExp('^${_shapeOf(k)}\$', dotAll: true, unicode: true)),
+  ]..sort((a, b) => _plain(b.key).compareTo(_plain(a.key)));
+
+  static final _place = RegExp(r'\{\w+\}');
+  static int _plain(String k) => k.replaceAll(_place, '').length;
+  static String _shapeOf(String key) => key.splitMapJoin(_place, onMatch: (_) => '(.+?)', onNonMatch: RegExp.escape);
+
+  String _byShape(String english) {
+    for (final s in _shapes) {
+      final m = s.shape.firstMatch(english);
+      if (m == null) continue;
+      final names = [for (final p in _place.allMatches(s.key)) p[0]!.substring(1, p[0]!.length - 1)];
+      final places = {for (final (i, n) in names.indexed) n: say(m[i + 1]!)};
+      if (_said[s.key] case final String to when to.isNotEmpty) return _fill(to, places);
+      // One with forms goes by its first number.
+      final n = names.indexed.map((e) => int.tryParse(m[e.$1 + 1]!)).nonNulls.firstOrNull;
+      if (n != null) return _fill(several(n, s.key, s.key), places);
+    }
+    return english;
+  }
 
   String several(int n, String one, String other) {
     final forms = _said[other];

@@ -172,7 +172,7 @@ class SpeedPanel extends StatelessWidget {
               onTap: (on) => touch('Voices', (e) => e.put('voice', on ? null : false)),
             ),
         ]),
-        Text('This piece takes ${_seconds(long)} now.', style: YfType.caption.copyWith(color: p.inkSoft)),
+        YfText('This piece takes ${_seconds(long)} now.', style: YfType.caption.copyWith(color: p.inkSoft)),
       ],
     );
   }
@@ -242,8 +242,8 @@ class _RampEditorState extends State<RampEditor> {
                     height: _high,
                     child: Semantics(
                       slider: true,
-                      label: widget.points.length == names.length ? names[i] : 'Point ${i + 1}',
-                      value: '${short(v)} times',
+                      label: YfWords.of(widget.points.length == names.length ? names[i] : 'Point ${i + 1}'),
+                      value: YfWords.of('${short(v)} times'),
                       increasedValue: 'faster',
                       decreasedValue: 'slower',
                       onIncrease: () => _put(i, SpeedPanel._to(v) + 0.05),
@@ -540,7 +540,7 @@ class JoinPanel extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
+              child: YfText(
                 at == 0
                     ? 'How the film begins'
                     : (at == count ? 'How the film ends' : 'From piece $at to piece ${at + 1}'),

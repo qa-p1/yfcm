@@ -184,7 +184,7 @@ class _StampEditorState extends ConsumerState<StampEditor> {
         if (_line['facts'] == true)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
+            child: YfText(
               'These come onto the photo when it is taken.',
               style: YfType.caption.copyWith(color: context.yf.inkSoft),
             ),

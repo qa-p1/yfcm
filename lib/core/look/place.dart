@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yf_kit/yf_kit.dart';
 
 import '../paper.dart';
 import 'extras.dart';
@@ -206,7 +207,7 @@ class _PlaceLayerState extends ConsumerState<PlaceLayer> {
       builder: (context, box) {
         _size = box.biggest;
         return Semantics(
-          label: writes ? 'Write on the picture' : 'Move it on the picture',
+          label: YfWords.of(writes ? 'Write on the picture' : 'Move it on the picture'),
           child: Listener(
             // It moves with the finger from where the finger came down, not from where it was first understood.
             onPointerDown: (e) => _down = e.localPosition,

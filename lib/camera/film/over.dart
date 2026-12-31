@@ -151,7 +151,7 @@ class BurstCount extends ConsumerWidget {
         padding: const EdgeInsets.only(top: 12),
         child: Semantics(
           liveRegion: true,
-          label: '$n photos',
+          label: YfWords.of('$n photos'),
           excludeSemantics: true,
           child: Turned(
             quarters: ref.watch(shooterProvider.select((s) => s.capture.turned)),
@@ -159,7 +159,7 @@ class BurstCount extends ConsumerWidget {
               decoration: BoxDecoration(color: CameraColours.shade, borderRadius: BorderRadius.circular(999)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text('$n', style: YfType.numberSmall.copyWith(color: CameraColours.lamp, fontSize: 22)),
+                child: YfText('$n', style: YfType.numberSmall.copyWith(color: CameraColours.lamp, fontSize: 22)),
               ),
             ),
           ),
@@ -176,7 +176,7 @@ class FilmClock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: now.paused ? 'Paused at ${clockWords(now.seconds)}' : 'Filming, ${clockWords(now.seconds)}',
+    label: YfWords.of(now.paused ? 'Paused at ${clockWords(now.seconds)}' : 'Filming, ${clockWords(now.seconds)}'),
     excludeSemantics: true,
     child: AnimatedContainer(
       duration: pace(context, 200),
@@ -190,7 +190,7 @@ class FilmClock extends StatelessWidget {
         spacing: 6,
         children: [
           if (now.paused) const Icon(Ph.pause, size: 14, color: CameraColours.ink),
-          Text(
+          YfText(
             clockWords(now.seconds),
             maxLines: 1,
             style: YfType.numberSmall.copyWith(color: CameraColours.ink, fontSize: 16),
@@ -247,7 +247,7 @@ class _Small extends StatelessWidget {
     decoration: BoxDecoration(color: CameraColours.shade, borderRadius: BorderRadius.circular(999)),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      child: Text(words, maxLines: 1, style: YfType.small.copyWith(color: CameraColours.lamp)),
+      child: YfText(words, maxLines: 1, style: YfType.small.copyWith(color: CameraColours.lamp)),
     ),
   );
 }
@@ -282,13 +282,13 @@ class _TapeWords extends ConsumerWidget {
                     height: 9,
                     decoration: const BoxDecoration(color: CameraColours.record, shape: BoxShape.circle),
                   ),
-                Text(now.on ? (now.paused ? 'PAUSE' : 'REC') : 'STBY', style: style),
+                YfText(now.on ? (now.paused ? 'PAUSE' : 'REC') : 'STBY', style: style),
                 const Spacer(),
-                Text('${two(seconds ~/ 3600)}:${two(seconds ~/ 60 % 60)}:${two(seconds % 60)}', style: style),
+                YfText('${two(seconds ~/ 3600)}:${two(seconds ~/ 60 % 60)}:${two(seconds % 60)}', style: style),
               ],
             ),
             const Spacer(),
-            Text('${two(t.day)}.${two(t.month)}.${t.year}  ${two(t.hour)}:${two(t.minute)}', style: style),
+            YfText('${two(t.day)}.${two(t.month)}.${t.year}  ${two(t.hour)}:${two(t.minute)}', style: style),
           ],
         ),
       ),
@@ -373,7 +373,7 @@ class BothCorner extends ConsumerWidget {
               height: at[3] * box.maxHeight,
               child: Semantics(
                 button: true,
-                label: 'Move the small picture',
+                label: YfWords.of('Move the small picture'),
                 child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: ref.read(bothProvider.notifier).turn),
               ),
             ),

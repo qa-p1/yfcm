@@ -22,6 +22,8 @@ class _Files extends CachingAssetBundle {
 final _files = _Files({
   'assets/words/hi.json': {
     'Take a photo': 'फ़ोटो लें',
+    'Photo {1} of {2}': '{2} में से फ़ोटो {1}',
+    'Photo {1}': 'फ़ोटो {1}',
     '{name} is among your cameras.': '{name} आपके कैमरों में है।',
     '{n} photos': {'one': '{n} फ़ोटो', 'other': '{n} फ़ोटो'},
   },
@@ -46,6 +48,18 @@ void main() {
   tearDown(() => Words.now = Words.english);
 
   String photos(int n) => several(n, '{n} photo', '{n} photos');
+
+  test('a text with something in it is found by its shape, and the longest shape wins', () async {
+    await _speak('hi');
+    expect('Photo 3 of 12'.t, '12 में से फ़ोटो 3');
+    expect('Photo 3'.t, 'फ़ोटो 3');
+    expect('Ruby 3'.t, 'Ruby 3');
+    expect('12 photos'.t, '12 फ़ोटो');
+    await _speak('ar');
+    expect('2 photos'.t, 'صورتان');
+    Words.now = Words.english;
+    expect('Photo 3 of 12'.t, 'Photo 3 of 12');
+  });
 
   test('English is its own key and needs no file', () {
     expect('Take a photo'.t, 'Take a photo');

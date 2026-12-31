@@ -187,8 +187,8 @@ class _TryAllPageState extends ConsumerState<TryAllPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('All looks', style: YfType.headline.copyWith(color: p.ink)),
-                              Text(
+                              YfText('All looks', style: YfType.headline.copyWith(color: p.ink)),
+                              YfText(
                                 widget.shot == null ? 'Tap one to use it.' : 'Tap one to develop the photo with it.',
                                 style: YfType.caption.copyWith(color: p.inkSoft),
                               ),
@@ -215,7 +215,7 @@ class _TryAllPageState extends ConsumerState<TryAllPage> {
                       child: Column(
                         children: [
                           const SizedBox(height: 40),
-                          Text(
+                          YfText(
                             t.what,
                             textAlign: TextAlign.center,
                             style: YfType.title.copyWith(color: p.ink),
@@ -233,7 +233,7 @@ class _TryAllPageState extends ConsumerState<TryAllPage> {
                       sliver: SliverToBoxAdapter(
                         child: Semantics(
                           header: true,
-                          child: Text(kinds[g.key] ?? g.key, style: YfType.strong.copyWith(color: p.inkSoft)),
+                          child: YfText(kinds[g.key] ?? g.key, style: YfType.strong.copyWith(color: p.inkSoft)),
                         ),
                       ),
                     ),

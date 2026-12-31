@@ -109,8 +109,8 @@ Future<bool> askFirst(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text(title, style: YfType.heading.copyWith(color: context.yf.ink)),
-          Text(says, style: YfType.body.copyWith(color: context.yf.inkSoft)),
+          YfText(title, style: YfType.heading.copyWith(color: context.yf.ink)),
+          YfText(says, style: YfType.body.copyWith(color: context.yf.inkSoft)),
           YfPrimaryButton(label: yes, onTap: () => Navigator.pop(context, true)),
           YfQuietButton(label: no, onTap: () => Navigator.pop(context, false)),
         ],
@@ -156,7 +156,7 @@ class _Details extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Details', style: YfType.heading.copyWith(color: p.ink)),
+            YfText('Details', style: YfType.heading.copyWith(color: p.ink)),
             const SizedBox(height: 12),
             for (final (name, what) in rows)
               Padding(
@@ -170,7 +170,7 @@ class _Details extends ConsumerWidget {
                         child: Text(name, style: YfType.body.copyWith(color: p.inkSoft)),
                       ),
                       Expanded(
-                        child: Text(what, style: YfType.strong.copyWith(color: p.ink)),
+                        child: YfText(what, style: YfType.strong.copyWith(color: p.ink)),
                       ),
                     ],
                   ),

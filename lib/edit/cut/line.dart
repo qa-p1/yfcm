@@ -238,7 +238,7 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
             child: Semantics(
               container: true,
               explicitChildNodes: true,
-              label: 'The film as a line',
+              label: YfWords.of('The film as a line'),
               child: ClipRect(
                 child: ListenableBuilder(
                   listenable: widget.player,
@@ -376,7 +376,7 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
     return Semantics(
       button: true,
       selected: on,
-      label: 'Piece ${i + 1}, ${long.toStringAsFixed(1)} seconds',
+      label: YfWords.of('Piece ${i + 1}, ${long.toStringAsFixed(1)} seconds'),
       onTap: () => widget.onPiece(on ? null : i),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -426,8 +426,8 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
       height: _pieces,
       child: Semantics(
         slider: true,
-        label: start ? 'Begin of the piece' : 'End of the piece',
-        value: clock(start ? ends.$1 : ends.$2),
+        label: YfWords.of(start ? 'Begin of the piece' : 'End of the piece'),
+        value: YfWords.of(clock(start ? ends.$1 : ends.$2)),
         increasedValue: 'a little later',
         decreasedValue: 'a little earlier',
         onIncrease: () => _nudge(start, 0.1),

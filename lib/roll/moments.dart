@@ -103,7 +103,7 @@ class _WordCard extends ConsumerWidget {
             children: [
               Icon(Ph.textAa, size: 20, color: p.inkSoft),
               Expanded(
-                child: Text(says, style: YfType.strong.copyWith(color: p.ink)),
+                child: YfText(says, style: YfType.strong.copyWith(color: p.ink)),
               ),
               if (mine != null)
                 ClipRRect(
@@ -167,8 +167,11 @@ class _MemoryCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(memory.words, style: YfType.heading.copyWith(color: Paper.white)),
-                          Text(dayWords(memory.shots.first.taken), style: YfType.caption.copyWith(color: Paper.white)),
+                          YfText(memory.words, style: YfType.heading.copyWith(color: Paper.white)),
+                          YfText(
+                            dayWords(memory.shots.first.taken),
+                            style: YfType.caption.copyWith(color: Paper.white),
+                          ),
                         ],
                       ),
                     ),

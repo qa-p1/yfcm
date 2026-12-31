@@ -64,7 +64,7 @@ class _RemotePageState extends ConsumerState<RemotePage> {
           else if (_types || looking)
             _Digits(looking: looking, onBack: () => setState(() => _types = false))
           else ...[
-            Text(
+            YfText(
               'One device takes the photos, the other one shows the picture and shoots. Both need yfcm and the same Wi-Fi. Nothing goes to the internet.'
                   .t,
               style: YfType.body.copyWith(color: context.yf.inkSoft),
@@ -106,7 +106,7 @@ class _Camera extends ConsumerWidget {
         spacing: 16,
         children: [
           if (code != null) ...[
-            Text(
+            YfText(
               'Open Remote on the other device, then scan this or type the digits.'.t,
               textAlign: TextAlign.center,
               style: YfType.body.copyWith(color: p.ink),
@@ -119,7 +119,7 @@ class _Camera extends ConsumerWidget {
                 spacing: 12,
                 children: [
                   const YfBadge(Ph.check, size: 64, filled: true),
-                  Text(
+                  YfText(
                     '{name} is connected.'.fill({'name': state.guest ?? ''}),
                     textAlign: TextAlign.center,
                     style: YfType.heading.copyWith(color: p.ink),
@@ -130,7 +130,7 @@ class _Camera extends ConsumerWidget {
           YfPrimaryButton(label: 'To the camera'.t, icon: Ph.camera, onTap: () => context.go('/')),
           YfQuietButton(label: 'Stop'.t, onTap: () => unawaited(ref.read(remoteHostProvider.notifier).close())),
           if (code != null)
-            Text(
+            YfText(
               'It goes on waiting while you set up the picture.'.t,
               textAlign: TextAlign.center,
               style: YfType.caption.copyWith(color: p.inkSoft),
@@ -166,13 +166,13 @@ class _Digits extends ConsumerWidget {
                   spacing: 16,
                   children: [
                     const CircularProgressIndicator(),
-                    Text('Looking for the other device'.t, style: YfType.strong.copyWith(color: p.ink)),
+                    YfText('Looking for the other device'.t, style: YfType.strong.copyWith(color: p.ink)),
                   ],
                 ),
               ),
             )
           else ...[
-            Text(
+            YfText(
               'Type the digits that the other device shows.'.t,
               textAlign: TextAlign.center,
               style: YfType.body.copyWith(color: p.ink),
@@ -211,7 +211,7 @@ class _Sorry extends StatelessWidget {
           children: [
             Icon(Ph.warningCircle, color: p.warn, size: 22),
             Expanded(
-              child: Text('${trouble.what.t} ${trouble.out.t}', style: YfType.body.copyWith(color: p.ink)),
+              child: YfText('${trouble.what.t} ${trouble.out.t}', style: YfType.body.copyWith(color: p.ink)),
             ),
           ],
         ),
@@ -243,7 +243,7 @@ class RemoteSign extends ConsumerWidget {
               label: words,
               tip: false,
               onTap: () => unawaited(context.push('/remote')),
-              child: Text(
+              child: YfText(
                 words,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

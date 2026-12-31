@@ -69,11 +69,11 @@ class BackupPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 12,
               children: [
-                Text(
+                YfText(
                   n == 0 ? 'Everything in one file' : 'Everything in one file: ${n == 1 ? 'one shot' : '$n shots'}',
                   style: YfType.title.copyWith(color: c.ink),
                 ),
-                Text(
+                YfText(
                   'Originals, recipes, your frames, looks and settings. It is a plain ZIP, so other programs can open it too. '
                   'After writing, yfcm reads it once more and compares all sums.',
                   style: YfType.body.copyWith(color: c.inkSoft),
@@ -81,7 +81,7 @@ class BackupPage extends ConsumerWidget {
                 if (busy) ...[
                   Semantics(
                     liveRegion: true,
-                    child: Text(
+                    child: YfText(
                       s.checking ? 'Checking' : (s.doing == BackupDoing.saving ? 'Saving' : 'Bringing back'),
                       style: YfType.strong.copyWith(color: c.ink),
                     ),
@@ -100,7 +100,7 @@ class BackupPage extends ConsumerWidget {
                   if (s.words != null)
                     Semantics(
                       liveRegion: true,
-                      child: Text(s.words!, style: YfType.strong.copyWith(color: s.wrong ? c.warn : c.accentText)),
+                      child: YfText(s.words!, style: YfType.strong.copyWith(color: s.wrong ? c.warn : c.accentText)),
                     ),
                   YfPrimaryButton(
                     label: 'Save a backup',
@@ -117,8 +117,8 @@ class BackupPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 12,
                 children: [
-                  Text('Bring one back', style: YfType.title.copyWith(color: c.ink)),
-                  Text(
+                  YfText('Bring one back', style: YfType.title.copyWith(color: c.ink)),
+                  YfText(
                     'It adds what is missing here. Nothing is deleted, and a photo that you changed since stays as it is now.',
                     style: YfType.body.copyWith(color: c.inkSoft),
                   ),

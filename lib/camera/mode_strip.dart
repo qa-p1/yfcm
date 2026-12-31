@@ -128,7 +128,7 @@ class _ModeStripState extends ConsumerState<ModeStrip> with SingleTickerProvider
           child: Semantics(
             container: true,
             explicitChildNodes: true,
-            label: 'Ways to shoot',
+            label: YfWords.of('Ways to shoot'),
             child: AnimatedOpacity(
               // While something is on its way the strip steps back.
               opacity: run.busy ? 0.35 : 1,

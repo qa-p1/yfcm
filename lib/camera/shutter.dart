@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yf_kit/yf_kit.dart';
 
 import '../core/burst.dart';
 import '../core/film/films.dart';
@@ -159,11 +160,13 @@ class _ShutterState extends ConsumerState<Shutter> {
       container: true,
       button: true,
       enabled: can && !closing,
-      label: counting
-          ? 'Stop the timer'
-          : run.busy && !run.ends
-          ? 'Hold still'
-          : _says(mode, run, films),
+      label: YfWords.of(
+        counting
+            ? 'Stop the timer'
+            : run.busy && !run.ends
+            ? 'Hold still'
+            : _says(mode, run, films),
+      ),
       onTap: can ? _press : null,
       child: Listener(
         // The photo is taken when the finger lands, not when it leaves.

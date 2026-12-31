@@ -205,9 +205,9 @@ class StageState extends ConsumerState<Stage> {
       if (image == null) {
         return Center(
           child: widget.easel.failed
-              ? Text('This photo could not be opened.', style: YfType.body.copyWith(color: context.yf.inkSoft))
+              ? YfText('This photo could not be opened.', style: YfType.body.copyWith(color: context.yf.inkSoft))
               : Semantics(
-                  label: 'Opening the photo',
+                  label: YfWords.of('Opening the photo'),
                   child: SizedBox.square(
                     dimension: 28,
                     child: CircularProgressIndicator(strokeWidth: 2.5, color: context.yf.inkSoft),
@@ -271,7 +271,7 @@ class StageState extends ConsumerState<Stage> {
                 child: Glass(
                   radius: 14,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Text('Before', style: YfType.small.copyWith(color: Paper.white)),
+                  child: YfText('Before', style: YfType.small.copyWith(color: Paper.white)),
                 ),
               ),
             ),

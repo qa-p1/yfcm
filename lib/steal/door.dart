@@ -67,7 +67,7 @@ class _HandedDoorState extends ConsumerState<HandedDoor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          YfText(
             photos.length == 1 ? 'A photo for yfcm' : '${photos.length} photos for yfcm',
             style: YfType.heading.copyWith(color: context.yf.ink),
           ),

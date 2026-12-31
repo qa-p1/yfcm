@@ -218,7 +218,7 @@ class _FrameEditorState extends ConsumerState<FrameEditor> {
                 children: [
                   Icon(Ph.filePng, size: 30, color: context.yf.ink),
                   const SizedBox(height: 6),
-                  Text('Your own', style: YfType.small.copyWith(color: context.yf.ink)),
+                  YfText('Your own', style: YfType.small.copyWith(color: context.yf.ink)),
                 ],
               ),
             ),
@@ -342,7 +342,7 @@ class _FrameEditorState extends ConsumerState<FrameEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Write on the picture or its paper with a finger.', style: YfType.caption.copyWith(color: p.inkSoft)),
+        YfText('Write on the picture or its paper with a finger.', style: YfType.caption.copyWith(color: p.inkSoft)),
         Dots(
           label: 'Pen',
           colours: Dots.of(Paper.inks),

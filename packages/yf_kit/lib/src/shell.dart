@@ -4,6 +4,7 @@ import 'buttons.dart';
 import 'icons.dart';
 import 'palette.dart';
 import 'press.dart';
+import 'said.dart';
 import 'tokens.dart';
 import 'type.dart';
 import 'wordmark.dart';
@@ -113,7 +114,7 @@ class YfTopBar extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(
+              child: YfText(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -233,7 +234,7 @@ class _NavButton extends StatelessWidget {
           children: [
             Icon(item.icon, size: 21, color: fg),
             Expanded(
-              child: Text(item.label, style: YfType.strong.copyWith(color: fg)),
+              child: YfText(item.label, style: YfType.strong.copyWith(color: fg)),
             ),
           ],
         ),
@@ -275,7 +276,7 @@ void showYfToast(BuildContext context, String text, {String? action, VoidCallbac
     ..showSnackBar(
       SnackBar(
         width: context.yfWide ? 420 : null,
-        content: Text(text),
+        content: YfText(text),
         duration: Duration(seconds: action == null ? 2 : 5),
         // With an action it would stay until somebody taps it.
         persist: false,

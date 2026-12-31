@@ -67,8 +67,8 @@ class _RailState extends State<Rail> {
       slider: true,
       container: true,
       enabled: can,
-      label: widget.label,
-      value: _say(v),
+      label: YfWords.of(widget.label),
+      value: YfWords.of(_say(v)),
       increasedValue: _say((v + _span / 40).clamp(widget.min, widget.max).toDouble()),
       decreasedValue: _say((v - _span / 40).clamp(widget.min, widget.max).toDouble()),
       onIncrease: can ? () => _step(1) : null,
@@ -114,14 +114,14 @@ class _RailState extends State<Rail> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: YfText(
                             widget.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: YfType.caption.copyWith(color: _focus ? p.accentText : p.ink),
                           ),
                         ),
-                        Text(
+                        YfText(
                           _say(v),
                           style: YfType.numberSmall.copyWith(color: v == widget.usual ? p.inkSoft : p.accentText),
                         ),

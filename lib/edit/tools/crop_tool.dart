@@ -144,7 +144,7 @@ class _CropStageState extends State<CropStage> {
       final size = applyBoxFit(BoxFit.contain, Size(widget.cut.shape, 1), room).destination;
       final frame = Alignment.center.inscribe(size, Offset.zero & box.biggest);
       return Semantics(
-        label: 'The cut. Its sliders are below.',
+        label: YfWords.of('The cut. Its sliders are below.'),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onScaleStart: (d) {

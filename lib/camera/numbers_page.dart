@@ -106,7 +106,7 @@ class _NumbersPageState extends ConsumerState<NumbersPage> {
               for (final (name, what) in rows)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text('$name: $what', style: small),
+                  child: YfText('$name: $what', style: small),
                 ),
             ],
           ),
@@ -117,7 +117,7 @@ class _NumbersPageState extends ConsumerState<NumbersPage> {
             label: 'Copy',
             onTap: () => unawaited(Clipboard.setData(ClipboardData(text: [..._facts, '', ...Log.lines].join('\n')))),
           ),
-        for (final l in [..._facts, ...Log.lines.reversed]) Text(l, style: small),
+        for (final l in [..._facts, ...Log.lines.reversed]) YfText(l, style: small),
       ],
     );
   }

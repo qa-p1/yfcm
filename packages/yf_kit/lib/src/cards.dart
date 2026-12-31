@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'icons.dart';
 import 'palette.dart';
 import 'press.dart';
+import 'said.dart';
 import 'tide.dart';
 import 'tokens.dart';
 import 'type.dart';
@@ -121,8 +122,8 @@ class YfRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                Text(title, style: YfType.strong.copyWith(color: p.ink)),
-                if (detail != null) Text(detail!, style: YfType.caption.copyWith(color: p.inkSoft)),
+                YfText(title, style: YfType.strong.copyWith(color: p.ink)),
+                if (detail != null) YfText(detail!, style: YfType.caption.copyWith(color: p.inkSoft)),
               ],
             ),
           ),
@@ -231,12 +232,12 @@ class YfSliderRow extends StatelessWidget {
           SizedBox(
             width: labelWidth,
             child: ExcludeSemantics(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+              child: YfText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
             ),
           ),
           Expanded(
             child: Semantics(
-              label: label,
+              label: YfWords.of(label),
               child: Slider(
                 value: value.clamp(min, max),
                 min: min,
@@ -250,7 +251,7 @@ class YfSliderRow extends StatelessWidget {
           SizedBox(
             width: 58,
             child: ExcludeSemantics(
-              child: Text(
+              child: YfText(
                 say(value),
                 maxLines: 1,
                 textAlign: TextAlign.right,
@@ -283,10 +284,10 @@ class YfSection extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: YfType.title.copyWith(color: p.ink)),
+              child: YfText(title, style: YfType.title.copyWith(color: p.ink)),
             ),
           ),
-          if (note != null) Text(note!, style: YfType.caption.copyWith(color: p.inkSoft)),
+          if (note != null) YfText(note!, style: YfType.caption.copyWith(color: p.inkSoft)),
           ?trailing,
         ],
       ),
@@ -314,13 +315,13 @@ class YfEmpty extends StatelessWidget {
           children: [
             YfBadge(icon, size: 64),
             const SizedBox(height: YfSpace.xl),
-            Text(
+            YfText(
               title,
               textAlign: TextAlign.center,
               style: YfType.heading.copyWith(color: p.ink),
             ),
             const SizedBox(height: YfSpace.s),
-            Text(
+            YfText(
               detail,
               textAlign: TextAlign.center,
               style: YfType.body.copyWith(color: p.inkSoft),

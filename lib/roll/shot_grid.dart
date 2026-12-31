@@ -253,7 +253,7 @@ class _ShotGridState extends ConsumerState<ShotGrid> {
               alignment: Alignment.centerLeft,
               child: Semantics(
                 header: true,
-                child: Text(_picking ? '$n chosen' : widget.title, style: YfType.heading.copyWith(color: p.ink)),
+                child: YfText(_picking ? '$n chosen' : widget.title, style: YfType.heading.copyWith(color: p.ink)),
               ),
             ),
           ),
@@ -263,7 +263,7 @@ class _ShotGridState extends ConsumerState<ShotGrid> {
               onTap: _stop,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('Done', style: YfType.strong.copyWith(color: p.accentText)),
+                child: YfText('Done', style: YfType.strong.copyWith(color: p.accentText)),
               ),
             )
           else
@@ -479,7 +479,7 @@ class ShotCell extends StatelessWidget {
                   if (shot.heart) const Icon(PhFill.heart, size: 14, color: Paper.white),
                   if (shot.isFilm) const Icon(PhFill.play, size: 13, color: Paper.white),
                   if (left != null)
-                    Text(
+                    YfText(
                       '$left d',
                       style: YfType.small.copyWith(color: Paper.white),
                       textScaler: TextScaler.noScaling,

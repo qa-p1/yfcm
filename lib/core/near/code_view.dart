@@ -26,7 +26,7 @@ class NearCodeView extends StatelessWidget {
         if (squares != null)
           Semantics(
             image: true,
-            label: 'Code to scan with the other device'.t,
+            label: YfWords.of('Code to scan with the other device'.t),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: CustomPaint(size: Size.square(size), painter: _Squares(squares.side, squares.dark)),
@@ -38,7 +38,7 @@ class NearCodeView extends StatelessWidget {
           child: ExcludeSemantics(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(code.typed, style: YfType.number.copyWith(color: p.ink, fontSize: 34, letterSpacing: 2)),
+              child: YfText(code.typed, style: YfType.number.copyWith(color: p.ink, fontSize: 34, letterSpacing: 2)),
             ),
           ),
         ),
@@ -105,8 +105,8 @@ class _NearCodeFieldState extends State<NearCodeField> {
     final digits = _text.text;
     return Semantics(
       textField: true,
-      label: 'The nine digits of the other device'.t,
-      value: digits,
+      label: YfWords.of('The nine digits of the other device'.t),
+      value: YfWords.of(digits),
       onTap: _focus.requestFocus,
       child: ExcludeSemantics(
         child: GestureDetector(
@@ -136,7 +136,7 @@ class _NearCodeFieldState extends State<NearCodeField> {
                             ),
                           ),
                           child: FittedBox(
-                            child: Text(
+                            child: YfText(
                               i < digits.length ? digits[i] : '',
                               style: YfType.number.copyWith(color: p.ink, fontSize: 24),
                             ),

@@ -132,7 +132,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                             Expanded(
                               child: Semantics(
                                 header: true,
-                                child: Text(
+                                child: YfText(
                                   'Side by side',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -241,7 +241,7 @@ class _Pane extends ConsumerWidget {
             decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16)),
             child: Semantics(
               image: true,
-              label: 'Photo with $name',
+              label: YfWords.of('Photo with $name'),
               child: InteractiveViewer(
                 transformationController: at,
                 minScale: 1,
@@ -294,7 +294,7 @@ class _Pane extends ConsumerWidget {
                   onTap: () => onUse(camera!),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('Use', style: YfType.strong.copyWith(color: p.accentText)),
+                    child: YfText('Use', style: YfType.strong.copyWith(color: p.accentText)),
                   ),
                 ),
             ],

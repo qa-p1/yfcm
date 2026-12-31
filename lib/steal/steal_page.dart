@@ -137,7 +137,7 @@ class _StealPageState extends ConsumerState<StealPage> {
         GlassButton(icon: Ph.caretLeft, label: 'Back', size: 44, onTap: context.pop),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
+          child: YfText(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -162,13 +162,13 @@ class _StealPageState extends ConsumerState<StealPage> {
                 children: [
                   const _Swatch(),
                   const SizedBox(height: 18),
-                  Text(
+                  YfText(
                     'Choose one to six photos that look alike. yfcm takes their colours, light, grain and glow, and '
                     'makes a live camera of them.',
                     style: YfType.body.copyWith(color: context.yf.ink),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  YfText(
                     'It takes nothing else, and the photos are not kept.',
                     style: YfType.body.copyWith(color: context.yf.inkSoft),
                   ),
@@ -338,12 +338,12 @@ class _Facts extends StatelessWidget {
         ),
         if (t.photos.length == 1) ...[
           const SizedBox(height: 6),
-          Text('More photos of the same look bring it closer.', style: YfType.caption.copyWith(color: p.inkSoft)),
+          YfText('More photos of the same look bring it closer.', style: YfType.caption.copyWith(color: p.inkSoft)),
         ],
         const SizedBox(height: 12),
         if (t.look != null) ...[
           Semantics(
-            label: 'Its main colours',
+            label: YfWords.of('Its main colours'),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: SizedBox(
@@ -360,7 +360,7 @@ class _Facts extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(
+          YfText(
             [
               _three(t.contrast, 'Soft contrast', 'Even contrast', 'Strong contrast'),
               _three(t.warmth, 'cool', 'neutral light', 'warm'),
@@ -379,7 +379,7 @@ class _Facts extends StatelessWidget {
             ],
           ),
           if (Trait.values.every((k) => t.much(k) == 0))
-            Text('No grain, glow or dark corners were found.', style: YfType.caption.copyWith(color: p.inkSoft)),
+            YfText('No grain, glow or dark corners were found.', style: YfType.caption.copyWith(color: p.inkSoft)),
           const SizedBox(height: 4),
           Rail(label: 'Strength', value: t.strength, usual: 1, onChanged: onStrength, onEnd: (_) => onRest()),
         ],

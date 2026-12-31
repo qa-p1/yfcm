@@ -204,7 +204,7 @@ class _Item extends StatelessWidget {
               children: [
                 Icon(icon, size: 20, color: on ? p.accentText : p.ink),
                 Expanded(
-                  child: Text(
+                  child: YfText(
                     words,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -212,7 +212,7 @@ class _Item extends StatelessWidget {
                   ),
                 ),
                 if (on) Icon(Ph.check, size: 16, color: p.accentText),
-                if (of != null) Text(of!.caps.join(' '), style: YfType.caption.copyWith(color: p.inkSoft)),
+                if (of != null) YfText(of!.caps.join(' '), style: YfType.caption.copyWith(color: p.inkSoft)),
               ],
             ),
           ),

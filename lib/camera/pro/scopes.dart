@@ -166,7 +166,9 @@ class _Bands extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Steps of light, from black at 0 to white at 100. 38 to 48 is middle grey, 48 to 60 is light skin.',
+    label: YfWords.of(
+      'Steps of light, from black at 0 to white at 100. 38 to 48 is middle grey, 48 to 60 is light skin.',
+    ),
     child: Glass(
       radius: 12,
       padding: const EdgeInsets.all(6),
@@ -181,7 +183,7 @@ class _Bands extends StatelessWidget {
                 children: [
                   Container(width: 14, height: 15, color: colour),
                   const SizedBox(width: 5),
-                  Text(
+                  YfText(
                     switch (from) {
                       0 => 'black',
                       38 => '38 grey',
@@ -223,7 +225,7 @@ class _Chart extends ConsumerWidget {
     );
     Widget end(String name, double part) {
       final much = part > 0.005;
-      return Text(
+      return YfText(
         '$name ${_part(part)}',
         textScaler: TextScaler.noScaling,
         style: words.copyWith(
@@ -234,12 +236,12 @@ class _Chart extends ConsumerWidget {
     }
 
     return Semantics(
-      label: switch (kind) {
+      label: YfWords.of(switch (kind) {
         'wave' => 'Waveform',
         'colours' => 'Colour histogram',
         _ => 'Histogram',
-      },
-      value: now == null ? '' : '${_part(now.drowned)} black, ${_part(now.blown)} white',
+      }),
+      value: YfWords.of(now == null ? '' : '${_part(now.drowned)} black, ${_part(now.blown)} white'),
       excludeSemantics: true,
       child: Glass(
         radius: 14,
@@ -414,7 +416,7 @@ class ScopesPanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Chart on the picture', style: YfType.caption.copyWith(color: p.inkSoft)),
+        YfText('Chart on the picture', style: YfType.caption.copyWith(color: p.inkSoft)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -467,7 +469,7 @@ class ChoicePill extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           color: on ? p.accent : p.ink.withValues(alpha: 0.08),
         ),
-        child: Text(
+        child: YfText(
           label,
           style: YfType.strong.copyWith(
             color: onTap == null

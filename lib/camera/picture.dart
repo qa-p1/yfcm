@@ -127,8 +127,8 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
             }
           },
           child: Semantics(
-            label: 'Live picture',
-            hint: 'Tap for focus and light. Pull up for the controls.',
+            label: YfWords.of('Live picture'),
+            hint: YfWords.of('Tap for focus and light. Pull up for the controls.'),
             image: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -373,7 +373,7 @@ class _Countdown extends ConsumerWidget {
                     child: child,
                   ),
           ),
-          child: Text(
+          child: YfText(
             '$n',
             key: ValueKey(n),
             semanticsLabel: '$n seconds',
@@ -433,13 +433,13 @@ class NoPicture extends ConsumerWidget {
           children: [
             const Icon(Ph.cameraSlash, size: 40, color: CameraColours.inkSoft),
             const SizedBox(height: 16),
-            Text(
+            YfText(
               what,
               textAlign: TextAlign.center,
               style: YfType.title.copyWith(color: CameraColours.ink),
             ),
             const SizedBox(height: 6),
-            Text(
+            YfText(
               out,
               textAlign: TextAlign.center,
               style: YfType.body.copyWith(color: CameraColours.inkSoft),

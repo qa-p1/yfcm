@@ -22,7 +22,7 @@ import 'work.dart';
 
 Widget _title(BuildContext context, String text) => Padding(
   padding: const EdgeInsets.only(bottom: 12),
-  child: Text(text, style: YfType.heading.copyWith(color: context.yf.ink)),
+  child: YfText(text, style: YfType.heading.copyWith(color: context.yf.ink)),
 );
 
 /// Every step of the work, the newest on top. A tap goes there.
@@ -47,7 +47,7 @@ Future<void> showHistory(BuildContext context, String id) => showYfSheet<void>(
               onTap: () => ref.read(workProvider(id).notifier).goTo(i),
             ),
           const SizedBox(height: 8),
-          Text(
+          YfText(
             'The history stays with the photo. The original is never changed.',
             style: YfType.caption.copyWith(color: p.inkSoft),
           ),
@@ -69,7 +69,7 @@ Future<String?> showKeep(BuildContext context, WidgetRef ref, Recipe recipe) asy
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _title(context, 'Keep as a camera'),
-        Text(
+        YfText(
           'You can shoot with it live. Crop, places, healing and words belong to this photo and stay here.',
           style: YfType.body.copyWith(color: context.yf.inkSoft),
         ),
@@ -260,7 +260,7 @@ class _ExportState extends ConsumerState<_Export> {
         ] else
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(
+            child: YfText(
               'The file as the camera wrote it, without the look.',
               style: YfType.body.copyWith(color: context.yf.inkSoft),
             ),

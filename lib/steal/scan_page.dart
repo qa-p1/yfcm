@@ -117,7 +117,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                       const Spacer(),
                       Glass(
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                        child: Text(
+                        child: YfText(
                           live == null
                               ? 'There is no live picture now. A photo of the code works as well.'
                               : 'Hold the code of a camera or of another device into the frame.',

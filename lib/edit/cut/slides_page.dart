@@ -299,14 +299,14 @@ class _SlidesPageState extends ConsumerState<SlidesPage> with SingleTickerProvid
                         children: [
                           GlassButton(icon: Ph.x, label: 'Close', size: 44, onTap: context.pop),
                           Expanded(
-                            child: Text(
+                            child: YfText(
                               'Slide show',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: YfType.heading.copyWith(color: c.ink),
                             ),
                           ),
-                          Text(clock(_long), style: YfType.numberSmall.copyWith(color: c.inkSoft)),
+                          YfText(clock(_long), style: YfType.numberSmall.copyWith(color: c.inkSoft)),
                         ],
                       ),
                     ),
@@ -349,14 +349,14 @@ class _SlidesPageState extends ConsumerState<SlidesPage> with SingleTickerProvid
               const ColoredBox(color: Paper.black),
               if (_shots.isEmpty)
                 Center(
-                  child: Text(
+                  child: YfText(
                     'Choose some photos.',
                     style: YfType.body.copyWith(color: Paper.white.withValues(alpha: 0.7)),
                   ),
                 )
               else if (_failed)
                 Center(
-                  child: Text(
+                  child: YfText(
                     'This photo could not be opened.',
                     style: YfType.body.copyWith(color: Paper.white.withValues(alpha: 0.7)),
                   ),
@@ -364,7 +364,7 @@ class _SlidesPageState extends ConsumerState<SlidesPage> with SingleTickerProvid
               else
                 Semantics(
                   image: true,
-                  label: 'Slide ${(_at / _each).floor() + 1} of ${_shots.length}',
+                  label: YfWords.of('Slide ${(_at / _each).floor() + 1} of ${_shots.length}'),
                   child: RawImage(image: _image, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
                 ),
               if (_shots.isNotEmpty)
@@ -447,7 +447,7 @@ class _SlidesPageState extends ConsumerState<SlidesPage> with SingleTickerProvid
                     onChanged: (v) => setState(() => _music = m.put('volume', tidy(v))),
                   ),
                 const SizedBox(height: 8),
-                Text(
+                YfText(
                   'The film has the sound. Here you see how the slides fall.',
                   style: YfType.caption.copyWith(color: c.inkSoft),
                 ),
@@ -546,7 +546,7 @@ class _SlidesPageState extends ConsumerState<SlidesPage> with SingleTickerProvid
               spacing: 6,
               children: [
                 Expanded(
-                  child: Text('Slide ${now + 1} of ${_shots.length}', style: YfType.strong.copyWith(color: c.ink)),
+                  child: YfText('Slide ${now + 1} of ${_shots.length}', style: YfType.strong.copyWith(color: c.ink)),
                 ),
                 ToolButton(Ph.arrowLeft, 'Earlier', wide: false, onTap: now > 0 ? () => move(now, now - 1) : null),
                 ToolButton(

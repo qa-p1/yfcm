@@ -289,7 +289,7 @@ class _PrintPageState extends ConsumerState<PrintPage> with SingleTickerProvider
                         duration: pace(context, 240),
                         child: at == null
                             ? Center(
-                                child: Text('It is there.', style: YfType.title.copyWith(color: p.ink)),
+                                child: YfText('It is there.', style: YfType.title.copyWith(color: p.ink)),
                               )
                             : Row(
                                 children: [
@@ -298,7 +298,7 @@ class _PrintPageState extends ConsumerState<PrintPage> with SingleTickerProvider
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text('Shake it, or wait', style: YfType.title.copyWith(color: p.ink)),
+                                        YfText('Shake it, or wait', style: YfType.title.copyWith(color: p.ink)),
                                         const SizedBox(height: 10),
                                         ClipRRect(
                                           borderRadius: BorderRadius.circular(3),
@@ -326,7 +326,7 @@ class _PrintPageState extends ConsumerState<PrintPage> with SingleTickerProvider
                                         color: p.raised,
                                         borderRadius: BorderRadius.circular(16),
                                       ),
-                                      child: Text('At once', style: YfType.strong.copyWith(color: p.ink)),
+                                      child: YfText('At once', style: YfType.strong.copyWith(color: p.ink)),
                                     ),
                                   ),
                                 ],

@@ -196,7 +196,7 @@ class _CurveToolState extends State<CurveTool> {
                     },
                     child: Builder(
                       builder: (context) => Semantics(
-                        label: 'Curve for ${_names[_line]!.toLowerCase()}, ${points.length} points',
+                        label: YfWords.of('Curve for ${_names[_line]!.toLowerCase()}, ${points.length} points'),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTapUp: (d) {

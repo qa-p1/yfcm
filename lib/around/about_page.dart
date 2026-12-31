@@ -42,17 +42,17 @@ class AboutPage extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const YfWordmark('yfcm'),
-                    Text(
+                    YfText(
                       'Version {number}'.fill({'number': version}),
                       style: YfType.caption.copyWith(color: p.inkSoft),
                     ),
                   ],
                 ),
-                Text(
+                YfText(
                   'A camera with 88 looks from other times. Free, open, and yours.'.t,
                   style: YfType.body.copyWith(color: p.ink),
                 ),
-                Text(
+                YfText(
                   'No account, no ads, no counting. Photos stay on this device, and yfcm never goes online by itself.'
                       .t,
                   style: YfType.body.copyWith(color: p.inkSoft),
@@ -144,7 +144,7 @@ class _LicencesPageState extends ConsumerState<LicencesPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: YfText(
                         l.names.join(', '),
                         maxLines: open ? null : 2,
                         overflow: open ? null : TextOverflow.ellipsis,
@@ -154,7 +154,7 @@ class _LicencesPageState extends ConsumerState<LicencesPage> {
                     Icon(open ? Ph.caretUp : Ph.caretDown, size: 16, color: p.inkFaint),
                   ],
                 ),
-                if (open) Text(l.text, style: YfType.caption.copyWith(color: p.inkSoft)),
+                if (open) YfText(l.text, style: YfType.caption.copyWith(color: p.inkSoft)),
               ],
             ),
           );
@@ -204,7 +204,7 @@ class _LogPageState extends State<LogPage> {
                 },
               ),
         children: [
-          Text(
+          YfText(
             'Lines since this start of yfcm. Nobody sees them unless you send them. They can hold names of files.'.t,
             style: YfType.body.copyWith(color: p.inkSoft),
           ),
@@ -219,7 +219,7 @@ class _LogPageState extends State<LogPage> {
             )
           else
             YfCard(
-              child: Text(
+              child: YfText(
                 _lines.join('\n'),
                 style: YfType.caption.copyWith(color: p.ink, fontFamily: 'monospace', height: 1.5),
               ),

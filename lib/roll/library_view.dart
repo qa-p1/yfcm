@@ -277,7 +277,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> with WidgetsBindingOb
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(_picking ? '$n chosen' : 'Photos', style: YfType.heading.copyWith(color: p.ink)),
+              child: YfText(_picking ? '$n chosen' : 'Photos', style: YfType.heading.copyWith(color: p.ink)),
             ),
           ),
           if (_picking)
@@ -286,7 +286,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> with WidgetsBindingOb
               onTap: _stop,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('Done', style: YfType.strong.copyWith(color: p.accentText)),
+                child: YfText('Done', style: YfType.strong.copyWith(color: p.accentText)),
               ),
             )
           else
@@ -363,7 +363,7 @@ class _Note extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: YfText(
               words,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -375,7 +375,7 @@ class _Note extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Text(button, style: YfType.strong.copyWith(color: p.accentText)),
+              child: YfText(button, style: YfType.strong.copyWith(color: p.accentText)),
             ),
           ),
         ],
@@ -411,7 +411,7 @@ class _Cell extends StatelessWidget {
     return Semantics(
       button: true,
       selected: picking ? picked : null,
-      label: '${item.film ? 'Film' : 'Photo'}, ${dayWords(item.taken)}, ${timeWords(item.taken)}',
+      label: YfWords.of('${item.film ? 'Film' : 'Photo'}, ${dayWords(item.taken)}, ${timeWords(item.taken)}'),
       child: GestureDetector(
         onTap: onTap,
         onLongPress: onHold,
@@ -529,7 +529,7 @@ class _LibraryViewerState extends ConsumerState<LibraryViewer> {
                       onPageChanged: (i) => setState(() => _at = i),
                       itemBuilder: (_, i) => Semantics(
                         image: true,
-                        label: 'Photo, ${dayWords(widget.items[i].taken)}',
+                        label: YfWords.of('Photo, ${dayWords(widget.items[i].taken)}'),
                         child: InteractiveViewer(
                           maxScale: 8,
                           child: Stack(
@@ -572,8 +572,8 @@ class _LibraryViewerState extends ConsumerState<LibraryViewer> {
                                 Expanded(
                                   child: Column(
                                     children: [
-                                      Text(dayWords(x.taken), style: YfType.strong.copyWith(color: p.ink)),
-                                      Text(timeWords(x.taken), style: YfType.caption.copyWith(color: p.inkSoft)),
+                                      YfText(dayWords(x.taken), style: YfType.strong.copyWith(color: p.ink)),
+                                      YfText(timeWords(x.taken), style: YfType.caption.copyWith(color: p.inkSoft)),
                                     ],
                                   ),
                                 ),

@@ -36,7 +36,7 @@ class FilmPicture extends ConsumerWidget {
               padding: const EdgeInsets.all(YfSpace.l),
               child: Glass(
                 padding: const EdgeInsets.all(YfSpace.m),
-                child: Text(
+                child: YfText(
                   '${t.what} ${t.out}',
                   textAlign: TextAlign.center,
                   style: YfType.caption.copyWith(color: p.ink),
@@ -107,7 +107,7 @@ class FilmBar extends ConsumerWidget {
                 label: now.now.on ? 'Pause' : 'Play',
                 onTap: () => unawaited(play.toggle()),
               ),
-              Text(clockWords(now.now.at), style: style),
+              YfText(clockWords(now.now.at), style: style),
               const SizedBox(width: 8),
               Expanded(
                 child: FilmLine(
@@ -117,7 +117,7 @@ class FilmBar extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(clockWords(long), style: style.copyWith(color: p.inkSoft)),
+              YfText(clockWords(long), style: style.copyWith(color: p.inkSoft)),
               _Icon(
                 icon: now.quiet ? Ph.speakerSlash : Ph.speakerHigh,
                 label: now.quiet ? 'Sound on' : 'Sound off',
@@ -159,8 +159,8 @@ class FilmLine extends StatelessWidget {
       void to(Offset at) => onChanged((at.dx / box.maxWidth).clamp(0.0, 1.0));
       return Semantics(
         slider: true,
-        label: 'Place in the film',
-        value: says(part),
+        label: YfWords.of('Place in the film'),
+        value: YfWords.of(says(part)),
         increasedValue: says(min(1, part + 0.05)),
         decreasedValue: says(max(0, part - 0.05)),
         onIncrease: () => onChanged(min(1, part + 0.05)),
@@ -277,7 +277,7 @@ class _SlowBarState extends ConsumerState<_SlowBar> {
               width: 44,
               height: 44,
               child: Center(
-                child: Text(
+                child: YfText(
                   t == 1 ? '1×' : '1/$t',
                   style: YfType.numberSmall.copyWith(fontSize: 14, color: times == t ? p.accentText : p.ink),
                 ),
@@ -314,8 +314,8 @@ class _SlowBarState extends ConsumerState<_SlowBar> {
                         height: 44,
                         child: Semantics(
                           slider: true,
-                          label: i == 0 ? 'Slow from' : 'Slow until',
-                          value: '${at.toStringAsFixed(1)} seconds',
+                          label: YfWords.of(i == 0 ? 'Slow from' : 'Slow until'),
+                          value: YfWords.of('${at.toStringAsFixed(1)} seconds'),
                           increasedValue: '${(at + 0.1).toStringAsFixed(1)} seconds',
                           decreasedValue: '${(at - 0.1).toStringAsFixed(1)} seconds',
                           onIncrease: () => _step(i, 0.1),

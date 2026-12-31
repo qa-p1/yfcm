@@ -141,14 +141,14 @@ class _Distances extends ConsumerWidget {
               ),
               Row(
                 children: [
-                  Text('Near', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
+                  YfText('Near', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
                   const Spacer(),
                   Tap(
                     label: 'Begin where the lens stands now',
                     tip: false,
                     round: 12,
                     onTap: () => ref.remember(focusFrom, max(now, to + 0.05).clamp(0.0, 1.0)),
-                    child: Text('Begin here', style: YfType.small.copyWith(color: CameraColours.lamp)),
+                    child: YfText('Begin here', style: YfType.small.copyWith(color: CameraColours.lamp)),
                   ),
                   const SizedBox(width: 14),
                   Tap(
@@ -156,10 +156,10 @@ class _Distances extends ConsumerWidget {
                     tip: false,
                     round: 12,
                     onTap: () => ref.remember(focusTo, min(now, from - 0.05).clamp(0.0, 1.0)),
-                    child: Text('End here', style: YfType.small.copyWith(color: CameraColours.lamp)),
+                    child: YfText('End here', style: YfType.small.copyWith(color: CameraColours.lamp)),
                   ),
                   const Spacer(),
-                  Text('Far', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
+                  YfText('Far', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
                 ],
               ),
             ],
@@ -311,7 +311,7 @@ class _OwnPaceState extends State<_OwnPace> {
         ),
         SizedBox(
           width: 56,
-          child: Text(
+          child: YfText(
             '$v',
             textAlign: TextAlign.center,
             style: YfType.title.copyWith(color: p.ink),
@@ -329,7 +329,7 @@ class _OwnPaceState extends State<_OwnPace> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Time between photos', style: YfType.heading.copyWith(color: p.ink)),
+        YfText('Time between photos', style: YfType.heading.copyWith(color: p.ink)),
         const SizedBox(height: 8),
         row('minutes', _minutes, 60, (v) => setState(() => _minutes = v)),
         row('seconds', _seconds, 59, (v) => setState(() => _seconds = v)),
@@ -379,7 +379,7 @@ class DarkCover extends ConsumerWidget {
             ? const SizedBox()
             : Semantics(
                 button: true,
-                label: '${intervalWords(now)}. Show the picture',
+                label: YfWords.of('${intervalWords(now)}. Show the picture'),
                 excludeSemantics: true,
                 onTap: ref.read(intervalProvider.notifier).wake,
                 child: GestureDetector(
@@ -394,7 +394,7 @@ class DarkCover extends ConsumerWidget {
                         sin(DateTime.now().minute * 1.7) * 0.5,
                         cos(DateTime.now().minute * 1.1) * 0.6,
                       ),
-                      child: Text(
+                      child: YfText(
                         intervalWords(now),
                         style: YfType.body.copyWith(color: CameraColours.ink.withValues(alpha: 0.28)),
                       ),

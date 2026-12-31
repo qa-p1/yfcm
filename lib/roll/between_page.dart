@@ -97,7 +97,7 @@ class _BetweenPageState extends ConsumerState<BetweenPage> {
           },
           if (s.trouble case final t?) _Sorry(t),
           if (s.arrived.isNotEmpty) _Arrived(s.arrived),
-          Text(
+          YfText(
             'Closed for all others, only over your own network, and only while this page is open. '
             'Originals, looks, hearts, albums and places go along.',
             textAlign: TextAlign.center,
@@ -122,7 +122,7 @@ class _Choice extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 14,
             children: [
-              Text(
+              YfText(
                 'The code is read. Which photos shall go there?',
                 style: YfType.body.copyWith(color: context.yf.ink),
               ),
@@ -162,8 +162,8 @@ class _Digits extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
         children: [
-          Text(n == 1 ? 'Send one photo' : 'Send $n photos', style: YfType.heading.copyWith(color: p.ink)),
-          Text(
+          YfText(n == 1 ? 'Send one photo' : 'Send $n photos', style: YfType.heading.copyWith(color: p.ink)),
+          YfText(
             'On the other device open yfcm, Collections, Between devices, and let photos come. Then type its digits here.',
             style: YfType.body.copyWith(color: p.inkSoft),
           ),
@@ -190,7 +190,7 @@ class _Looking extends StatelessWidget {
         const Center(child: CircularProgressIndicator()),
         Semantics(
           liveRegion: true,
-          child: Text(
+          child: YfText(
             'Looking for the other device',
             textAlign: TextAlign.center,
             style: YfType.strong.copyWith(color: context.yf.ink),
@@ -212,7 +212,7 @@ class _Waiting extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        Text(
+        YfText(
           state.arrived.isEmpty
               ? 'On the other device choose photos, tap Share, then To another device. Scan this there, or type the digits.'
               : 'More can come with the same code.',
@@ -240,7 +240,7 @@ class _Moving extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 14,
         children: [
-          Text(
+          YfText(
             sends ? 'To ${s.other}' : 'From ${s.other}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -248,7 +248,7 @@ class _Moving extends StatelessWidget {
           ),
           Semantics(
             liveRegion: true,
-            child: Text(
+            child: YfText(
               sends ? '${s.at + 1} of ${s.of}' : '${counted(s.at, 'photo')} here',
               style: YfType.strong.copyWith(color: p.ink),
             ),
@@ -289,14 +289,14 @@ class _Done extends StatelessWidget {
           const Center(child: YfBadge(Ph.check, size: 64, filled: true)),
           Semantics(
             liveRegion: true,
-            child: Text(
+            child: YfText(
               s.moved == 0 ? 'All of them were there already.' : '${counted(s.moved, 'photo')} arrived on ${s.other}.',
               textAlign: TextAlign.center,
               style: YfType.heading.copyWith(color: p.ink),
             ),
           ),
           if (s.had > 0 && s.moved > 0)
-            Text(
+            YfText(
               '${s.had == 1 ? 'One was' : '${s.had} were'} there already.',
               textAlign: TextAlign.center,
               style: YfType.body.copyWith(color: p.inkSoft),
@@ -362,7 +362,7 @@ class _Sorry extends StatelessWidget {
           children: [
             Icon(Ph.warningCircle, color: p.warn, size: 22),
             Expanded(
-              child: Text('${trouble.what} ${trouble.out}', style: YfType.body.copyWith(color: p.ink)),
+              child: YfText('${trouble.what} ${trouble.out}', style: YfType.body.copyWith(color: p.ink)),
             ),
           ],
         ),

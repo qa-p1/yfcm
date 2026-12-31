@@ -1,7 +1,7 @@
-// Lists the texts that a person reads in lib, and says which are not wrapped in `.t`, `.fill` or `several` yet.
+// Lists the texts that a person reads in lib. All of them pass `YfText`, `YfWords.of` or `.t` before they are on the
+// screen, so a file of a language needs a text only under its English.
 //
-//   dart run tool/words.dart              the texts that are not wrapped, by file
-//   dart run tool/words.dart all          every text, with a dot before those that are wrapped
+//   dart run tool/words.dart              every text, with its file and line
 //   dart run tool/words.dart keys         the keys as JSON, to begin a language with
 //   dart run tool/words.dart check hi     what the file of a language lacks, and what nobody asks for any more
 import 'dart:convert';
@@ -14,7 +14,7 @@ class Text {
   final String text;
   final bool wrapped;
 
-  /// Has something of the code in it (`$name`), so it needs `.fill` and a name for the place.
+  /// Has something of the code in it (`$name`).
   final bool places;
   final bool key;
 }
@@ -29,13 +29,9 @@ void main(List<String> args) {
   ];
   final keys = {
     for (final t in all)
-      if (t.wrapped && t.key) t.text,
+      if (t.key && !RegExp(r'^\W*(\{\}\W*)*$').hasMatch(t.text)) numbered(t.text),
   };
   switch (args) {
-    case ['all']:
-      for (final t in all) {
-        stdout.writeln('${t.wrapped ? '.' : ' '} ${t.file}:${t.line} ${t.text}');
-      }
     case ['keys']:
       stdout.writeln(const JsonEncoder.withIndent('  ').convert({for (final k in keys.toList()..sort()) k: ''}));
     case ['check', final language]:
@@ -51,15 +47,17 @@ void main(List<String> args) {
       stdout.writeln('$language has ${has.length - old.length} of ${keys.length}.');
       if (lacks.isNotEmpty) exitCode = 1;
     default:
-      final left = [
-        for (final t in all)
-          if (!t.wrapped) t,
-      ];
-      for (final t in left) {
+      for (final t in all) {
         stdout.writeln('${t.file}:${t.line} ${t.places ? '(places) ' : ''}${t.text}');
       }
-      stdout.writeln('${left.length} of ${all.length} texts are not wrapped.');
+      stdout.writeln('${keys.length} different texts.');
   }
+}
+
+/// `Photo {} of {}` as a key: `Photo {1} of {2}`.
+String numbered(String text) {
+  var n = 0;
+  return text.replaceAllMapped('{}', (_) => '{${++n}}');
 }
 
 /// The texts in one file. It reads the code letter by letter and not with a parser, which is enough here: it knows

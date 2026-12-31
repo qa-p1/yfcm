@@ -129,7 +129,7 @@ class _LensBarState extends ConsumerState<LensBar> {
                             ),
                             child: Turned(
                               quarters: s.turned,
-                              child: Text(
+                              child: YfText(
                                 f == here ? '${zoomWords(s.zoom)}×' : zoomWords(f),
                                 textScaler: TextScaler.noScaling,
                                 style: YfType.small.copyWith(
@@ -171,8 +171,8 @@ class ZoomDial extends ConsumerWidget {
     final style = YfType.small;
     return Semantics(
       slider: true,
-      label: 'Zoom',
-      value: '${zoomWords(s.zoom)} times, ${(s.zoom * _base(s)).round()} millimetres',
+      label: YfWords.of('Zoom'),
+      value: YfWords.of('${zoomWords(s.zoom)} times, ${(s.zoom * _base(s)).round()} millimetres'),
       child: ClipRect(
         child: SizedBox(
           height: 118,

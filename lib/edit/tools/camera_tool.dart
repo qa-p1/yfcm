@@ -103,7 +103,7 @@ class _CameraToolState extends ConsumerState<CameraTool> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      YfText(
                         c?.name ?? 'None',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

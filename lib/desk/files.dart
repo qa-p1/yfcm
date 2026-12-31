@@ -40,7 +40,7 @@ class Files {
   void say(String s) {
     words?.currentState
       ?..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(s), duration: const Duration(seconds: 4)));
+      ..showSnackBar(SnackBar(content: YfText(s), duration: const Duration(seconds: 4)));
   }
 
   /// One photo goes into the roll and opens. Many, or a folder, get a look together.
@@ -148,5 +148,5 @@ class Hint extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text, style: YfType.caption.copyWith(color: context.yf.inkSoft));
+  Widget build(BuildContext context) => YfText(text, style: YfType.caption.copyWith(color: context.yf.inkSoft));
 }

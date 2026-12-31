@@ -138,7 +138,7 @@ class DoChip extends StatelessWidget {
           children: [
             Icon(icon, size: 18, color: ink),
             Flexible(
-              child: Text(word, style: YfType.strong.copyWith(color: ink)),
+              child: YfText(word, style: YfType.strong.copyWith(color: ink)),
             ),
           ],
         ),

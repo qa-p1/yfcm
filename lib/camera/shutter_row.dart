@@ -190,7 +190,7 @@ class WaitingPhotos extends ConsumerWidget {
                   ),
                 ),
               if (filling)
-                Text(
+                YfText(
                   '$on',
                   textScaler: TextScaler.noScaling,
                   style: YfType.number.copyWith(color: p.ink, fontSize: 16),
@@ -416,13 +416,13 @@ class HeartsWheel extends ConsumerWidget {
                     ),
                   ),
                 ),
-                Text(
+                YfText(
                   c?.name ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: YfType.strong.copyWith(color: CameraColours.ink),
                 ),
-                Text('${c?.year ?? ''}', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
+                YfText('${c?.year ?? ''}', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
               ],
             ),
           ),

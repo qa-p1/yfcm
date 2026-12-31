@@ -155,11 +155,11 @@ class _Grey extends ConsumerWidget {
       last: [
         const ModeLine(),
         Semantics(
-          label: 'That is $time',
+          label: YfWords.of('That is $time'),
           excludeSemantics: true,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(time, style: YfType.strong.copyWith(color: CameraColours.inkSoft)),
+            child: YfText(time, style: YfType.strong.copyWith(color: CameraColours.inkSoft)),
           ),
         ),
         ModeWord(
@@ -232,13 +232,13 @@ class LongClock extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
         children: [
-          Text(
+          YfText(
             l.seconds < 10
                 ? '${time.toStringAsFixed(1)} of ${howLong(l.seconds)}'
                 : '${clock(time)} of ${clock(l.seconds)}',
             style: YfType.number.copyWith(color: CameraColours.ink, fontSize: 15),
           ),
-          if (found != null) Text(found, style: YfType.strong.copyWith(color: CameraColours.lamp)),
+          if (found != null) YfText(found, style: YfType.strong.copyWith(color: CameraColours.lamp)),
         ],
       ),
     );
@@ -356,7 +356,7 @@ class NightWord extends ConsumerWidget {
         spacing: 3,
         children: [
           Icon(Ph.moon, size: 16, color: on ? CameraColours.lamp : CameraColours.inkSoft),
-          Text(
+          YfText(
             on ? '${seconds.round()} s' : 'off',
             style: YfType.caption.copyWith(color: on ? CameraColours.lamp : CameraColours.inkSoft),
           ),

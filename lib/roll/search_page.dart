@@ -110,7 +110,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Semantics(
             liveRegion: true,
-            child: Text(
+            child: YfText(
               [
                 if (asked.isNotEmpty) counted(shots.length, 'photo'),
                 if (left > 0) 'Looking at ${counted(left, 'photo')} for the first time',

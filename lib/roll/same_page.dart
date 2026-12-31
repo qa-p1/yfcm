@@ -91,7 +91,7 @@ class _SamePageState extends ConsumerState<SamePage> with Looks {
           if (seen.left > 0)
             Semantics(
               liveRegion: true,
-              child: Text(
+              child: YfText(
                 'Looking at ${counted(seen.left, 'photo')} for the first time',
                 style: YfType.caption.copyWith(color: p.inkSoft),
               ),
@@ -107,7 +107,10 @@ class _SamePageState extends ConsumerState<SamePage> with Looks {
             ),
           if (groups.isNotEmpty) ...[
             YfSection('Nearly the same', note: '${groups.length}'),
-            Text('The sharpest one stays. Tap to change what goes.', style: YfType.caption.copyWith(color: p.inkSoft)),
+            YfText(
+              'The sharpest one stays. Tap to change what goes.',
+              style: YfType.caption.copyWith(color: p.inkSoft),
+            ),
             for (final g in groups)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -116,7 +119,7 @@ class _SamePageState extends ConsumerState<SamePage> with Looks {
           ],
           if (soft.isNotEmpty) ...[
             YfSection('Blurred', note: '${soft.length}'),
-            Text(
+            YfText(
               'Nothing in them is sharp. Maybe you like them that way.',
               style: YfType.caption.copyWith(color: p.inkSoft),
             ),

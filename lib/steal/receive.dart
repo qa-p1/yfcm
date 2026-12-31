@@ -152,7 +152,7 @@ Future<bool> receiveCamera(BuildContext context, Own o) async {
               style: YfType.heading.copyWith(color: p.ink),
             ),
             const SizedBox(height: 4),
-            Text(
+            YfText(
               c.note,
               textAlign: TextAlign.center,
               style: YfType.body.copyWith(color: p.inkSoft),

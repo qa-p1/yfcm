@@ -107,9 +107,9 @@ class _OneCameraState extends ConsumerState<OneCamera> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(kindOf(c, all), style: YfType.strong.copyWith(color: p.inkSoft)),
+                        YfText(kindOf(c, all), style: YfType.strong.copyWith(color: p.inkSoft)),
                         const SizedBox(height: 10),
-                        Text(c.note, style: YfType.title.copyWith(color: p.ink)),
+                        YfText(c.note, style: YfType.title.copyWith(color: p.ink)),
                         const SizedBox(height: 18),
                         YfPrimaryButton(
                           label: on ? 'Back to the picture' : 'Use',
@@ -142,7 +142,7 @@ class _OneCameraState extends ConsumerState<OneCamera> {
                                   Icon(icon, size: 17, color: p.inkSoft),
                                   const SizedBox(width: 7),
                                   Flexible(
-                                    child: Text(words, style: YfType.caption.copyWith(color: p.ink)),
+                                    child: YfText(words, style: YfType.caption.copyWith(color: p.ink)),
                                   ),
                                 ],
                               ),
@@ -339,7 +339,7 @@ class _BodyStageState extends ConsumerState<BodyStage> with SingleTickerProvider
                           children: [
                             Icon(Ph.arrowsClockwise, size: 16, color: p.inkSoft),
                             const SizedBox(width: 7),
-                            Text(_behind ? 'Front' : 'Back', style: YfType.strong.copyWith(color: p.inkSoft)),
+                            YfText(_behind ? 'Front' : 'Back', style: YfType.strong.copyWith(color: p.inkSoft)),
                           ],
                         ),
                       ),
@@ -403,7 +403,9 @@ class _SampleStripState extends ConsumerState<SampleStrip> {
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   child: Semantics(
                     image: true,
-                    label: '${subjects[all[i]] ?? 'Your last photo'}, with ${c.name}. ${i + 1} of ${all.length}',
+                    label: YfWords.of(
+                      '${subjects[all[i]] ?? 'Your last photo'}, with ${c.name}. ${i + 1} of ${all.length}',
+                    ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
                       child: Stack(
@@ -428,7 +430,7 @@ class _SampleStripState extends ConsumerState<SampleStrip> {
                               child: Glass(
                                 radius: 12,
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                child: Text('Your last photo', style: YfType.small.copyWith(color: p.ink)),
+                                child: YfText('Your last photo', style: YfType.small.copyWith(color: p.ink)),
                               ),
                             ),
                         ],
@@ -495,7 +497,7 @@ class _Sheet extends StatelessWidget {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(title, style: YfType.title.copyWith(color: p.ink)),
+                      child: YfText(title, style: YfType.title.copyWith(color: p.ink)),
                     ),
                   ),
                   ?trailing,
@@ -572,7 +574,7 @@ class _Own extends ConsumerWidget {
               onTap: back,
               child: Padding(
                 padding: const EdgeInsets.only(left: 10),
-                child: Text('How it came', style: YfType.strong.copyWith(color: p.accentText)),
+                child: YfText('How it came', style: YfType.strong.copyWith(color: p.accentText)),
               ),
             )
           : null,
@@ -594,7 +596,7 @@ class _Own extends ConsumerWidget {
           ),
         const SizedBox(height: 8),
         if (versions.isNotEmpty || c.of != null) ...[
-          Text('Versions', style: YfType.caption.copyWith(color: p.inkSoft)),
+          YfText('Versions', style: YfType.caption.copyWith(color: p.inkSoft)),
           for (final id in [base, for (final v in versions) v.id])
             if (all[id] case final v?)
               Row(
@@ -757,7 +759,7 @@ class _Groups extends ConsumerWidget {
                     Icon(Ph.folderSimplePlus, size: 18, color: p.inkSoft),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(
+                      child: YfText(
                         'New group',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -794,7 +796,7 @@ class _Pill extends StatelessWidget {
           Icon(icon, size: 16, color: ink),
           const SizedBox(width: 7),
           Flexible(
-            child: Text(
+            child: YfText(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

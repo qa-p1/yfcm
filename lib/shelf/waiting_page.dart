@@ -95,7 +95,7 @@ class _WaitingPageState extends ConsumerState<WaitingPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: mine.isEmpty
-                                    ? [Text('Everything is developed.', style: YfType.display.copyWith(color: p.ink))]
+                                    ? [YfText('Everything is developed.', style: YfType.display.copyWith(color: p.ink))]
                                     : [
                                         for (final f in films.entries)
                                           if (onFilm(all, f.key) < f.value.of)
@@ -107,11 +107,11 @@ class _WaitingPageState extends ConsumerState<WaitingPage> {
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
-                                                Text(
+                                                YfText(
                                                   t.value == 1 ? 'One photo comes' : '${t.value} photos come',
                                                   style: YfType.title.copyWith(color: p.inkSoft),
                                                 ),
-                                                Text(
+                                                YfText(
                                                   dueWords(t.key, now),
                                                   style: YfType.display.copyWith(color: p.ink),
                                                 ),
@@ -119,7 +119,7 @@ class _WaitingPageState extends ConsumerState<WaitingPage> {
                                             ),
                                           ),
                                         const SizedBox(height: 10),
-                                        Text(
+                                        YfText(
                                           'Each photo is safe on this device already. Only the showing waits.',
                                           style: YfType.body.copyWith(color: p.inkSoft),
                                         ),
@@ -165,7 +165,7 @@ class _Film extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.yf;
     return Semantics(
-      label: 'Roll of film, $on of $of',
+      label: YfWords.of('Roll of film, $on of $of'),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,9 +174,9 @@ class _Film extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text('$on', style: YfType.big.copyWith(color: p.ink)),
+              YfText('$on', style: YfType.big.copyWith(color: p.ink)),
               const SizedBox(width: 8),
-              Text('of $of', style: YfType.heading.copyWith(color: p.inkSoft)),
+              YfText('of $of', style: YfType.heading.copyWith(color: p.inkSoft)),
             ],
           ),
           const SizedBox(height: 16),

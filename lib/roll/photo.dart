@@ -131,7 +131,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
     final shot = widget.shot;
     return Semantics(
       image: true,
-      label: shot.spoken,
+      label: YfWords.of(shot.spoken),
       child: GestureDetector(
         onTap: widget.onTap,
         onDoubleTapDown: shot.isFilm ? null : (d) => _tap = d.localPosition,

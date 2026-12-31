@@ -140,7 +140,7 @@ class ToolButton extends StatelessWidget {
             Icon(icon, size: 20, color: ink),
             if (wide)
               Flexible(
-                child: Text(label, style: YfType.strong.copyWith(color: ink)),
+                child: YfText(label, style: YfType.strong.copyWith(color: ink)),
               ),
           ],
         ),

@@ -57,7 +57,7 @@ class _PickerState extends ConsumerState<_Picker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text(widget.title, style: YfType.heading.copyWith(color: p.ink)),
+        YfText(widget.title, style: YfType.heading.copyWith(color: p.ink)),
         if (all.isEmpty)
           const YfEmpty(icon: Ph.images, title: 'No photos yet', detail: 'Take some first. They stand here then.')
         else
@@ -114,7 +114,7 @@ class _PickerState extends ConsumerState<_Picker> {
                               child: CircleAvatar(
                                 radius: 12,
                                 backgroundColor: p.accent,
-                                child: Text('${at + 1}', style: YfType.small.copyWith(color: Paper.white)),
+                                child: YfText('${at + 1}', style: YfType.small.copyWith(color: Paper.white)),
                               ),
                             ),
                           ),

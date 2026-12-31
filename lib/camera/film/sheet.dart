@@ -69,7 +69,7 @@ class _FilmSheet extends ConsumerWidget {
         spacing: YfSpace.s,
         children: [
           Text(name, style: YfType.strong.copyWith(color: p.ink)),
-          if (says != null) Text(says, style: YfType.caption.copyWith(color: p.inkSoft)),
+          if (says != null) YfText(says, style: YfType.caption.copyWith(color: p.inkSoft)),
           ...children,
         ],
       ),
@@ -85,7 +85,7 @@ class _FilmSheet extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: YfSpace.m,
       children: [
-        Text('Film', style: YfType.title.copyWith(color: p.ink)),
+        YfText('Film', style: YfType.title.copyWith(color: p.ink)),
         group('Words of a recorder', says: 'Date, time, counter and battery.', [
           choice(filmTape, const {
             'camera': 'As the camera',

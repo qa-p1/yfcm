@@ -127,7 +127,7 @@ class _Covers extends StatelessWidget {
           );
         },
       ),
-      if (albums.isEmpty && none != null) Text(none!, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
+      if (albums.isEmpty && none != null) YfText(none!, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
     ],
   );
 }
@@ -196,7 +196,7 @@ class _Cover extends StatelessWidget {
                   child: Glass(
                     radius: 14,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    child: Text('Open', style: YfType.small.copyWith(color: p.ink)),
+                    child: YfText('Open', style: YfType.small.copyWith(color: p.ink)),
                   ),
                 ),
             ],
@@ -208,7 +208,7 @@ class _Cover extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: YfType.strong.copyWith(color: p.ink),
           ),
-          Text(
+          YfText(
             says,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -262,7 +262,7 @@ class _NameSheetState extends State<_NameSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
-        Text(widget.name.isEmpty ? 'New album' : 'Change the album', style: YfType.heading.copyWith(color: p.ink)),
+        YfText(widget.name.isEmpty ? 'New album' : 'Change the album', style: YfType.heading.copyWith(color: p.ink)),
         YfField(controller: _name, hint: 'Its name', autofocus: true, onSubmitted: (_) => _done()),
         YfSegmented<bool>(
           value: _trip,
@@ -370,7 +370,7 @@ class AlbumPage extends ConsumerWidget {
         if (a.shots.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: Text(
+            child: YfText(
               spanWords(a.shots.last.taken, a.shots.first.taken),
               style: YfType.body.copyWith(color: p.inkSoft),
             ),

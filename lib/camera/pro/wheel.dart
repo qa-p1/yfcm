@@ -133,8 +133,8 @@ class _WheelState extends State<Wheel> with SingleTickerProviderStateMixin {
     return Semantics(
       slider: true,
       container: true,
-      label: widget.label,
-      value: say(i),
+      label: YfWords.of(widget.label),
+      value: YfWords.of(say(i)),
       increasedValue: say(i + 1),
       decreasedValue: say(i - 1),
       onIncrease: () => _step(1),

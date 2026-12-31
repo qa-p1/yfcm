@@ -27,7 +27,7 @@ Future<bool> showCopy(BuildContext context, WidgetRef ref, Recipe recipe) async 
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text('Copy settings', style: YfType.heading.copyWith(color: context.yf.ink)),
+            child: YfText('Copy settings', style: YfType.heading.copyWith(color: context.yf.ink)),
           ),
           Wrap(
             spacing: 8,

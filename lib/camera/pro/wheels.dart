@@ -281,13 +281,13 @@ class _Number extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            YfText(
               // Not only by colour: what the device decides has an A before it.
               own || meter || unsaid ? kind.short : (kind == WheelKind.focus ? 'AF' : 'A ${kind.short}'),
               textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
               style: YfType.small.copyWith(fontSize: 10, color: CameraColours.inkSoft, height: 1.2),
             ),
-            Text(
+            YfText(
               says,
               textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
               style: YfType.small.copyWith(
@@ -378,7 +378,7 @@ class _Pill extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       color: on ? CameraColours.lamp : CameraColours.ink.withValues(alpha: 0.12),
     ),
-    child: Text(
+    child: YfText(
       text,
       maxLines: 1,
       textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
@@ -510,7 +510,7 @@ class _Sharpness extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text('Sharp edges', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
+          YfText('Sharp edges', style: YfType.small.copyWith(color: CameraColours.inkSoft)),
           for (final (i, (name, colour)) in CameraColours.edges.indexed)
             Tap(
               label: '$name for sharp edges',

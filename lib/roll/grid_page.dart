@@ -124,7 +124,7 @@ class SortRow extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Put in order by', style: YfType.heading.copyWith(color: context.yf.ink)),
+          YfText('Put in order by', style: YfType.heading.copyWith(color: context.yf.ink)),
           const SizedBox(height: 10),
           for (final by in SortBy.values)
             if (by != SortBy.place || places)
@@ -152,7 +152,7 @@ class SortRow extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(counted(count, 'photo'), style: YfType.caption.copyWith(color: p.inkSoft)),
+            child: YfText(counted(count, 'photo'), style: YfType.caption.copyWith(color: p.inkSoft)),
           ),
           Tap(
             label: 'Order',
@@ -164,7 +164,7 @@ class SortRow extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 4,
                 children: [
-                  Text('By ${by.words.toLowerCase()}', style: YfType.strong.copyWith(color: p.accentText)),
+                  YfText('By ${by.words.toLowerCase()}', style: YfType.strong.copyWith(color: p.accentText)),
                   Icon(Ph.caretDown, size: 14, color: p.accentText),
                 ],
               ),
@@ -200,7 +200,7 @@ class _WaitCard extends StatelessWidget {
               Icon(Ph.hourglassMedium, size: 20, color: p.inkSoft),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(words, style: YfType.strong.copyWith(color: p.ink)),
+                child: YfText(words, style: YfType.strong.copyWith(color: p.ink)),
               ),
               Icon(Ph.caretRight, size: 16, color: p.inkFaint),
             ],
@@ -238,7 +238,7 @@ class BinPage extends ConsumerWidget {
         if (gone.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Text(
+            child: YfText(
               'The number says how many days are left. Then a photo is gone for good.',
               style: YfType.caption.copyWith(color: context.yf.inkSoft),
             ),

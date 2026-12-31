@@ -133,7 +133,7 @@ class _State extends ConsumerWidget {
               ),
             ),
             if (night) const NightWord(),
-            for (final w in words) Text(w, style: YfType.caption.copyWith(color: CameraColours.lamp)),
+            for (final w in words) YfText(w, style: YfType.caption.copyWith(color: CameraColours.lamp)),
           ],
         ),
       ),
@@ -172,9 +172,9 @@ class _ChooseBarState extends ConsumerState<_ChooseBar> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Top bar', style: YfType.heading.copyWith(color: p.ink)),
+        YfText('Top bar', style: YfType.heading.copyWith(color: p.ink)),
         const SizedBox(height: 4),
-        Text('Up to five controls, one tap away.', style: YfType.body.copyWith(color: p.inkSoft)),
+        YfText('Up to five controls, one tap away.', style: YfType.body.copyWith(color: p.inkSoft)),
         const SizedBox(height: 12),
         if (hasFilm) ...[
           YfSegmented(

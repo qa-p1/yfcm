@@ -131,11 +131,11 @@ class _DataPageState extends ConsumerState<DataPage> {
             ExcludeSemantics(
               child: Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 6),
-                child: Text(f.label, style: YfType.caption.copyWith(color: p.inkSoft)),
+                child: YfText(f.label, style: YfType.caption.copyWith(color: p.inkSoft)),
               ),
             ),
             Semantics(
-              label: f.label,
+              label: YfWords.of(f.label),
               child: YfField(
                 controller: _fields[f],
                 hint: f.hint,
@@ -157,7 +157,7 @@ class _DataPageState extends ConsumerState<DataPage> {
                 padding: const EdgeInsets.only(left: 4, top: 6),
                 child: Semantics(
                   liveRegion: true,
-                  child: Text(
+                  child: YfText(
                     f == Fact.taken ? 'Write it like 2026-12-31 08:05.' : 'Write it like 22.7196, 75.8577.',
                     style: YfType.caption.copyWith(color: p.warn),
                   ),
@@ -184,7 +184,7 @@ class _DataPageState extends ConsumerState<DataPage> {
                     Expanded(
                       child: Semantics(
                         header: true,
-                        child: Text('Data of the photo', style: YfType.heading.copyWith(color: p.ink)),
+                        child: YfText('Data of the photo', style: YfType.heading.copyWith(color: p.ink)),
                       ),
                     ),
                   ],
@@ -192,7 +192,7 @@ class _DataPageState extends ConsumerState<DataPage> {
                 Expanded(
                   child: t != null
                       ? Center(
-                          child: Text(
+                          child: YfText(
                             '${t.what} ${t.out}',
                             textAlign: TextAlign.center,
                             style: YfType.body.copyWith(color: p.ink),

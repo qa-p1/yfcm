@@ -293,7 +293,7 @@ class StopPanel extends ConsumerWidget {
           liveRegion: true,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
+            child: YfText(
               '$n, ${(n / fps).toStringAsFixed(1)} s',
               semanticsLabel: '$n pictures, ${(n / fps).toStringAsFixed(1)} seconds',
               style: YfType.strong.copyWith(color: CameraColours.ink),
@@ -510,7 +510,7 @@ class _Say extends StatelessWidget {
   final String words;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => YfText(
     words,
     textAlign: TextAlign.center,
     style: YfType.caption.copyWith(

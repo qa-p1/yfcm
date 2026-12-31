@@ -137,7 +137,7 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
           Expanded(
             child: Column(
               children: [
-                Text(
+                YfText(
                   s.said.cameraName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -196,8 +196,8 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
                 },
                 child: Semantics(
                   image: true,
-                  label: 'Live picture of the other device'.t,
-                  hint: 'Tap for focus and light.'.t,
+                  label: YfWords.of('Live picture of the other device'.t),
+                  hint: YfWords.of('Tap for focus and light.'.t),
                   child: GestureDetector(
                     onTapUp: (d) =>
                         _viewer.focus(d.localPosition.dx / box.maxWidth, d.localPosition.dy / box.maxHeight),
@@ -230,7 +230,7 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
           Center(
             child: Semantics(
               liveRegion: true,
-              child: Text(
+              child: YfText(
                 '${s.said.countdown}',
                 style: YfType.display.copyWith(
                   fontSize: 120,
@@ -249,7 +249,7 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
                 liveRegion: true,
                 child: Glass(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  child: Text(
+                  child: YfText(
                     why,
                     textAlign: TextAlign.center,
                     style: YfType.strong.copyWith(color: p.ink),
@@ -266,7 +266,7 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
                 color: Paper.black.withValues(alpha: 0.86),
                 child: Center(
                   child: Semantics(
-                    label: 'The last photo'.t,
+                    label: YfWords.of('The last photo'.t),
                     child: Image.memory(s.shot!, fit: BoxFit.contain, gaplessPlayback: true),
                   ),
                 ),
@@ -416,7 +416,7 @@ class _Zoom extends ConsumerWidget {
             Icon(Ph.magnifyingGlassMinus, size: 18, color: p.inkSoft),
             Expanded(
               child: Semantics(
-                label: 'Zoom'.t,
+                label: YfWords.of('Zoom'.t),
                 child: Slider(
                   value: to(said.zoom).clamp(0, 1),
                   onChanged: (v) => ref.read(remoteViewerProvider.notifier).zoom(from(v)),
@@ -426,7 +426,7 @@ class _Zoom extends ConsumerWidget {
             ),
             SizedBox(
               width: 44,
-              child: Text(
+              child: YfText(
                 words(said.zoom),
                 textAlign: TextAlign.end,
                 style: YfType.numberSmall.copyWith(color: p.ink),
@@ -464,7 +464,7 @@ class _CameraListState extends ConsumerState<_CameraList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Cameras there'.t, style: YfType.heading.copyWith(color: p.ink)),
+        YfText('Cameras there'.t, style: YfType.heading.copyWith(color: p.ink)),
         const SizedBox(height: 12),
         YfField(
           hint: 'Search'.t,

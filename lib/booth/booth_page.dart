@@ -256,7 +256,7 @@ class _BoothPageState extends ConsumerState<BoothPage> {
                   spacing: 8,
                   children: [
                     Icon(Ph.confetti, size: 20, color: context.yf.ink),
-                    Text('Party', style: YfType.strong.copyWith(color: context.yf.ink)),
+                    YfText('Party', style: YfType.strong.copyWith(color: context.yf.ink)),
                   ],
                 ),
               ),
@@ -394,7 +394,7 @@ class _BoothPageState extends ConsumerState<BoothPage> {
   }
 
   Widget _partyFoot(BuildContext context) =>
-      Text('The next strip in $_wait. Or tap.', style: YfType.title.copyWith(color: context.yf.ink));
+      YfText('The next strip in $_wait. Or tap.', style: YfType.title.copyWith(color: context.yf.ink));
 
   Widget _partyView(BuildContext context, BoothState run, Size page) {
     final wide = page.width > page.height;
@@ -410,16 +410,16 @@ class _BoothPageState extends ConsumerState<BoothPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   FittedBox(
-                    child: Text('Tap to begin', style: YfType.headline.copyWith(color: context.yf.ink)),
+                    child: YfText('Tap to begin', style: YfType.headline.copyWith(color: context.yf.ink)),
                   ),
-                  Text('Four photos, one strip', style: YfType.body.copyWith(color: context.yf.inkSoft)),
+                  YfText('Four photos, one strip', style: YfType.body.copyWith(color: context.yf.inkSoft)),
                 ],
               ),
             ),
     );
     return Semantics(
       button: true,
-      label: run.busy ? 'Photos are being taken' : 'Tap to begin. Four photos, one strip.',
+      label: YfWords.of(run.busy ? 'Photos are being taken' : 'Tap to begin. Four photos, one strip.'),
       onTap: _press,
       excludeSemantics: true,
       child: GestureDetector(
@@ -481,7 +481,7 @@ class BoothFinder extends ConsumerWidget {
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(
+                    child: YfText(
                       'There is no picture. Go back to the camera to see why.',
                       textAlign: TextAlign.center,
                       style: YfType.body.copyWith(color: context.yf.ink),
@@ -491,7 +491,7 @@ class BoothFinder extends ConsumerWidget {
               if (run.phase == BoothPhase.counting)
                 Semantics(
                   liveRegion: true,
-                  label: '${run.left}',
+                  label: YfWords.of('${run.left}'),
                   excludeSemantics: true,
                   child: AnimatedSwitcher(
                     duration: Duration(milliseconds: calm ? 120 : 260),
@@ -511,7 +511,7 @@ class BoothFinder extends ConsumerWidget {
                       key: ValueKey('${run.taken} ${run.left}'),
                       heightFactor: 0.5,
                       child: FittedBox(
-                        child: Text(
+                        child: YfText(
                           '${run.left}',
                           style: YfType.big.copyWith(
                             color: Paper.white,
@@ -531,7 +531,7 @@ class BoothFinder extends ConsumerWidget {
                     child: Glass(
                       radius: 14,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      child: Text(
+                      child: YfText(
                         '${min(run.taken + 1, Booth.photos)} of ${Booth.photos}',
                         style: YfType.strong.copyWith(color: context.yf.ink),
                       ),
@@ -740,7 +740,7 @@ class _PaperSheetState extends ConsumerState<_PaperSheet> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 8,
     children: [
-      Text('Paper of the strips', style: YfType.heading.copyWith(color: context.yf.ink)),
+      YfText('Paper of the strips', style: YfType.heading.copyWith(color: context.yf.ink)),
       ColourRow(label: 'Colour', value: ref.setting(boothPaper), onChanged: (v) => ref.remember(boothPaper, v!)),
       Named(
         label: 'Pattern',
@@ -787,14 +787,14 @@ class _PartySheetState extends ConsumerState<_PartySheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text('A booth for a party', style: YfType.heading.copyWith(color: c.ink)),
-          Text(
+          YfText('A booth for a party', style: YfType.heading.copyWith(color: c.ink)),
+          YfText(
             'Put the device somewhere at the height of faces. Guests tap, get their strip, and it begins again. '
             'Nobody gets to your photos or settings without your number.',
             style: YfType.body.copyWith(color: c.inkSoft),
           ),
           if (Theme.of(context).platform == TargetPlatform.iOS)
-            Text(
+            YfText(
               'So that nobody leaves yfcm either, turn on Guided Access of your iPhone: three presses of the side button.',
               style: YfType.body.copyWith(color: c.inkSoft),
             ),
@@ -892,7 +892,7 @@ class _ResultState extends ConsumerState<_Result> with SingleTickerProviderState
                         aspectRatio: d.ratio,
                         child: Semantics(
                           image: true,
-                          label: 'Your strip',
+                          label: YfWords.of('Your strip'),
                           child: moving != null
                               ? Image.file(File(moving), fit: BoxFit.contain, gaplessPlayback: true)
                               : PageCanvas(doc: d, photos: _photos, shots: const [], plus: false),

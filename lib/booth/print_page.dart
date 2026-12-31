@@ -166,7 +166,7 @@ class _PaperPageState extends ConsumerState<PaperPage> {
                         children: [
                           GlassButton(icon: Ph.x, label: 'Close', size: 44, onTap: context.pop),
                           Expanded(
-                            child: Text('Print', style: YfType.heading.copyWith(color: c.ink)),
+                            child: YfText('Print', style: YfType.heading.copyWith(color: c.ink)),
                           ),
                           GlassButton(
                             icon: Ph.export,
@@ -230,7 +230,9 @@ class _PaperPageState extends ConsumerState<PaperPage> {
                           ),
                           child: Semantics(
                             image: true,
-                            label: 'Paper ${i + 1} of ${sheets.length}, ${_photos(sheets[i].photos.length)}',
+                            label: YfWords.of(
+                              'Paper ${i + 1} of ${sheets.length}, ${_photos(sheets[i].photos.length)}',
+                            ),
                             child: _SheetView(sheets[i]),
                           ),
                         ),
@@ -241,7 +243,7 @@ class _PaperPageState extends ConsumerState<PaperPage> {
         ),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Text(
+          child: YfText(
             '${sheets.length == 1 ? '1 paper' : '${sheets.length} papers, pull for the next'}, ${_paper.word}${_smaller ? ', made smaller to fit' : ''}',
             style: YfType.caption.copyWith(color: c.inkSoft),
           ),
@@ -301,7 +303,7 @@ class _PaperPageState extends ConsumerState<PaperPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: YfText(
                         widget.ids.length == 1 ? 'Copies' : 'Copies of each',
                         style: YfType.strong.copyWith(color: c.ink),
                       ),
@@ -316,7 +318,7 @@ class _PaperPageState extends ConsumerState<PaperPage> {
                       liveRegion: true,
                       child: SizedBox(
                         width: 48,
-                        child: Text(
+                        child: YfText(
                           '$_copies',
                           textAlign: TextAlign.center,
                           style: YfType.number.copyWith(color: c.ink),

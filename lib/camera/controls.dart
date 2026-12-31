@@ -158,7 +158,7 @@ class _ControlsState extends ConsumerState<Controls> {
                                 borderRadius: BorderRadius.circular(14),
                                 color: open.at(settings) == c.key ? p.accent : p.ink.withValues(alpha: 0.08),
                               ),
-                              child: Text(
+                              child: YfText(
                                 c.value,
                                 style: YfType.strong.copyWith(color: open.at(settings) == c.key ? p.onAccent : p.ink),
                               ),
@@ -171,7 +171,7 @@ class _ControlsState extends ConsumerState<Controls> {
                   if (wordsOf(open, settings) ?? proWords(open, settings) case final words?)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(words, style: YfType.caption.copyWith(color: p.inkSoft)),
+                      child: YfText(words, style: YfType.caption.copyWith(color: p.inkSoft)),
                     ),
                   const SizedBox(height: 12),
                   LayoutBuilder(
@@ -190,7 +190,7 @@ class _ControlsState extends ConsumerState<Controls> {
                                 padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 8),
                                 child: Semantics(
                                   header: true,
-                                  child: Text(g.key, style: YfType.caption.copyWith(color: p.inkSoft)),
+                                  child: YfText(g.key, style: YfType.caption.copyWith(color: p.inkSoft)),
                                 ),
                               ),
                             Wrap(
@@ -258,7 +258,7 @@ class PartPanel extends ConsumerWidget {
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(
+                    child: YfText(
                       'Like ${c.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

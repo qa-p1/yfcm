@@ -131,7 +131,7 @@ class _CameraCardState extends ConsumerState<CameraCard> {
                               alignment: Alignment.centerLeft,
                               child: Text(c.name, maxLines: 1, style: YfType.heading.copyWith(color: p.ink)),
                             ),
-                            Text(
+                            YfText(
                               own ? '$kind, changed' : kind,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -148,7 +148,7 @@ class _CameraCardState extends ConsumerState<CameraCard> {
                         child: Row(
                           children: [
                             Expanded(
-                              child: Text(
+                              child: YfText(
                                 c.note,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
@@ -204,7 +204,7 @@ class UseButton extends ConsumerWidget {
         decoration: BoxDecoration(color: on ? p.accentSoft : p.accent, borderRadius: BorderRadius.circular(14)),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(on ? 'In use' : 'Use', style: YfType.strong.copyWith(color: on ? p.accentText : p.onAccent)),
+          child: YfText(on ? 'In use' : 'Use', style: YfType.strong.copyWith(color: on ? p.accentText : p.onAccent)),
         ),
       ),
     );

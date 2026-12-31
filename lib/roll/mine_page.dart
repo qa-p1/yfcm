@@ -35,7 +35,7 @@ class _MinePageState extends ConsumerState<MinePage> with Looks {
         children: [
           Semantics(
             header: true,
-            child: Text(title, style: YfType.title.copyWith(color: p.ink)),
+            child: YfText(title, style: YfType.title.copyWith(color: p.ink)),
           ),
           ...children,
         ],
@@ -59,8 +59,8 @@ class _MinePageState extends ConsumerState<MinePage> with Looks {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$all', style: YfType.big.copyWith(color: p.accentText)),
-                  Text(
+                  YfText('$all', style: YfType.big.copyWith(color: p.accentText)),
+                  YfText(
                     '${m.films == 0 ? (all == 1 ? 'photo' : 'photos') : (m.photos == 0 ? 'films' : 'photos and films')} on ${counted(m.days, 'day')}, since ${dateWords(m.since!)}',
                     style: YfType.body.copyWith(color: p.inkSoft),
                   ),
@@ -76,7 +76,7 @@ class _MinePageState extends ConsumerState<MinePage> with Looks {
               card('Your cameras', [for (final (id, n) in m.cameras.take(6)) _Camera(id, n, of: m.cameras.first.$2)]),
             card('Your hours', [
               _Hours(m.hours),
-              Text(
+              YfText(
                 'Most of them around ${timeWords(DateTime(2026, 1, 1, m.hour!))}',
                 style: YfType.body.copyWith(color: p.inkSoft),
               ),
@@ -85,12 +85,12 @@ class _MinePageState extends ConsumerState<MinePage> with Looks {
               card('Your light', [
                 _Light(m.light),
                 if (lit < all)
-                  Text(
+                  YfText(
                     'Counted from ${counted(lit, 'photo')} that say how much light there was.',
                     style: YfType.caption.copyWith(color: p.inkSoft),
                   ),
               ]),
-            Text(
+            YfText(
               'Counted now, on this device. It is written down nowhere.',
               textAlign: TextAlign.center,
               style: YfType.caption.copyWith(color: p.inkSoft),
@@ -116,7 +116,7 @@ class _Line extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: context.yf.inkSoft),
         Expanded(
-          child: Text(words, style: YfType.strong.copyWith(color: context.yf.ink)),
+          child: YfText(words, style: YfType.strong.copyWith(color: context.yf.ink)),
         ),
       ],
     ),
@@ -136,7 +136,7 @@ class _Camera extends ConsumerWidget {
     final p = context.yf;
     final camera = ref.watch(cameraByIdProvider)[id], name = ref.watch(cameraNameProvider(id));
     return Semantics(
-      label: '$name, ${counted(n, 'photo')}',
+      label: YfWords.of('$name, ${counted(n, 'photo')}'),
       excludeSemantics: true,
       child: Row(
         spacing: 12,
@@ -163,7 +163,7 @@ class _Camera extends ConsumerWidget {
                         style: YfType.strong.copyWith(color: p.ink),
                       ),
                     ),
-                    Text('$n', style: YfType.numberSmall.copyWith(color: p.inkSoft)),
+                    YfText('$n', style: YfType.numberSmall.copyWith(color: p.inkSoft)),
                   ],
                 ),
                 FractionallySizedBox(
@@ -222,7 +222,7 @@ class _Hours extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              for (final h in const [0, 6, 12, 18]) Expanded(child: Text('$h', style: small)),
+              for (final h in const [0, 6, 12, 18]) Expanded(child: YfText('$h', style: small)),
             ],
           ),
         ],
@@ -280,9 +280,9 @@ class _Light extends StatelessWidget {
                 ),
                 Icon(icon, size: 18, color: p.inkSoft),
                 Expanded(
-                  child: Text(words, style: YfType.body.copyWith(color: p.ink)),
+                  child: YfText(words, style: YfType.body.copyWith(color: p.ink)),
                 ),
-                Text('${(n / sum * 100).round()} %', style: YfType.numberSmall.copyWith(color: p.inkSoft)),
+                YfText('${(n / sum * 100).round()} %', style: YfType.numberSmall.copyWith(color: p.inkSoft)),
               ],
             ),
           ),

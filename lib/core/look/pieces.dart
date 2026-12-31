@@ -71,7 +71,7 @@ class Chips<T> extends StatelessWidget {
                       ? p.accentSoft
                       : p.ink.withValues(alpha: 0.08),
                 ),
-                child: Text(
+                child: YfText(
                   e.value,
                   style: YfType.strong.copyWith(
                     color: e.key == selected && (lit?.contains(e.key) ?? true)
@@ -120,7 +120,7 @@ class SwitchChip extends StatelessWidget {
           children: [
             Icon(on ? Ph.check : Ph.plus, size: 16, color: on ? p.accentText : p.inkSoft),
             Flexible(
-              child: Text(label, style: YfType.strong.copyWith(color: on ? p.accentText : p.ink)),
+              child: YfText(label, style: YfType.strong.copyWith(color: on ? p.accentText : p.ink)),
             ),
           ],
         ),
@@ -222,7 +222,7 @@ class Named extends StatelessWidget {
     children: [
       const SizedBox(height: 8),
       ExcludeSemantics(
-        child: Text(label, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
+        child: YfText(label, style: YfType.caption.copyWith(color: context.yf.inkSoft)),
       ),
       const SizedBox(height: 4),
       child,

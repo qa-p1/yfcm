@@ -84,7 +84,7 @@ class RoomPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                Text(
+                YfText(
                   room.isLoading && all.isEmpty ? 'Counting' : sizeWords(sum),
                   style: YfType.display.copyWith(color: p.ink),
                 ),
@@ -118,9 +118,9 @@ class RoomPage extends ConsumerWidget {
                           decoration: BoxDecoration(color: tone(k), borderRadius: BorderRadius.circular(4)),
                         ),
                         Expanded(
-                          child: Text(k.words, style: YfType.body.copyWith(color: p.ink)),
+                          child: YfText(k.words, style: YfType.body.copyWith(color: p.ink)),
                         ),
-                        Text(sizeWords(all[k]!), style: YfType.numberSmall.copyWith(color: p.inkSoft)),
+                        YfText(sizeWords(all[k]!), style: YfType.numberSmall.copyWith(color: p.inkSoft)),
                       ],
                     ),
                   ),
@@ -129,7 +129,7 @@ class RoomPage extends ConsumerWidget {
                   icon: Ph.broom,
                   onTap: again == 0 ? null : () => unawaited(_free(context, ref)),
                 ),
-                Text(
+                YfText(
                   'This deletes only what yfcm makes again by itself when it is needed. No photo, original or look is touched.',
                   style: YfType.caption.copyWith(color: p.inkSoft),
                 ),
@@ -141,8 +141,8 @@ class RoomPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                Text('Originals', style: YfType.title.copyWith(color: p.ink)),
-                Text(
+                YfText('Originals', style: YfType.title.copyWith(color: p.ink)),
+                YfText(
                   'What the lens saw, before any look. With it a look can be changed or taken away at any time.',
                   style: YfType.body.copyWith(color: p.inkSoft),
                 ),
@@ -173,7 +173,7 @@ class RoomPage extends ConsumerWidget {
                 if (letting > 0)
                   Semantics(
                     liveRegion: true,
-                    child: Text(
+                    child: YfText(
                       '${counted(letting, 'photo')} to go',
                       style: YfType.strong.copyWith(color: p.accentText),
                     ),

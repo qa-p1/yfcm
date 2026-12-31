@@ -142,7 +142,7 @@ class YoursPage extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: YfType.strong.copyWith(color: on ? p.accentText : p.ink),
                               ),
-                              Text(
+                              YfText(
                                 on ? 'In use' : c.note,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -179,7 +179,7 @@ class YoursPage extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Bring a camera in', style: YfType.heading.copyWith(color: context.yf.ink)),
+          YfText('Bring a camera in', style: YfType.heading.copyWith(color: context.yf.ink)),
           const SizedBox(height: 8),
           for (final (icon, title, detail, word) in [
             (Ph.qrCode, 'Scan a code', 'From another phone, or a photo of it', 'scan'),
@@ -234,7 +234,7 @@ class YoursPage extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: YfType.heading.copyWith(color: context.yf.ink),
           ),
-          Text(
+          YfText(
             c.note,
             textAlign: TextAlign.center,
             style: YfType.body.copyWith(color: context.yf.inkSoft),

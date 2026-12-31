@@ -133,7 +133,7 @@ class _TryOnState extends ConsumerState<TryOn> {
             Positioned.fill(
               child: Semantics(
                 image: true,
-                label: '${all[_at].name} with this look. Hold to see it without.',
+                label: YfWords.of('${all[_at].name} with this look. Hold to see it without.'),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onLongPressStart: (_) => _hold(true),
@@ -145,7 +145,7 @@ class _TryOnState extends ConsumerState<TryOn> {
                   child: image == null
                       ? Center(
                           child: _easel?.failed ?? false
-                              ? Text('This photo could not be opened.', style: YfType.body)
+                              ? YfText('This photo could not be opened.', style: YfType.body)
                               : const SizedBox.square(
                                   dimension: 26,
                                   child: CircularProgressIndicator(strokeWidth: 2.5),
@@ -170,7 +170,7 @@ class _TryOnState extends ConsumerState<TryOn> {
                   child: Glass(
                     radius: 14,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Text('Without', style: YfType.small.copyWith(color: Paper.white)),
+                    child: YfText('Without', style: YfType.small.copyWith(color: Paper.white)),
                   ),
                 ),
               ),

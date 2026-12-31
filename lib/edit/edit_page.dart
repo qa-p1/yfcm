@@ -381,7 +381,7 @@ class _EditPageState extends ConsumerState<EditPage> {
                         ],
                       ),
                       const SizedBox(height: 3),
-                      Text(
+                      YfText(
                         t.label,
                         maxLines: 1,
                         style: YfType.small.copyWith(color: t == _tool ? p.accentText : p.inkSoft),

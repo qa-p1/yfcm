@@ -65,7 +65,7 @@ class _Place extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(place.words, style: YfType.title.copyWith(color: p.ink)),
+            child: YfText(place.words, style: YfType.title.copyWith(color: p.ink)),
           ),
           const SizedBox(height: 8),
           for (final k in KeysPage._of(place))
@@ -79,7 +79,7 @@ class _Place extends StatelessWidget {
                   spacing: 12,
                   runSpacing: 4,
                   children: [
-                    Text(k.words, style: YfType.body.copyWith(color: p.inkSoft)),
+                    YfText(k.words, style: YfType.body.copyWith(color: p.inkSoft)),
                     KeyCaps(k),
                   ],
                 ),
@@ -117,7 +117,7 @@ class KeyCaps extends StatelessWidget {
             child: Center(
               widthFactor: 1,
               heightFactor: 1,
-              child: Text(c, style: YfType.caption.copyWith(color: p.ink)),
+              child: YfText(c, style: YfType.caption.copyWith(color: p.ink)),
             ),
           ),
       ],

@@ -42,7 +42,7 @@ class MomentBar extends ConsumerWidget {
               children: [
                 Icon(icon, size: 18, color: p_.ink),
                 Flexible(
-                  child: Text(
+                  child: YfText(
                     words,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -181,7 +181,7 @@ class _MomentPageState extends ConsumerState<MomentPage> {
                 children: [
                   GlassButton(icon: Ph.caretLeft, label: 'Back', size: 44, onTap: context.pop),
                   Expanded(
-                    child: Text(
+                    child: YfText(
                       'Choose the picture',
                       textAlign: TextAlign.center,
                       maxLines: 1,
@@ -231,7 +231,7 @@ class _MomentPageState extends ConsumerState<MomentPage> {
                   ],
                 ),
               ),
-              Text(
+              YfText(
                 'A picture of the moment is smaller than the photo itself.',
                 textAlign: TextAlign.center,
                 style: YfType.caption.copyWith(color: c.inkSoft),

@@ -106,7 +106,7 @@ class _SincePageState extends ConsumerState<SincePage> {
                 const SizedBox(width: 6),
                 YfIconButton(icon: Ph.arrowLeft, label: 'Back to the camera'.t, onTap: context.pop, iconColor: p.ink),
                 Expanded(
-                  child: Text(
+                  child: YfText(
                     photo
                         ? 'For the other app'.t
                         : several(shots.length, 'One photo since you came here', '{n} photos since you came here'),
@@ -133,7 +133,7 @@ class _SincePageState extends ConsumerState<SincePage> {
           Expanded(
             child: shots.isEmpty
                 ? Center(
-                    child: Text('No photos yet'.t, style: YfType.body.copyWith(color: p.inkSoft)),
+                    child: YfText('No photos yet'.t, style: YfType.body.copyWith(color: p.inkSoft)),
                   )
                 : PageView.builder(
                     controller: _pages,
@@ -172,7 +172,7 @@ class _Photo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
-    label: 'Photo with {name}'.fill({'name': shot.camera}),
+    label: YfWords.of('Photo with {name}'.fill({'name': shot.camera})),
     child: shot.seen == 0
         ? Center(child: CircularProgressIndicator(color: context.yf.inkSoft))
         : InteractiveViewer(
@@ -234,13 +234,13 @@ class _ClosedPageState extends ConsumerState<ClosedPage> {
             children: [
               Icon(_locked ? Ph.lock : Ph.camera, size: 40, color: context.yf.inkSoft),
               const SizedBox(height: 16),
-              Text(
+              YfText(
                 _locked ? 'Unlock your phone for this'.t : 'Another app is waiting for a photo'.t,
                 textAlign: TextAlign.center,
                 style: YfType.heading.copyWith(color: context.yf.ink),
               ),
               const SizedBox(height: 8),
-              Text(
+              YfText(
                 _locked
                     ? 'While it is locked, only the camera and the photos you take now are here.'.t
                     : 'Open yfcm itself for everything else.'.t,

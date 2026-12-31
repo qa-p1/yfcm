@@ -25,6 +25,8 @@ pub struct FakeShape {
     pub flash: bool,
     /// Somebody stands in the scene, this far from its left side.
     pub person: Option<f32>,
+    /// It says how far away things are.
+    pub depth: bool,
 }
 impl From<FakeShape> for FakeSettings {
     fn from(s: FakeShape) -> Self {
@@ -44,6 +46,7 @@ impl From<FakeShape> for FakeSettings {
 struct Running {
     fake: Fake,
     settings: FakeSettings,
+    depth: bool,
     began: Instant,
 }
 static FAKE: Mutex<Option<Arc<Mutex<Running>>>> = Mutex::new(None);
@@ -55,19 +58,32 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
     let gpu = rooms::gpu().map_err(|e| e.to_string())?;
     let scenes = scenes.iter().map(|s| read_hdr(s)).collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
     let fake = Fake::new(gpu, &scenes).map_err(|e| e.to_string())?;
-    let running = Arc::new(Mutex::new(Running { fake, settings: shape.into(), began: Instant::now() }));
+    let running =
+        Arc::new(Mutex::new(Running { fake, depth: shape.depth, settings: shape.into(), began: Instant::now() }));
     *hold(&FAKE) = Some(running.clone());
     let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
     std::thread::spawn(move || {
+        let mut knew = false;
         while TURN.load(Ordering::SeqCst) == turn {
             let began = Instant::now();
             let Some(room) = rooms::room(live) else { break };
+            let mut deep = None;
             let frame = {
                 let mut r = hold(&running);
                 let (mut settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
                 pulled(&room, &mut settings);
+                if r.depth {
+                    settings.person = settings.person.or(Some(0.46));
+                    deep = Some(Fake::depth(&settings, at));
+                }
                 r.fake.frame(&settings, at)
             };
+            if let Some(d) = deep.take() {
+                room.deep(Some(d), true);
+                knew = true;
+            } else if std::mem::take(&mut knew) {
+                room.deep(None, true);
+            }
             if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
                 break;
             }
@@ -107,7 +123,9 @@ fn pulled(room: &rooms::Room, s: &mut FakeSettings) {
 #[flutter_rust_bridge::frb(sync)]
 pub fn fake_shape(shape: FakeShape) {
     if let Some(f) = hold(&FAKE).as_ref() {
-        hold(f).settings = shape.into();
+        let mut r = hold(f);
+        r.settings = shape.into();
+        r.depth = shape.depth;
     }
 }
 
@@ -116,7 +134,12 @@ pub fn fake_photo(path: String, taken: String) -> Result<(), String> {
     let running = hold(&FAKE).clone().ok_or("the camera is closed")?;
     let (picture, s) = {
         let mut r = hold(&running);
-        let (settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
+        let (mut settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
+        if r.depth {
+            settings.person = settings.person.or(Some(0.46));
+            let png = Fake::depth(&settings, at).png().map_err(|e| e.to_string())?;
+            save(&Path::new(&path).with_file_name("depth-raw.png"), &png).map_err(|e| e.to_string())?;
+        }
         (r.fake.photo(&settings, at).map_err(|e| e.to_string())?, settings)
     };
     let exif = Exif {

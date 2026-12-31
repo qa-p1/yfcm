@@ -42,6 +42,7 @@ class NativeCapture implements Capture {
       quarters: m['quarters'] as int?,
       cut: number('cut'),
       raw: m['raw'] as bool?,
+      depth: m['depth'] as bool?,
       iso: number('iso'),
       shutter: number('shutter'),
       aperture: number('aperture'),
@@ -72,6 +73,7 @@ class NativeCapture implements Capture {
     'flash': s.flash.name,
     'locked': s.locked,
     'hold': s.hold,
+    'depth': s.depth,
     'focusAt': s.focusAt == null ? null : [s.focusAt!.$1, s.focusAt!.$2],
     'lightAt': s.lightAt == null ? null : [s.lightAt!.$1, s.lightAt!.$2],
   };

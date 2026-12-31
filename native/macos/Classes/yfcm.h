@@ -24,6 +24,10 @@ int32_t yfcm_live_feed(uint32_t live, uint32_t wide, uint32_t high, const uint8_
 // Long light lays frames on each other with it. It may come from any thread, some fifty times a second.
 void yfcm_live_motion(uint32_t live, float x, float y, float z, float w);
 
+// How far away things are in the frames that come now: one over metres for each cell, and no number where nothing is
+// known. The cells lie as the frames do, line is bytes from row to row. NULL means that nothing is known any more.
+void yfcm_live_depth(uint32_t live, uint32_t wide, uint32_t high, const float* values, uint32_t line);
+
 // One thing that a webcam can do. kind: 0 is NV12, 1 is Y U Y V, 2 is JPEG, 3 is U Y V Y. fps 0 is not known.
 typedef struct {
   uint32_t kind;

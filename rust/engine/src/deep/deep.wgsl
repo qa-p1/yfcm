@@ -132,34 +132,62 @@ fn crisp(@builtin(position) at: vec4f) -> @location(0) vec4f {
     return vec4f(mix(own, to, smoothstep(0.08, 0.16, top - low)), 0.0, 0.0, 1.0);
 }
 
+// How much of each square of four is so bright that the sensor may have cut it off, and how bright all of it is.
+@fragment
+fn hot(@builtin(position) at: vec4f) -> @location(0) vec4f {
+    var sum = 0.0;
+    var mean = 0.0;
+    let from_ = vec2i(at.xy) * 4;
+    for (var j = 0; j < 4; j++) {
+        for (var i = 0; i < 4; i++) {
+            let s = textureLoad(t0, inside(from_ + vec2i(i, j), t0), 0);
+            sum += smoothstep(0.62, 0.95, s.a) / 16.0;
+            mean += min(bright(s.rgb), 1.0) / 16.0;
+        }
+    }
+    return vec4f(sum, mean, 0.0, 1.0);
+}
+
 // Light with its blur beside it. A small light that stands alone was cut off by the sensor. It gets back what it needs to
-// fill its shape, or there would be no shapes at all.
+// fill its shape, or there would be no shapes at all. A wall in the sun has enough of it already.
 @fragment
 fn prepare(@builtin(position) at: vec4f) -> @location(0) vec4f {
-    let d = textureLoad(t1, vec2i(at.xy), 0).r;
-    let c = textureLoad(t0, vec2i(at.xy), 0).rgb;
+    let here = vec2i(at.xy);
+    let d = textureLoad(t1, here, 0).r;
+    let s = textureLoad(t0, here, 0);
     var k = blur(d);
-    let far = max(abs(k) * 0.8, 3.0);
-    var around = 0.0;
-    for (var i = 0; i < 16; i++) {
-        let a = f32(i) * 2.399963;
-        let p = (at.xy + vec2f(cos(a), sin(a)) * far * (0.6 + 0.4 * f32(i % 2))) / go.size;
-        around += bright(textureSampleLevel(t0, smooth_, p, 0.0).rgb) / 16.0;
-    }
-    var l = 0.0;
+    var peak = 0.0;
     var next = d;
     for (var j = -1; j <= 1; j++) {
         for (var i = -1; i <= 1; i++) {
-            let q = inside(vec2i(at.xy) + vec2i(i, j), t0);
-            l = max(l, textureLoad(t0, q, 0).a);
+            let q = inside(here + vec2i(i, j), t0);
+            peak = max(peak, textureLoad(t0, q, 0).a);
             next = max(next, textureLoad(t1, q, 0).r);
         }
     }
-    let alone = smoothstep(0.55, 0.90, 1.0 - around / (l + 1e-4)) * smoothstep(0.45, 0.92, l);
-    let more = 1.0 + alone * clamp(go.area * k * k * 0.8, 0.0, 1500.0);
+    var more = 1.0;
+    let bright_ = smoothstep(0.62, 0.95, peak);
+    if (bright_ > 0.0 && abs(k) > 1.0) {
+        // How much of its shape is as bright as it.
+        let r = max(abs(k), 2.0);
+        let wide = i32(ceil(r / 4.0));
+        var sum = vec2f(0.0);
+        var all = 0.0;
+        for (var j = -wide; j <= wide; j++) {
+            for (var i = -wide; i <= wide; i++) {
+                let o = (vec2f(vec2i(here / 4) + vec2i(i, j)) + 0.5) * 4.0 - at.xy;
+                let w = clamp((r + 3.0 - length(o)) / 4.0, 0.0, 1.0);
+                sum += textureLoad(t2, inside(here / 4 + vec2i(i, j), t2), 0).rg * w;
+                all += w;
+            }
+        }
+        let share = max(sum.x / all, 1.0 / (go.area * r * r));
+        let alone = smoothstep(0.55, 0.92, 1.0 - sum.y / all / peak);
+        more = 1.0 + bright_ * alone * clamp(0.62 / share - 1.0, 0.0, 1800.0);
+    }
     // This pixel is a mixture of the wall and somebody before it. It gives its colour to nobody, and gets another one.
     if (k > 0.5 && next - d > 0.10) { k = 0.45; }
-    return vec4f(min(c * more * fell(d), vec3f(3e4)), k);
+    return vec4f(min(s.rgb * more * fell(d), vec3f(3e4)), k);
 }
 
 // The strongest blur in each square of eight.

@@ -1,10 +1,12 @@
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/depth.dart';
 import '../core/modes.dart';
 import 'modes/growing.dart';
 import 'modes/long.dart';
 import 'modes/over.dart';
 import 'modes/panels.dart';
+import 'modes/portrait.dart';
 import 'modes/sweeping.dart';
 
 /// The modes of the camera page, in the order of the strip. Film comes in here with one entry.
@@ -19,6 +21,13 @@ final cameraModes = <ShootMode>[
     says: (run) => run.busy ? 'End it and keep the photo' : 'Begin a long photo',
     panel: (_) => const LongPanel(),
     over: (_) => const LongOver(),
+  ),
+  ShootMode(
+    id: portraitId,
+    name: 'portrait',
+    icon: Ph.userFocus,
+    panel: (_) => const PortraitPanel(),
+    over: (_) => const PortraitOver(),
   ),
   const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
   ShootMode(

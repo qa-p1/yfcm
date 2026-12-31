@@ -38,6 +38,25 @@ pub extern "C" fn yfcm_live_motion(id: u32, x: f32, y: f32, z: f32, w: f32) {
     }
 }
 
+/// Says how far away things are in the frames that come now: one over metres for each cell, and no number where the sensor
+/// knows nothing. The cells lie as the frames do. `line` is bytes from row to row. No values at all mean that nothing is
+/// known any more. It may come from any thread.
+///
+/// # Safety
+/// `values` must hold `high` rows of `line` bytes, or be null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn yfcm_live_depth(id: u32, wide: u32, high: u32, values: *const f32, line: u32) {
+    let Some(r) = room(id) else { return };
+    if values.is_null() || wide == 0 || high == 0 || line < wide * 4 || line % 4 != 0 {
+        return r.deep(None, true);
+    }
+    let step = line as usize / 4;
+    // SAFETY: the caller gives as many rows, and they are only read here.
+    let all = unsafe { std::slice::from_raw_parts(values, step * (high as usize - 1) + wide as usize) };
+    let rows: Vec<f32> = all.chunks(step).flat_map(|r| r[..wide as usize].iter().copied()).collect();
+    r.deep_of(wide, high, &rows);
+}
+
 /// Copies the newest live picture, four bytes for each pixel, and says how large it is. Returns how many bytes it has.
 /// Nothing is copied when `room_for` is smaller than that, so ask with 0 first.
 ///

@@ -15,7 +15,9 @@ import 'capture/fake.dart';
 import 'capture/native.dart';
 import 'closet.dart';
 import 'darkroom.dart';
+import 'depth.dart';
 import 'errors.dart';
+import 'files/places.dart';
 import 'live.dart';
 import 'log.dart';
 import 'long.dart';
@@ -211,7 +213,11 @@ class Shooter extends Notifier<Shooting> {
     ref
       ..listen(chosenProvider, (_, _) => _relook())
       ..listen(secondProvider, (_, _) => _relook())
-      ..listen(finderProvider, (_, _) => _relook());
+      ..listen(finderProvider, (_, _) => _relook())
+      ..listen(deepProvider, (a, b) {
+        _relook();
+        if ((a == null) != (b == null)) _set();
+      });
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
       if (const [
@@ -348,6 +354,7 @@ class Shooter extends Notifier<Shooting> {
       locked: state.locked,
       natural: _settings.pick(naturalSetting),
       hold: _hold,
+      depth: ref.read(deepProvider) != null,
     );
   }
 
@@ -379,7 +386,14 @@ class Shooter extends Notifier<Shooting> {
   // ---- the look
 
   Recipe _recipe(Camera c, {DateTime? at}) {
-    final r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+    final r = recipeFor(
+      c,
+      _settings,
+      seed: _seed,
+      now: at,
+      flashes: flashes,
+      second: ref.read(secondProvider),
+    ).withDepth(ref.read(deepProvider));
     if (!ref.read(finderProvider).plain) return r;
     return r.copyWith(
       rest: {
@@ -616,12 +630,16 @@ class Shooter extends Notifier<Shooting> {
     Directory? made;
     try {
       final folder = made = shots.folder(at: at);
+      final places = ref.read(placesProvider);
+      final flat = recipe;
+      recipe = flat.deepIn(folder.path, places);
       final taking = _capture.take(folder.path);
       _nextSeed();
       final (taken, _) = await (taking, shots.noteDown(folder, recipe)).wait;
       final turned = taken.quarters.isOdd && ratio != 1;
-      if (turned) {
-        recipe = recipe.copyWith(rest: {...recipe.rest, 'shape': 1 / ratio});
+      if (turned || taken.quarters != 0 && recipe.depth != null) {
+        recipe = flat.deepIn(folder.path, places, quarters: taken.quarters);
+        if (turned) recipe = recipe.copyWith(rest: {...recipe.rest, 'shape': 1 / ratio});
         await shots.noteDown(folder, recipe);
       }
       final shot = Shot(

@@ -98,6 +98,10 @@ impl Easel {
     }
 }
 
+pub(crate) fn bare_of(id: u32) -> Result<Arc<Picture>, String> {
+    easel(id)?.bare()
+}
+
 /// The picture of a recipe with its paper, `longest` pixels large.
 pub fn easel_draw(id: u32, recipe: String, longest: u32) -> Result<Small, String> {
     let e = easel(id)?;

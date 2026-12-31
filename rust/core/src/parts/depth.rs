@@ -68,6 +68,9 @@ pub struct Depth {
     /// What is sharp: a place in the upright negative.
     pub x: f32,
     pub y: f32,
+    /// Nobody was tapped: what stands in front near the middle is sharp.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub auto: bool,
     pub shape: Blades,
     /// What is behind it: darker, without colour, or in another one. From 0 to 1.
     pub darker: f32,
@@ -88,6 +91,7 @@ impl Default for Depth {
             f: None,
             x: 0.5,
             y: 0.5,
+            auto: false,
             shape: Blades::Round,
             darker: 0.0,
             grey: 0.0,

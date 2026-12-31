@@ -22,6 +22,11 @@ class FakeCapture implements Capture {
   /// With `YFCM_PERSON=1` somebody stands in the scene, and walks on after each photo.
   final bool _somebody = (Platform.environment['YFCM_PERSON'] ?? '').isNotEmpty;
   int _taken = 0;
+
+  /// With `YFCM_FLAT` it knows nothing of depth, as most webcams.
+  final bool _knows = (Platform.environment['YFCM_FLAT'] ?? '').isEmpty;
+  bool get _deep => _knows && _settings.depth;
+
   double? get _person => _somebody ? const [0.41, 0.59, 0.5][_taken % 3] : null;
 
   static bool get wanted => (Platform.environment['YFCM_FAKE'] ?? '').isNotEmpty;
@@ -49,7 +54,7 @@ class FakeCapture implements Capture {
   ];
 
   FakeShape get _shape {
-    final away = _settings.focusAt == null ? 1.0 : 1.0 - (_settings.focusAt!.$2 - 0.5).abs() * 0.4;
+    final away = _settings.focusAt == null || _settings.depth ? 1.0 : 1.0 - (_settings.focusAt!.$2 - 0.5).abs() * 0.4;
     return FakeShape(
       scene: scene,
       lens: _lens?.side == Side.front ? 1.4 : _settings.zoom.clamp(0.5, 15),
@@ -57,6 +62,7 @@ class FakeCapture implements Capture {
       ev: _settings.ev,
       flash: _settings.flash == FlashMode.always,
       person: _person,
+      depth: _deep,
     );
   }
 
@@ -76,6 +82,7 @@ class FakeCapture implements Capture {
         dark: scene == 1,
         iso: scene == 1 ? 3200 : 100,
         shutter: scene == 1 ? 1 / 24 : 1 / 60,
+        depth: _deep,
       ),
     );
   }
@@ -84,6 +91,7 @@ class FakeCapture implements Capture {
   Future<void> set(CaptureSettings settings) async {
     _settings = settings;
     fakeShape(shape: _shape);
+    if (_now.depth != _deep) _say(_now.copyWith(depth: _deep));
   }
 
   @override
@@ -98,6 +106,7 @@ class FakeCapture implements Capture {
           ev: _shape.ev,
           flash: true,
           person: _person,
+          depth: _deep,
         ),
       );
     final t = DateTime.now();

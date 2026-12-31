@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use yfcm_engine::{Curve, EngineError, Frame, Gpu, Live, LiveSettings, Look, Picture, Planes, Source};
+use yfcm_engine::{Curve, EngineError, Frame, Gpu, Grey, Live, LiveSettings, Look, Picture, Planes, Source, deep::Map};
 
 use crate::feeds::Planes2;
 
@@ -83,6 +83,8 @@ pub struct Room {
     /// Frames that become one, and how the device stands (a quaternion), for laying them on each other.
     pub long: Mutex<Option<crate::long::Keeper>>,
     pub motion: Mutex<Option<[f32; 4]>>,
+    /// The nearest and the farthest thing of the last pictures of depth, so that the range does not jump.
+    pub range: Mutex<Option<[f32; 2]>>,
     #[cfg(target_os = "android")]
     pub screen: Mutex<Option<crate::screen::Screen>>,
     /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
@@ -97,6 +99,33 @@ pub struct Room {
 impl Room {
     pub fn since(&self) -> Duration {
         self.start.elapsed()
+    }
+
+    /// How far away things are in the frames that come now, in cells that lie as the frames do. None forgets it.
+    pub fn deep(&self, grey: Option<Grey>, as_sensor: bool) {
+        if grey.is_none() {
+            *hold(&self.range) = None;
+        }
+        let mut live = hold(&self.live);
+        let map = grey.map(|g| Map::new(live.gpu(), g, as_sensor));
+        live.set_depth(map);
+    }
+
+    /// Depth in one over metres, as sensors give it. What a sensor does not know is no number.
+    pub fn deep_of(&self, wide: u32, high: u32, values: &[f32]) {
+        let mut sorted: Vec<f32> = values.iter().copied().step_by(7).filter(|v| v.is_finite()).collect();
+        if sorted.len() < 16 {
+            return;
+        }
+        sorted.sort_by(f32::total_cmp);
+        let now = [sorted[sorted.len() / 50], sorted[sorted.len() - 1 - sorted.len() / 100]];
+        let range = {
+            let mut old = hold(&self.range);
+            let r = old.map_or(now, |o| [0, 1].map(|i| o[i] * 0.85 + now[i] * 0.15));
+            *old = Some(r);
+            r
+        };
+        self.deep(Some(depth_cells(wide, high, values, range)), true);
     }
 
     /// What a frame of the camera is before it is drawn: with its curve, and looked at when somebody asked.
@@ -223,6 +252,7 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         watch: Mutex::default(),
         long: Mutex::default(),
         motion: Mutex::default(),
+        range: Mutex::default(),
         #[cfg(target_os = "android")]
         screen: Mutex::default(),
         #[cfg(target_os = "android")]
@@ -244,4 +274,21 @@ pub fn close(id: u32) {
     if let Some(rooms) = hold(&ROOMS).as_mut() {
         rooms.remove(&id);
     }
+}
+
+/// Depth as cells from 0 (far) to 255 (near). Cells without a number take the one before them.
+pub fn depth_cells(wide: u32, high: u32, values: &[f32], [low, top]: [f32; 2]) -> Grey {
+    // A flat wall stays flat: without this its noise would be blown up to a mountain.
+    let most = (top - low).max(0.12);
+    let mut last = low;
+    let cells = values
+        .iter()
+        .map(|v| {
+            if v.is_finite() {
+                last = *v;
+            }
+            ((last - low) / most * 235.0 + 10.0).clamp(0.0, 255.0) as u8
+        })
+        .collect();
+    Grey { wide, high, cells }
 }

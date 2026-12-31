@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 175013000;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -165479816;
 
 // Section: executor
 
@@ -337,6 +337,136 @@ fn wire__crate__api__easel__curve_line_impl(
         },
     )
 }
+fn wire__crate__api__depth__depth_by_hand_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "depth_by_hand",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_photo = <String>::sse_decode(&mut deserializer);
+            let api_mirror = <bool>::sse_decode(&mut deserializer);
+            let api_base = <Option<String>>::sse_decode(&mut deserializer);
+            let api_marks = <String>::sse_decode(&mut deserializer);
+            let api_x = <f32>::sse_decode(&mut deserializer);
+            let api_y = <f32>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::depth::depth_by_hand(
+                        api_photo, api_mirror, api_base, api_marks, api_x, api_y, api_to,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__depth__depth_frames_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "depth_frames",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_d = <crate::api::photo::Develop>::sse_decode(&mut deserializer);
+            let api_kind = <String>::sse_decode(&mut deserializer);
+            let api_much = <f32>::sse_decode(&mut deserializer);
+            let api_count = <u32>::sse_decode(&mut deserializer);
+            let api_folder = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::depth::depth_frames(api_d, api_kind, api_much, api_count, api_folder)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__depth__depth_moving_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "depth_moving",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_d = <crate::api::photo::Develop>::sse_decode(&mut deserializer);
+            let api_kind = <String>::sse_decode(&mut deserializer);
+            let api_much = <f32>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::depth::depth_moving(api_d, api_kind, api_much, api_to)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__depth__depth_turned_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "depth_turned",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_from = <String>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            let api_quarters = <u8>::sse_decode(&mut deserializer);
+            let api_mirror = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::depth::depth_turned(api_from, api_to, api_quarters, api_mirror)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__photo__develop_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -478,6 +608,39 @@ fn wire__crate__api__easel__easel_cover_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::api::easel::easel_cover(api_id, api_x, api_y, api_size, api_others)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__depth__easel_depth_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "easel_depth",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_base = <Option<String>>::sse_decode(&mut deserializer);
+            let api_marks = <String>::sse_decode(&mut deserializer);
+            let api_x = <f32>::sse_decode(&mut deserializer);
+            let api_y = <f32>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::depth::easel_depth(api_id, api_base, api_marks, api_x, api_y, api_to)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1120,6 +1283,31 @@ fn wire__crate__api__live__live_glance_impl(
         },
     )
 }
+fn wire__crate__api__depth__live_knows_depth_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "live_knows_depth",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_live = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::depth::live_knows_depth(api_live))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__live__live_line_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1176,6 +1364,35 @@ fn wire__crate__api__live__live_look_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::api::live::live_look(api_id, api_recipe, api_comes, api_ms)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__depth__live_marks_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "live_marks",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_live = <u32>::sse_decode(&mut deserializer);
+            let api_marks = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::depth::live_marks(api_live, api_marks)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2580,6 +2797,7 @@ impl SseDecode for crate::api::fake::FakeShape {
         let mut var_ev = <f32>::sse_decode(deserializer);
         let mut var_flash = <bool>::sse_decode(deserializer);
         let mut var_person = <Option<f32>>::sse_decode(deserializer);
+        let mut var_depth = <bool>::sse_decode(deserializer);
         return crate::api::fake::FakeShape {
             scene: var_scene,
             lens: var_lens,
@@ -2587,6 +2805,7 @@ impl SseDecode for crate::api::fake::FakeShape {
             ev: var_ev,
             flash: var_flash,
             person: var_person,
+            depth: var_depth,
         };
     }
 }
@@ -3248,64 +3467,70 @@ fn pde_ffi_dispatcher_primary_impl(
         5 => wire__crate__api__many__before_after_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__api__own__cube_out_impl(port, ptr, rust_vec_len, data_len),
         9 => wire__crate__api__own__cubes_in_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__photo__develop_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__photo__develop_default_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__photo__develop_small_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__easel__easel_close_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__easel__easel_cover_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__easel__easel_draw_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__easel__easel_level_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__easel__easel_open_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__easel__easel_sky_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__easel__easel_touch_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__export__export_photo_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__photo__facts_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__fake__fake_photo_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__fake__fake_start_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__fake__fake_stop_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__frame__frame_paper_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__frame__frame_shape_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__live__live_beside_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__live__live_close_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__live__live_curve_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__live__live_line_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__live__live_look_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__live__live_measure_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__live__live_open_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__live__live_shape_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__live__live_still_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__many__live_under_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__long__long_end_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__long__long_start_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__many__making_of_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__many__moving_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__many__moving_frames_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__own__own_code_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__own__own_from_photo_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__own__own_link_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__own__own_pack_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__own__own_unpack_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__page__page_frames_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__desk__photo_head_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__photo__photo_lines_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__desk__photos_in_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__photo__small_default_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__own__steal_look_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__desk__usual_recipe_impl(port, ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__depth__depth_by_hand_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__depth__depth_frames_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__depth__depth_moving_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__depth__depth_turned_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__photo__develop_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__photo__develop_default_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__photo__develop_small_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__easel__easel_close_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__easel__easel_cover_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__depth__easel_depth_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__easel__easel_draw_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__easel__easel_level_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__easel__easel_open_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__easel__easel_sky_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__easel__easel_touch_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__export__export_photo_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__photo__facts_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__fake__fake_photo_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__fake__fake_start_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__fake__fake_stop_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__frame__frame_paper_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__frame__frame_shape_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__live__live_beside_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__live__live_close_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__live__live_curve_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__live__live_line_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__live__live_look_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__depth__live_marks_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__live__live_measure_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__live__live_open_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__live__live_shape_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__live__live_still_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__many__live_under_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__long__long_end_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__long__long_start_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__many__making_of_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__many__moving_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__many__moving_frames_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__own__own_code_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__own__own_from_photo_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__own__own_link_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__own__own_pack_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__own__own_unpack_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__page__page_frames_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__page__page_make_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__page__page_moving_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__page__page_part_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__page__page_small_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__desk__photo_head_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__photo__photo_lines_impl(port, ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__page__photo_size_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__desk__photos_in_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__page__print_pdf_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__live__set_home_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__photo__small_default_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__own__steal_look_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__frame__sticker_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__desk__usual_recipe_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__live__warm_up_impl(port, ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__many__watch_end_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__many__watch_now_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__many__watch_picture_impl(port, ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__many__watch_start_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3322,19 +3547,20 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__api__easel__crop_fit_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__easel__crop_map_impl(ptr, rust_vec_len, data_len),
         10 => wire__crate__api__easel__curve_line_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__easel__easel_shape_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__fake__fake_shape_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__desk__finished_name_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__desk__is_photo_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__live__live_code_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__live__live_seek_code_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__long__long_drop_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__long__long_now_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__desk__seed_of_impl(ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__easel__easel_shape_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__fake__fake_shape_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__desk__finished_name_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__desk__is_photo_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__live__live_code_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__depth__live_knows_depth_impl(ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__live__live_seek_code_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__long__long_drop_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__long__long_now_impl(ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__desk__seed_of_impl(ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__frame__sticker_names_impl(ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__many__watch_drop_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3504,6 +3730,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::fake::FakeShape {
             self.ev.into_into_dart().into_dart(),
             self.flash.into_into_dart().into_dart(),
             self.person.into_into_dart().into_dart(),
+            self.depth.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4028,6 +4255,7 @@ impl SseEncode for crate::api::fake::FakeShape {
         <f32>::sse_encode(self.ev, serializer);
         <bool>::sse_encode(self.flash, serializer);
         <Option<f32>>::sse_encode(self.person, serializer);
+        <bool>::sse_encode(self.depth, serializer);
     }
 }
 

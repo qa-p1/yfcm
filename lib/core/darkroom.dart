@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import 'bridge/api/photo.dart' as rust;
+import 'depth.dart';
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
@@ -134,6 +135,7 @@ class Darkroom extends Notifier<DarkroomState> {
         try {
           if (small && shot.isPage && shot.seen == 0) await _glance(shot);
           await readyPage(shot);
+          await readyDepth(shot, ref.read(placesProvider));
           await (small ? _view(shot) : _finish(shot));
         } on Object catch (e) {
           final t = e is YfTrouble ? e.trouble : (isFull(e) ? Trouble.diskFull : Trouble.saveFailed);
@@ -164,6 +166,7 @@ class Darkroom extends Notifier<DarkroomState> {
     await out.parent.create(recursive: true);
     await Rust.ready();
     await readyPage(shot);
+    await readyDepth(shot, ref.read(placesProvider));
     final part = '${out.path}.part';
     if (shot.moves) {
       await makeMoving(shot, part, longest: movingFull);

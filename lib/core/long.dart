@@ -83,7 +83,8 @@ final nightProvider = Provider<double>((ref) {
 /// The same for the shutter, which looks only once.
 double nightNow(Ref ref, CaptureState now) {
   final s = ref.read(settingsProvider);
-  if (ref.read(modeProvider).press != null) return 0;
+  // A portrait is made of one moment.
+  if (ref.read(modeProvider).id != photoMode.id) return 0;
   return nightFor(
     now,
     on: s.pick(nightSetting),

@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 use wgpu::util::DeviceExt as _;
 use yfcm_core::parts::{Blades, Depth};
 
-pub use mask::{by_hand, corrected};
+pub use mask::{by_hand, corrected, sketch};
 
 use crate::{
     EngineError, Gpu, Grey, Source, View,
@@ -77,6 +77,26 @@ impl Map {
 }
 
 impl Grey {
+    /// The same turned clockwise by quarters, then mirrored from left to right.
+    pub fn turned(&self, quarters: u8, mirror: bool) -> Self {
+        let (w, h) = (self.wide as usize, self.high as usize);
+        let (nw, nh) = if quarters % 2 == 1 { (h, w) } else { (w, h) };
+        let mut cells = Vec::with_capacity(w * h);
+        for y in 0..nh {
+            for x in 0..nw {
+                let x = if mirror { nw - 1 - x } else { x };
+                let (i, j) = match quarters % 4 {
+                    0 => (x, y),
+                    1 => (y, h - 1 - x),
+                    2 => (w - 1 - x, h - 1 - y),
+                    _ => (w - 1 - y, x),
+                };
+                cells.push(self.cells[j * w + i]);
+            }
+        }
+        Self { wide: nw as u32, high: nh as u32, cells }
+    }
+
     /// The middle one of a few cells around a place.
     pub fn about(&self, x: f32, y: f32) -> f32 {
         let mut v = Vec::with_capacity(25);
@@ -124,17 +144,19 @@ enum Step {
     Believed,
     Refine,
     Crisp,
+    Hot,
     Prepare,
     Squares,
     Gather,
     Finish,
     Aside,
 }
-const STEPS: [(Step, &str); 9] = [
+const STEPS: [(Step, &str); 10] = [
     (Step::Small, "small"),
     (Step::Believed, "believed"),
     (Step::Refine, "refine"),
     (Step::Crisp, "crisp"),
+    (Step::Hot, "hot"),
     (Step::Prepare, "prepare"),
     (Step::Squares, "squares"),
     (Step::Gather, "gather"),
@@ -328,6 +350,7 @@ impl Deepener {
         {
             self.sheet(gpu, name, small, format);
         }
+        self.sheet(gpu, "hot", (small.0.div_ceil(4), small.1.div_ceil(4)), LIGHT);
         self.sheet(gpu, "squares", (small.0.div_ceil(8), small.1.div_ceil(8)), FLAT);
         let gone = || EngineError::Lost("no picture for depth".into());
         let v = |s: &Self, n: &str| s.view(n).ok_or_else(gone);
@@ -348,7 +371,9 @@ impl Deepener {
                 _ => 0.0,
             };
             let table = table(gpu, &taps);
-            run(gpu, Step::Prepare, &[&ready], &[Some(&small_v), Some(&depth_v)], &little(go), None);
+            let hot = v(self, "hot")?;
+            run(gpu, Step::Hot, &[&hot], &[Some(&small_v)], &little(go), None);
+            run(gpu, Step::Prepare, &[&ready], &[Some(&small_v), Some(&depth_v), Some(&hot)], &little(go), None);
             run(gpu, Step::Squares, &[&squares], &[Some(&ready)], &little(go), None);
             // In parts, because a phone stops a card that works too long at once.
             let rows =

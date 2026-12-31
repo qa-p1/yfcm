@@ -106,6 +106,10 @@ impl Live {
         self.last = None;
     }
 
+    pub fn knows_depth(&self) -> bool {
+        self.engine.knows_depth()
+    }
+
     pub fn look(&self) -> &Look {
         &self.look
     }

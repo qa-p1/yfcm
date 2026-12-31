@@ -184,6 +184,25 @@ pub fn by_hand(photo: &Picture, marks: &Marks) -> Grey {
     Grey { wide: s.wide as u32, high: s.high as u32, cells }
 }
 
+/// Marks for the live picture, where nothing has time to grow: an oval with a soft edge. Colours find the edge afterwards.
+pub fn sketch(marks: &Marks) -> Grey {
+    let (wide, high) = (96usize, 96usize);
+    let oval = marks.oval.filter(|o| o.iter().all(|v| v.is_finite()));
+    let own = marks.ground.map_or(NEAR, |g| oval.map_or(NEAR, |o| ground((o[1] + o[3].abs()).min(1.0), g).max(0.45)));
+    let cells = (0..wide * high)
+        .map(|i| {
+            let (x, y) = (((i % wide) as f32 + 0.5) / wide as f32, ((i / wide) as f32 + 0.5) / high as f32);
+            let behind = marks.ground.map_or(FAR, |g| ground(y, g));
+            let k = oval.map_or(0.0, |[a, b, w, h]| {
+                let r = ((x - a) / w.abs().max(0.01)).hypot((y - b) / h.abs().max(0.01));
+                1.0 - ((r - 0.85) / 0.35).clamp(0.0, 1.0)
+            });
+            ((behind + (own - behind) * k * k * (3.0 - 2.0 * k)) * 255.0 + 0.5) as u8
+        })
+        .collect();
+    Grey { wide: wide as u32, high: high as u32, cells }
+}
+
 /// Depth that the camera knew, with what a person drew over it. `sharp` is the depth of what is in focus.
 pub fn corrected(base: &Grey, marks: &Marks, sharp: f32) -> Grey {
     let size = (base.wide as usize, base.high as usize);
@@ -281,6 +300,22 @@ mod tests {
         assert_eq!(corrected(&base, &m(false, 0.2), 0.8).at(0.2, 0.5), 204.0);
         assert_eq!(corrected(&base, &m(true, 0.8), 0.8).at(0.8, 0.5), 40.0);
         assert_eq!(corrected(&base, &m(true, 0.8), 0.8).at(0.8, 0.05), 200.0);
+    }
+
+    #[test]
+    fn a_sketch_is_near_in_the_oval_and_far_beside_it() {
+        let d = sketch(&Marks { oval: Some([0.4, 0.5, 0.2, 0.3]), ..Marks::default() });
+        assert!(d.at(0.4, 0.5) > 215.0 && d.at(0.9, 0.5) < 50.0 && d.at(0.4, 0.05) < 50.0);
+        assert_eq!(sketch(&Marks::default()).cells.iter().max(), sketch(&Marks::default()).cells.iter().min());
+    }
+
+    #[test]
+    fn a_picture_of_depth_turns_as_photos_do() {
+        let g = Grey { wide: 3, high: 2, cells: vec![1, 2, 3, 4, 5, 6] };
+        assert_eq!(g.turned(1, false).cells, [4, 1, 5, 2, 6, 3]);
+        assert_eq!(g.turned(3, false).cells, [3, 6, 2, 5, 1, 4]);
+        assert_eq!(g.turned(2, false).cells, [6, 5, 4, 3, 2, 1]);
+        assert_eq!(g.turned(0, true).cells, [3, 2, 1, 6, 5, 4]);
     }
 
     #[test]

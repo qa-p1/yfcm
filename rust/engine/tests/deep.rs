@@ -204,6 +204,27 @@ fn small_lights_grow_into_the_shape() {
 }
 
 #[test]
+fn a_wall_in_the_sun_stays_as_it_is() {
+    let mut e = Engine::new().unwrap();
+    // The left half is nearly white, with thin lines, the right one is dark.
+    let light = light(|x, y| {
+        let v = if x < 600 { if (x + y) % 40 < 3 { 1.3 } else { 0.55 } } else { 0.05 };
+        [v; 3]
+    });
+    let sharp = develop(&mut e, &light, "{}", (W, H));
+    let p = develop(&mut e, &light, r#"{"f":1.2,"y":0.6}"#, (W, H));
+    show("sun", &p);
+    let part = |p: &Picture, from: u32, to: u32| mean(p, |x, y| x >= from && x < to && y < 200, |c| c[1]);
+    assert!(
+        (part(&p, 100, 500) - part(&sharp, 100, 500)).abs() < 0.07,
+        "{} {}",
+        part(&p, 100, 500),
+        part(&sharp, 100, 500)
+    );
+    assert!((part(&p, 660, 900) - part(&sharp, 660, 900)).abs() < 0.03, "{}", part(&p, 660, 900));
+}
+
+#[test]
 fn the_ground_behind_somebody_can_be_another_one() {
     let mut e = Engine::new().unwrap();
     let light = scene();

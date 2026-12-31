@@ -77,7 +77,7 @@ class _State extends ConsumerWidget {
     final name = [?ref.watch(chosenProvider)?.name, ?second].join(' + ');
     final timer = settings.pick(timerSetting).toInt();
     final shape = settings.pick(shapeSetting);
-    final photo = ref.watch(modeProvider.select((m) => m.press == null));
+    final photo = ref.watch(modeProvider.select((m) => m.id == photoMode.id));
     // It can be switched off here, and then it stays to be switched on again.
     final night = s.dark && s.runs && photo && (ref.watch(nightProvider) > 0 || !settings.pick(nightSetting));
     final words = [

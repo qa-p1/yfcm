@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'photo.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bare`, `draw`, `easel`, `eight`
+// These functions are ignored because they are not marked as `pub`: `bare_of`, `bare`, `draw`, `easel`, `eight`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Easel`
 
 /// Opens the original of `d`, or the originals when its recipe joins several. Nothing else of the recipe matters yet. `enough` is the longest side that will be looked at.

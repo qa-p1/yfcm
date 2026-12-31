@@ -69,6 +69,7 @@ class CaptureState {
     this.raw = false,
     this.aperture,
     this.turned = 0,
+    this.depth = false,
   });
 
   final CaptureStatus status;
@@ -99,6 +100,9 @@ class CaptureState {
   /// Quarters clockwise that things on the screen turn to stand upright, however the device is held.
   final int turned;
 
+  /// The frames come with how far away everything is. It was asked for, and this lens can do it.
+  final bool depth;
+
   bool get runs => status == CaptureStatus.running;
 
   CaptureState copyWith({
@@ -115,6 +119,7 @@ class CaptureState {
     bool? raw,
     double? aperture,
     int? turned,
+    bool? depth,
   }) => CaptureState(
     status: status ?? this.status,
     wide: wide ?? this.wide,
@@ -124,6 +129,7 @@ class CaptureState {
     raw: raw ?? this.raw,
     aperture: aperture ?? this.aperture,
     turned: turned ?? this.turned,
+    depth: depth ?? this.depth,
     iso: iso ?? this.iso,
     shutter: shutter ?? this.shutter,
     focusing: focusing ?? this.focusing,
@@ -144,6 +150,7 @@ class CaptureSettings {
     this.locked = false,
     this.natural = false,
     this.hold,
+    this.depth = false,
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -163,6 +170,9 @@ class CaptureSettings {
   /// the device.
   final double? hold;
 
+  /// How far away things are is wanted with each frame and each photo, where the device knows it.
+  final bool depth;
+
   CaptureSettings copyWith({
     double? zoom,
     double? ev,
@@ -172,6 +182,7 @@ class CaptureSettings {
     bool? locked,
     bool? natural,
     double? Function()? hold,
+    bool? depth,
   }) => CaptureSettings(
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
@@ -181,6 +192,7 @@ class CaptureSettings {
     locked: locked ?? this.locked,
     natural: natural ?? this.natural,
     hold: hold == null ? this.hold : hold(),
+    depth: depth ?? this.depth,
   );
 }
 

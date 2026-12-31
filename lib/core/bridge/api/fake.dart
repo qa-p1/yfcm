@@ -34,6 +34,9 @@ class FakeShape {
   /// Somebody stands in the scene, this far from its left side.
   final double? person;
 
+  /// It says how far away things are.
+  final bool depth;
+
   const FakeShape({
     required this.scene,
     required this.lens,
@@ -41,10 +44,12 @@ class FakeShape {
     required this.ev,
     required this.flash,
     this.person,
+    required this.depth,
   });
 
   @override
-  int get hashCode => scene.hashCode ^ lens.hashCode ^ focus.hashCode ^ ev.hashCode ^ flash.hashCode ^ person.hashCode;
+  int get hashCode =>
+      scene.hashCode ^ lens.hashCode ^ focus.hashCode ^ ev.hashCode ^ flash.hashCode ^ person.hashCode ^ depth.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -56,5 +61,6 @@ class FakeShape {
           focus == other.focus &&
           ev == other.ev &&
           flash == other.flash &&
-          person == other.person;
+          person == other.person &&
+          depth == other.depth;
 }

@@ -162,6 +162,31 @@ impl Fake {
         Ok(feed.clone())
     }
 
+    /// How far away everything in the feed is, as a phone with two lenses would say it: small, and a little soft.
+    pub fn depth(s: &FakeSettings, seconds: f32) -> crate::Grey {
+        let view = Self::view(s, seconds);
+        let (wide, high) = (192, 144);
+        let mut all = vec![0.0f32; (wide * high) as usize];
+        for (i, to) in all.iter_mut().enumerate() {
+            let (x, y) = (i as u32 % wide, i as u32 / wide);
+            let someone = s.person.is_some_and(|at| person(&view, at, 1.0, s.pan, x, y, (wide, high)).is_some());
+            let (_, v) = view.at((x as f32 + 0.5) / wide as f32, (y as f32 + 0.5) / high as f32);
+            // A street that comes nearer from the middle of the scene on.
+            *to = if someone { 0.9 } else { 0.14 + (v - 0.55).max(0.0) * 1.6 };
+        }
+        let at =
+            |x: i32, y: i32| all[(y.clamp(0, high as i32 - 1) * wide as i32 + x.clamp(0, wide as i32 - 1)) as usize];
+        let cells = (0..wide as i32 * high as i32)
+            .map(|i| {
+                let (x, y) = (i % wide as i32, i / wide as i32);
+                let sum: f32 =
+                    (-1..=1).flat_map(|j| (-1..=1).map(move |i| (i, j))).map(|(i, j)| at(x + i, y + j)).sum();
+                (sum / 9.0 * 255.0).min(255.0) as u8
+            })
+            .collect();
+        crate::Grey { wide, high, cells }
+    }
+
     /// A photo at full size, as the phone would save it.
     pub fn photo(&mut self, s: &FakeSettings, seconds: f32) -> Result<Picture, EngineError> {
         let (light, look) = self.look(s);

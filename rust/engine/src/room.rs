@@ -226,9 +226,13 @@ impl Engine {
         self.deep.moving = moving;
     }
 
+    pub fn knows_depth(&self) -> bool {
+        self.deep.seen.is_some()
+    }
+
     /// The light with what depth does to it: blur, another ground, a flash that dies on its way. Nothing when the look
     /// wants none of it, and then no step more is made than ever.
-    fn deepened(&mut self, source: &Source, look: &Look, shot: &Shot) -> Result<Option<Source>, EngineError> {
+    pub fn deepened(&mut self, source: &Source, look: &Look, shot: &Shot) -> Result<Option<Source>, EngineError> {
         let Some(plan) = self.deep.plan(look.deep.as_ref()) else { return Ok(None) };
         let (t, s) = (shot.view.turn, source.size);
         let along = (t[0] * s.0 as f32).hypot(t[2] * s.1 as f32) / shot.size.0.max(1) as f32;

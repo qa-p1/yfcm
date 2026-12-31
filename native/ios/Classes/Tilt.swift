@@ -24,3 +24,38 @@ final class Tilt: NSObject, FlutterStreamHandler {
     return nil
   }
 }
+
+/// Each time the phone is shaken: how strong, 0 to 1. It runs only while an instant photo comes. Shaking means that the
+/// push turns around twice within half a second, so a step or a bump is not one.
+final class Shake: NSObject, FlutterStreamHandler {
+  private let motion = CMMotionManager()
+  private var last = CMAcceleration(x: 0, y: 0, z: 0)
+  private var turns: [TimeInterval] = []
+
+  func onListen(withArguments _: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    guard motion.isDeviceMotionAvailable else { return nil }
+    turns = []
+    last = CMAcceleration(x: 0, y: 0, z: 0)
+    motion.deviceMotionUpdateInterval = 1 / 50
+    motion.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
+      // Without gravity, in g.
+      guard let self, let m else { return }
+      let a = m.userAcceleration
+      let much = (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot()
+      guard much > 1.1 else { return }
+      let along = a.x * self.last.x + a.y * self.last.y + a.z * self.last.z
+      self.last = a
+      guard along < 0 else { return }
+      self.turns = self.turns.filter { m.timestamp - $0 < 0.5 } + [m.timestamp]
+      guard self.turns.count >= 2 else { return }
+      self.turns = []
+      events(min(1, (much - 1.1) / 2))
+    }
+    return nil
+  }
+
+  func onCancel(withArguments _: Any?) -> FlutterError? {
+    motion.stopDeviceMotionUpdates()
+    return nil
+  }
+}

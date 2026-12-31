@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/beside.dart';
 import '../core/capture/capture.dart';
 import '../core/capture/native.dart';
 import '../core/darkroom.dart';
@@ -19,6 +20,9 @@ import '../core/look/place.dart';
 import '../core/looks.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
+import '../core/shots.dart';
+import '../core/closet.dart';
+import '../core/slots.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'controls.dart';
@@ -56,6 +60,19 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     _buttons = ref.read(captureProvider).buttons.listen((b) {
       if (mounted && b == Press.down && ModalRoute.of(context)!.isCurrent) _shooter.press();
     });
+    // There is a minute that comes twice a day.
+    ref.listenManual(shotsProvider, (before, now) {
+      final t = now.firstOrNull?.taken;
+      if (before == null || now.length <= before.length || t == null) return;
+      if (t.hour % 12 != 11 || t.minute != 11 || DateTime.now().difference(t).inMinutes > 1) return;
+      if (!ref.read(closetProvider).find('wish')) return;
+      showYfToast(
+        context,
+        'You found wish 11.',
+        action: 'See it',
+        onAction: () => unawaited(context.push('/shelf/wish')),
+      );
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_shooter.open());
       unawaited(ref.read(darkroomProvider.notifier).resume());
@@ -81,11 +98,20 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     const SingleActivator(LogicalKeyboardKey.keyT): () => toolOf('timer')!.next(ref),
     const SingleActivator(LogicalKeyboardKey.keyG): () => toolOf('grid')!.next(ref),
     const SingleActivator(LogicalKeyboardKey.keyR): () => unawaited(_shooter.turnAround()),
+    const SingleActivator(LogicalKeyboardKey.keyL): () => ref.read(chosenProvider.notifier).luck(),
+    const SingleActivator(LogicalKeyboardKey.keyB): () =>
+        ref.remember(bodyViewSetting, !ref.read(settingsProvider).pick(bodyViewSetting)),
+    const SingleActivator(LogicalKeyboardKey.keyA): () => unawaited(context.push('/all')),
+    const SingleActivator(LogicalKeyboardKey.keyV): () {
+      final beside = ref.read(besideProvider.notifier);
+      ref.read(besideProvider).open ? beside.close() : beside.open();
+    },
     const SingleActivator(LogicalKeyboardKey.keyC): () => unawaited(context.push('/shelf')),
     const SingleActivator(LogicalKeyboardKey.tab, control: true): () => _show(controls: !_controls),
     const SingleActivator(LogicalKeyboardKey.escape): () {
       _show(controls: false);
       _shooter.letGo();
+      ref.read(besideProvider.notifier).close();
     },
     for (final (i, k) in const [
       LogicalKeyboardKey.digit1,
@@ -113,12 +139,20 @@ class _CameraPageState extends ConsumerState<CameraPage> {
         bindings: _keys,
         child: Focus(
           autofocus: true,
+          onKeyEvent: _held,
+          // Another page that opens meanwhile hears the end of the key, and this one does not.
+          onFocusChange: (has) {
+            if (!has && mounted) ref.read(besideProvider.notifier).bare(on: false);
+          },
           child: Scaffold(
             backgroundColor: CameraColours.ground,
             body: BackdropGroup(
               child: LayoutBuilder(
                 builder: (context, box) {
                   final side = MediaQuery.paddingOf(context);
+                  final back = ref.watch(bodyViewProvider);
+                  if (back != null && ref.setting(bodyViewSetting))
+                    return _fromBehind(context, back, box.biggest, side);
                   return box.maxWidth > box.maxHeight
                       ? _lying(context, box.biggest, side)
                       : _upright(context, box.biggest, side);
@@ -131,7 +165,49 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     ),
   );
 
-  Widget _picture() => LiveArea(onUp: () => _show(controls: true), small: _part != null);
+  /// X held down shows the picture without its look.
+  KeyEventResult _held(FocusNode _, KeyEvent e) {
+    if (e.logicalKey != LogicalKeyboardKey.keyX || e is KeyRepeatEvent) return KeyEventResult.ignored;
+    ref.read(besideProvider.notifier).bare(on: e is KeyDownEvent);
+    return KeyEventResult.handled;
+  }
+
+  Widget _pictureOrWhy({ValueChanged<int>? onSide}) {
+    final status = ref.watch(shooterProvider.select((s) => s.capture.status));
+    final there = const {CaptureStatus.closed, CaptureStatus.opening, CaptureStatus.running}.contains(status);
+    return there
+        ? _picture(onSide: onSide)
+        : NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings()));
+  }
+
+  /// The whole page is the back of the camera in use. The controls come over it as they always do.
+  Widget _fromBehind(BuildContext context, BodyView back, Size page, EdgeInsets side) => Stack(
+    children: [
+      Positioned.fill(
+        child: back(
+          // A finger pulls the whole body along. A mouse is quicker than that, and the picture notices its swipe first.
+          picture: _pictureOrWhy(onSide: ref.read(chosenProvider.notifier).step),
+          onControls: () => _show(controls: !_controls),
+          covered: _controls,
+        ),
+      ),
+      ..._over(
+        context,
+        Offset.zero & page,
+        Rect.fromLTRB(
+          max(8, page.width / 2 - 230),
+          0,
+          min(page.width - 8, page.width / 2 + 230),
+          page.height - side.bottom - 8,
+        ),
+        page.height * 0.62,
+        none: false,
+      ),
+    ],
+  );
+
+  Widget _picture({ValueChanged<int>? onSide}) =>
+      LiveArea(onUp: () => _show(controls: true), onSide: onSide, small: _part != null);
 
   /// The part whose editor is open. Then the whole picture stands small above it, so that all of the work is seen.
   PartTool? get _part {
@@ -304,11 +380,11 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   }
 
   /// What comes and goes over the picture: a reason why there is none, a word about a trouble, the controls.
-  List<Widget> _over(BuildContext context, Rect picture, Rect panel, double most) {
+  List<Widget> _over(BuildContext context, Rect picture, Rect panel, double most, {bool none = true}) {
     final status = ref.watch(shooterProvider.select((s) => s.capture.status));
-    final none = !const {CaptureStatus.closed, CaptureStatus.opening, CaptureStatus.running}.contains(status);
+    final missing = !const {CaptureStatus.closed, CaptureStatus.opening, CaptureStatus.running}.contains(status);
     return [
-      if (none)
+      if (none && missing)
         Positioned.fromRect(
           rect: picture,
           child: NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings())),

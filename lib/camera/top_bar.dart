@@ -10,6 +10,7 @@ import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
+import 'more_tools.dart';
 import 'tools.dart';
 
 /// Small controls at the sides, and in the middle what is not as usual. Holding it lets people choose the controls.
@@ -67,7 +68,8 @@ class _State extends ConsumerWidget {
     final s = ref.watch(
       shooterProvider.select((s) => (dark: s.capture.dark, hot: s.capture.hot, ev: s.ev, runs: s.capture.runs)),
     );
-    final name = ref.watch(chosenProvider)?.name;
+    final second = ref.watch(secondProvider)?.camera.name;
+    final name = [?ref.watch(chosenProvider)?.name, ?second].join(' + ');
     final timer = settings.pick(timerSetting).toInt();
     final shape = settings.pick(shapeSetting);
     final words = [
@@ -89,7 +91,7 @@ class _State extends ConsumerWidget {
             AnimatedSwitcher(
               duration: pace(context, 200),
               child: Text(
-                name ?? '',
+                name,
                 key: ValueKey(name),
                 style: YfType.strong.copyWith(color: CameraColours.ink),
               ),
@@ -117,18 +119,19 @@ Future<void> chooseTopBar(BuildContext context) => showYfSheet<void>(
           Text('Up to five controls, one tap away.', style: YfType.body.copyWith(color: context.yf.inkSoft)),
           const SizedBox(height: 12),
           for (final t in tools)
-            YfSwitchRow(
-              icon: t.icon(t.choices.keys.last),
-              title: t.name,
-              value: now.contains(t.id),
-              onChanged: now.contains(t.id) || now.length < 5
-                  ? (on) => ref.remember(topBarSetting, [
-                      for (final id in now)
-                        if (id != t.id) id,
-                      if (on) t.id,
-                    ])
-                  : null,
-            ),
+            if (t is! PanelTool)
+              YfSwitchRow(
+                icon: t.icon(t.choices.keys.last),
+                title: t.name,
+                value: now.contains(t.id),
+                onChanged: now.contains(t.id) || now.length < 5
+                    ? (on) => ref.remember(topBarSetting, [
+                        for (final id in now)
+                          if (id != t.id) id,
+                        if (on) t.id,
+                      ])
+                    : null,
+              ),
           const SizedBox(height: 8),
           YfQuietButton(
             label: 'Numbers of this camera',

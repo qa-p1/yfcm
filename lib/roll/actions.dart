@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/bridge/api/photo.dart' as rust;
-import '../core/cameras.dart';
+import '../core/closet.dart';
 import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/share.dart';
@@ -87,7 +87,7 @@ class _Details extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.yf;
-    final camera = (ref.watch(camerasProvider).value ?? const []).where((c) => c.id == shot.camera).firstOrNull;
+    final all = ref.watch(cameraByIdProvider), camera = all[shot.camera] ?? all[shot.camera.split('~').first];
     String two(int n) => '$n'.padLeft(2, '0');
     return FutureBuilder(
       future: rust.facts(path: shot.viewPath),

@@ -32,6 +32,9 @@ class Camera {
     required this.group,
     required this.year,
     required this.note,
+    this.words = '',
+    this.seen = const [],
+    this.of,
     required this.body,
     this.p = const {},
     this.flash = 'none',
@@ -49,6 +52,8 @@ class Camera {
     group: j['group'] as String,
     year: j['year'] as int,
     note: j['note'] as String,
+    words: (j['words'] as String?) ?? '',
+    seen: [...?(j['seen'] as List<dynamic>?)?.cast<String>()],
     body: BodyLook.read(j['body'] as List<dynamic>),
     p: (j['p'] as Map<String, dynamic>?) ?? const {},
     flash: (j['flash'] as String?) ?? 'none',
@@ -65,6 +70,15 @@ class Camera {
   final String group;
   final int year;
   final String note;
+
+  /// What else a person may look for: moods, places, colours, things to photograph.
+  final String words;
+
+  /// The five sample pictures that suit it, by their names in `assets/samples`, the best one first.
+  final List<String> seen;
+
+  /// The camera that this one is a version of.
+  final String? of;
   final BodyLook body;
 
   /// The look, as in `docs/cameras.md`. The engine reads it.
@@ -76,6 +90,27 @@ class Camera {
   final String? lens;
   final String? mode;
   final double? fps;
+
+  /// The same camera under a name that the person gave.
+  Camera version({required String id, required String name}) => Camera(
+    id: id,
+    name: name,
+    group: group,
+    year: year,
+    note: note,
+    words: '$words ${this.name}',
+    seen: seen,
+    of: this.id,
+    body: body,
+    p: p,
+    flash: flash,
+    stamp: stamp,
+    frame: frame,
+    aspect: aspect,
+    lens: lens,
+    mode: mode,
+    fps: fps,
+  );
 
   bool get films => group == 'video';
 

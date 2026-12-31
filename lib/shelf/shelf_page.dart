@@ -1,190 +1,218 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
-import '../core/cameras.dart';
-import '../core/looks.dart';
-import '../core/settings.dart';
 import '../core/slots.dart';
 import '../core/widgets/glass.dart';
+import 'cameras_list.dart';
+import 'grow.dart';
 
-const _groups = {
-  'compact': 'Compact', 'phone': 'Phone', 'film': 'Film', 'disposable': 'One use', 'toy': 'Toy', //
-  'instant': 'Instant', 'mono': 'Black and white', 'medium': 'Medium format', 'special': 'Special', 'video': 'Video',
-};
+/// The three pages of the shelf.
+enum ShelfTab {
+  cameras('Cameras'),
+  frames('Frames'),
+  yours('Yours');
 
-/// All cameras in a sheet that follows the finger, with the picture still live above it.
+  const ShelfTab(this.label);
+  final String label;
+}
+
+/// Everything there is to put on a picture, in a sheet that follows the finger. The picture stays live above it, or beside
+/// it where there is room.
 class ShelfPage extends ConsumerStatefulWidget {
-  const ShelfPage({super.key});
+  const ShelfPage({super.key, this.tab = ShelfTab.cameras, this.onClose});
+  final ShelfTab tab;
+
+  /// Set when it stands as a panel of another page. Then it fills its box and is no page of its own.
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<ShelfPage> createState() => _ShelfPageState();
 }
 
 class _ShelfPageState extends ConsumerState<ShelfPage> {
-  String? _group;
+  late var _tab = widget.tab;
+  final _sheet = DraggableScrollableController();
+  final _alone = ScrollController();
+  bool _left = false;
+
+  static const _low = 0.3, _usual = 0.6, _high = 0.94;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: yfTheme(YfBrand.yfcm.dark),
-    child: Builder(
-      builder: (context) {
-        final p = context.yf;
-        final all = ref.watch(camerasProvider).value ?? const <Camera>[];
-        final shown = [
-          for (final c in all)
-            if (_group == null || c.group == _group) c,
-        ];
-        return DraggableScrollableSheet(
-          initialChildSize: 0.56,
-          minChildSize: 0.3,
-          maxChildSize: 0.94,
-          snap: true,
-          expand: true,
-          shouldCloseOnMinExtent: true,
-          builder: (context, scroll) => NotificationListener<DraggableScrollableNotification>(
-            onNotification: (n) {
-              if (n.extent <= n.minExtent + 0.01 && context.canPop()) context.pop();
-              return false;
-            },
-            child: Material(
-              color: p.bg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              clipBehavior: Clip.antiAlias,
-              child: CustomScrollView(
-                controller: scroll,
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text('Cameras', style: YfType.heading.copyWith(color: p.ink)),
-                          ),
-                          GlassButton(icon: Ph.x, label: 'Close', size: 44, onTap: context.pop),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                      child: Row(
-                        spacing: 6,
-                        children: [
-                          for (final g in <String?>[null, ..._groups.keys])
-                            Tap(
-                              label: g == null ? 'All' : _groups[g]!,
-                              selected: g == _group,
-                              round: 14,
-                              tip: false,
-                              onTap: () => setState(() => _group = g),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  color: g == _group ? p.accent : p.raised,
-                                ),
-                                child: Text(
-                                  g == null ? 'All' : _groups[g]!,
-                                  style: YfType.strong.copyWith(color: g == _group ? p.onAccent : p.ink),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.paddingOf(context).bottom),
-                    sliver: SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 190,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        mainAxisExtent: MediaQuery.textScalerOf(context).scale(76) + 100,
-                      ),
-                      itemCount: shown.length,
-                      itemBuilder: (_, i) => _Card(shown[i]),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
+  void dispose() {
+    _sheet.dispose();
+    _alone.dispose();
+    super.dispose();
+  }
 
-class _Card extends ConsumerWidget {
-  const _Card(this.camera);
-  final Camera camera;
+  void _close() {
+    if (widget.onClose case final close?) return close();
+    if (_left || !context.canPop()) return;
+    _left = true;
+    context.pop();
+  }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void _pull(DragUpdateDetails d) {
+    if (_sheet.isAttached) _sheet.jumpTo((_sheet.size - _sheet.pixelsToSize(d.delta.dy)).clamp(0.05, _high));
+  }
+
+  void _let(DragEndDetails d) {
+    if (!_sheet.isAttached) return;
+    final v = -_sheet.pixelsToSize(d.velocity.pixelsPerSecond.dy);
+    final to = _sheet.size + v * 0.18;
+    if (to < (_low + _usual) / 2 - 0.05) return _close();
+    _go(to > (_usual + _high) / 2 ? _high : _usual);
+  }
+
+  void _go(double size) {
+    if (!_sheet.isAttached || _sheet.size == size) return;
+    if (context.yfCalm) return _sheet.jumpTo(size);
+    _sheet.animateTo(size, duration: const Duration(milliseconds: 380), curve: YfMotion.curve);
+  }
+
+  Widget _body(BuildContext context, ScrollController scroll, {required bool panel}) {
     final p = context.yf;
-    final on = ref.watch(chosenProvider.select((c) => c?.id == camera.id));
-    final hearts = ref.setting(favourites);
-    final heart = hearts.contains(camera.id);
-    return Stack(
+    final frames = ref.watch(framesPageProvider), yours = ref.watch(yoursPageProvider);
+    final tabs = [
+      for (final t in ShelfTab.values)
+        if (switch (t) {
+          ShelfTab.cameras => true,
+          ShelfTab.frames => frames != null,
+          ShelfTab.yours => yours != null,
+        })
+          t,
+    ];
+    final tab = tabs.contains(_tab) ? _tab : ShelfTab.cameras;
+    final head = Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Positioned.fill(
-          child: Tap(
-            label: '${camera.name}, ${camera.year}. ${camera.note}',
-            selected: on,
-            round: 22,
-            tip: false,
-            onTap: () => ref.read(chosenProvider.notifier).use(camera),
+        if (!panel)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
             child: Container(
-              width: double.infinity,
-              height: double.infinity,
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-              decoration: BoxDecoration(
-                color: on ? p.accentSoft : p.surface,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: on ? p.accent : p.line),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: Center(child: ref.watch(bodyPictureProvider)(camera, 96))),
-                  Text('${camera.name}  ${camera.year}', style: YfType.strong.copyWith(color: p.ink)),
-                  Text(
-                    camera.note,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: YfType.small.copyWith(color: p.inkSoft),
-                  ),
-                ],
-              ),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2)),
             ),
           ),
-        ),
-        Positioned(
-          right: 2,
-          top: 2,
-          child: Tap(
-            label: heart ? 'Take the heart away from ${camera.name}' : 'Heart for ${camera.name}',
-            onTap: () {
-              HapticFeedback.selectionClick();
-              ref.remember(favourites, [
-                for (final h in hearts)
-                  if (h != camera.id) h,
-                if (!heart) camera.id,
-              ]);
-            },
-            child: Icon(heart ? PhFill.heart : Ph.heart, size: 20, color: heart ? p.accentText : p.inkFaint),
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, panel ? 14 : 10, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: tabs.length == 1
+                    ? Text('Cameras', style: YfType.heading.copyWith(color: p.ink))
+                    : YfSegmented<ShelfTab>(
+                        values: tabs,
+                        labels: [for (final t in tabs) t.label],
+                        value: tab,
+                        onChanged: (t) => setState(() => _tab = t),
+                      ),
+              ),
+              const SizedBox(width: 8),
+              GlassButton(icon: Ph.x, label: 'Close', size: 44, onTap: _close),
+            ],
           ),
         ),
       ],
+    );
+    return Material(
+      color: p.bg,
+      borderRadius: widget.onClose != null
+          ? BorderRadius.circular(20)
+          : panel
+          ? const BorderRadius.horizontal(right: Radius.circular(28))
+          : const BorderRadius.vertical(top: Radius.circular(28)),
+      clipBehavior: Clip.antiAlias,
+      child: BackdropGroup(
+        child: SafeArea(
+          top: panel,
+          bottom: false,
+          right: false,
+          child: Column(
+            children: [
+              if (panel)
+                head
+              else
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: _pull,
+                  onVerticalDragEnd: _let,
+                  child: head,
+                ),
+              Expanded(
+                child: TweenAnimationBuilder(
+                  key: ValueKey(tab),
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: pace(context, 220),
+                  curve: Curves.easeOut,
+                  builder: (_, v, child) => Opacity(opacity: v, child: child),
+                  child: switch (tab) {
+                    ShelfTab.cameras => CamerasList(scroll: scroll, onSearch: () => _go(_high)),
+                    ShelfTab.frames => frames!(scroll),
+                    ShelfTab.yours => yours!(scroll),
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final page = MediaQuery.sizeOf(context), panel = hasPanel(page);
+    return Theme(
+      data: yfTheme(YfBrand.yfcm.dark),
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): _close},
+        child: Focus(
+          autofocus: widget.onClose == null,
+          child: ScrollConfiguration(
+            // A mouse pulls the sheet and the rows as a finger does.
+            behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+            child: Builder(
+              builder: (context) => widget.onClose != null
+                  ? _body(context, _alone, panel: true)
+                  : Stack(
+                      children: [
+                        // A tap on the picture closes the shelf.
+                        Positioned.fill(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            excludeFromSemantics: true,
+                            onTap: _close,
+                          ),
+                        ),
+                        if (panel)
+                          Positioned.fromRect(rect: shelfRoom(page), child: _body(context, _alone, panel: true))
+                        else
+                          DraggableScrollableSheet(
+                            controller: _sheet,
+                            initialChildSize: _usual,
+                            minChildSize: 0.05,
+                            maxChildSize: _high,
+                            snap: true,
+                            snapSizes: const [_low, _usual],
+                            builder: (context, scroll) => NotificationListener<DraggableScrollableNotification>(
+                              onNotification: (n) {
+                                if (n.extent < _low - 0.06) _close();
+                                return false;
+                              },
+                              child: _body(context, scroll, panel: false),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

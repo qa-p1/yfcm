@@ -20,6 +20,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     registrar.addMethodCallDelegate(me, channel: door)
     FlutterEventChannel(name: "yfcm/states", binaryMessenger: registrar.messenger()).setStreamHandler(me)
     FlutterEventChannel(name: "yfcm/tilt", binaryMessenger: registrar.messenger()).setStreamHandler(Tilt())
+    FlutterEventChannel(name: "yfcm/shake", binaryMessenger: registrar.messenger()).setStreamHandler(Shake())
   }
 
   private init(_ registrar: FlutterPluginRegistrar) {

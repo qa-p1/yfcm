@@ -52,7 +52,7 @@ class BodyPlan {
       ui.Canvas(rec),
       px,
       s.look,
-      id: fronts.containsKey(s.id) ? s.id : '',
+      id: fronts.containsKey(s.id) || hiddenFronts.containsKey(s.id) ? s.id : '',
       flashes: s.flashes,
       // A half frame stands upright in every camera.
       ratio: s.shape < 1 ? s.shape : 1 / s.shape,
@@ -127,6 +127,10 @@ class BodyPainter extends CustomPainter {
     _plan(sketch, scale * ratio).paint(canvas, state, layer);
     canvas.restore();
   }
+
+  /// A drawing takes no finger: the live picture lies under the moving parts.
+  @override
+  bool hitTest(ui.Offset position) => false;
 
   @override
   bool shouldRepaint(BodyPainter old) =>

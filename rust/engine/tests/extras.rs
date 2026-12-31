@@ -320,3 +320,44 @@ fn a_picture_pressed_together_is_stretched_again() {
     // The other tests need this engine to go on.
     assert!(make(&mut e, &s, &json!({}), (40, 30), 1).wide == 40);
 }
+
+#[test]
+fn two_cameras_on_one_picture_lie_between_both() {
+    let mut e = Engine::new().unwrap();
+    let source = common::source(&e, "day");
+    let cameras = common::cameras();
+    let p = |id: &str| cameras.iter().find(|c| c.id == id).unwrap().p.quiet();
+    let shot = Shot::new(240, 180, 1);
+    let mut make = |mix: Option<f32>, own: f32| {
+        let mut r = Recipe::of(&cameras[0], 1);
+        (r.p, r.strength) = (p("velour"), own);
+        r.second = mix.map(|mix| yfcm_core::parts::Second {
+            camera: "drain".into(),
+            p: p("drain"),
+            look: None,
+            strength: 1.0,
+            mix,
+        });
+        e.develop(&source, &Look::of(&e.gpu.clone(), &r), &shot).unwrap()
+    };
+    let (first, none, half, all) = (make(None, 1.0), make(Some(0.0), 1.0), make(Some(0.5), 1.0), make(Some(1.0), 1.0));
+    let weak = make(Some(0.5), 0.0);
+    let away = |a: &yfcm_engine::Picture, b: &dyn Fn(u32, u32) -> [f32; 3]| {
+        let sum: f32 = (0..240 * 180)
+            .map(|i| {
+                let (a, b) = (a.at(i % 240, i / 240), b(i % 240, i / 240));
+                (0..3).map(|c| (a[c] - b[c]).abs()).sum::<f32>() / 3.0
+            })
+            .sum();
+        sum / (240.0 * 180.0)
+    };
+    assert!(away(&none, &|x, y| first.at(x, y)) < 0.002);
+    assert!(away(&all, &|x, y| first.at(x, y)) > 0.05);
+    let middle = |x, y| {
+        let (a, b) = (first.at(x, y), all.at(x, y));
+        [0, 1, 2].map(|c| (a[c] + b[c]) / 2.0)
+    };
+    assert!(away(&half, &middle) < 0.02, "{}", away(&half, &middle));
+    // The strength of the first camera is its own.
+    assert!(away(&weak, &middle) > 0.02);
+}

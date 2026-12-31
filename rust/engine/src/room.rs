@@ -18,6 +18,15 @@ const BAND: u32 = 3_000_000;
 const NEAR_WIDE: u32 = 500;
 const FAR_WIDE: u32 = 180;
 
+/// How two looks share one picture.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Beside {
+    /// The first one up to `at` (0 to 1 across), then the second. `soft` is the width of the step between them.
+    Line { at: f32, soft: f32 },
+    /// 0 is all of the first, 1 all of the second.
+    Mix(f32),
+}
+
 /// Draws. One engine draws one thing at a time; clone it (cheap) to develop a photo while the live picture runs.
 pub struct Engine {
     pub gpu: Arc<Gpu>,
@@ -173,6 +182,45 @@ impl Engine {
     pub fn rest(&mut self) {
         self.pool.clear();
         self.drawn.clear();
+    }
+
+    /// Draws two looks of the same moment: `left` up to a line and `right` behind it, or both mixed.
+    pub fn paint_beside(
+        &mut self,
+        source: &Source,
+        (left, right): (&Look, &Look),
+        how: Beside,
+        shot: &Shot,
+        target: &wgpu::TextureView,
+        format: wgpu::TextureFormat,
+    ) -> Result<Option<wgpu::SubmissionIndex>, EngineError> {
+        // At its ends there is only one of them.
+        let alone = match how {
+            Beside::Line { at, soft } if at - soft / 2.0 >= 1.0 => Some(left),
+            Beside::Line { at, soft } if at + soft / 2.0 <= 0.0 => Some(right),
+            Beside::Mix(part) if part <= 0.0 => Some(left),
+            Beside::Mix(part) if part >= 1.0 => Some(right),
+            _ => None,
+        };
+        if let Some(look) = alone {
+            return self.paint(source, look, shot, target, format);
+        }
+        let whole = [0.0, 0.0, shot.size.0 as f32, shot.size.1 as f32];
+        let (a, b) = (self.take(shot.size, whole), self.take(shot.size, whole));
+        self.paint(source, left, shot, &a.view, LIGHT)?;
+        self.paint(source, right, shot, &b.view, LIGHT)?;
+        let work = self.work(source, right, shot, 1.0 / 255.0)?;
+        let gpu = self.gpu.clone();
+        let numbers = self.numbers.clone();
+        let mut r = round(&gpu, &numbers, &work);
+        let step = match how {
+            Beside::Line { at, soft } => StepNumbers { dir: [at, soft], ..a.step() },
+            Beside::Mix(part) => StepNumbers { sigma: part.max(1e-4), ..a.step() },
+        };
+        let step = StepNumbers { extra: work.numbers.dither, ..step };
+        r.draw(Pass::Beside, (target, format), step, &[Some(&a.view), Some(&b.view)])?;
+        self.pool.extend([a, b]);
+        Ok(r.send())
     }
 
     /// Draws the live picture or a frame of a film into `target`, which has the size of the shot.
@@ -416,8 +464,13 @@ impl Engine {
             );
             Printed { view: texture.create_view(&Default::default()), part: l.part }
         });
-        // One date and one sheet, for the live picture. A photo has its own engine.
-        self.drawn.retain(|(w, _)| std::mem::discriminant(w) != std::mem::discriminant(&what));
+        // Two dates and two sheets, for a live picture with two looks. A photo has its own engine.
+        let same = |w: &Drawn| std::mem::discriminant(w) == std::mem::discriminant(&what);
+        if self.drawn.iter().filter(|(w, _)| same(w)).count() > 1
+            && let Some(i) = self.drawn.iter().position(|(w, _)| same(w))
+        {
+            self.drawn.remove(i);
+        }
         self.drawn.push((what, printed.clone()));
         printed
     }

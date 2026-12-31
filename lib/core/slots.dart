@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'cameras.dart';
+import 'settings.dart';
 
 // Folders of features do not know each other. Where one shows a part of another, the part stands here with a simple
 // stand-in, and `main.dart` puts the real one in.
@@ -36,3 +37,17 @@ typedef SheetPage = Widget Function(ScrollController? scroll);
 
 /// All frames, for the second page of the shelf. Null while there is none.
 final framesPageProvider = Provider<SheetPage?>((ref) => null);
+
+/// Cameras that the person made, stole or received, for the third page of the shelf. Null while there is none.
+final yoursPageProvider = Provider<SheetPage?>((ref) => null);
+
+/// The drawing of a camera seen from behind, as high as `size`.
+final bodyBackProvider = Provider<BodyPicture?>((ref) => null);
+
+/// Whether the whole page is the back of the camera in use.
+const bodyViewSetting = Setting('bodyView', false);
+
+/// The back of the camera in use as the whole page, with `picture` in its window. While `covered`, a panel lies over it.
+typedef BodyView = Widget Function({required Widget picture, required VoidCallback onControls, required bool covered});
+
+final bodyViewProvider = Provider<BodyView?>((ref) => null);

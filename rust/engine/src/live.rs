@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use crate::{Engine, EngineError, Gpu, Look, Shot, Source, View};
+use crate::{Beside, Engine, EngineError, Gpu, Look, Picture, Shot, Source, View, gpu::Pass};
 
 /// What the live picture shows. The look is set apart, because making one takes a moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,6 +42,36 @@ pub struct Live {
     pub settings: LiveSettings,
     last: Option<u64>,
     out: Option<Out>,
+    leaves: Option<Leaves>,
+    /// Another look on the right of a line, for comparing.
+    beside: Option<(Look, f32)>,
+}
+
+/// How a new look comes over the live picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    /// From the right edge to the left one, as when one goes on to the next.
+    ToLeft,
+    ToRight,
+    /// Everywhere at once, for people who asked for calm.
+    Fade,
+}
+
+/// The look that was there before, while the new one runs over it.
+struct Leaves {
+    look: Look,
+    way: Way,
+    long: Duration,
+    /// Set with the first frame, so that a slow start leaves nothing out.
+    since: Option<Duration>,
+}
+impl Leaves {
+    /// 0 to 1, quick at first and slow at the end.
+    fn part(&mut self, at: Duration) -> f32 {
+        let since = *self.since.get_or_insert(at);
+        let t = at.saturating_sub(since).as_secs_f32() / self.long.as_secs_f32().max(1e-3);
+        1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
+    }
 }
 
 struct Out {
@@ -52,7 +82,7 @@ struct Out {
 
 impl Live {
     pub fn new(gpu: Arc<Gpu>, look: Look, settings: LiveSettings) -> Self {
-        Self { engine: Engine::with(gpu), look, settings, last: None, out: None }
+        Self { engine: Engine::with(gpu), look, settings, last: None, out: None, leaves: None, beside: None }
     }
 
     pub fn gpu(&self) -> &Arc<Gpu> {
@@ -62,6 +92,62 @@ impl Live {
     pub fn set_look(&mut self, look: Look) {
         self.look = look;
         self.last = None;
+    }
+
+    /// Lets a new look run over the one that is there. It costs a second look for this moment and nothing afterwards.
+    pub fn run_look(&mut self, look: Look, way: Way, long: Duration) {
+        let _ = self.gpu().warm(&[Pass::Beside]);
+        let look = std::mem::replace(&mut self.look, look);
+        self.leaves = Some(Leaves { look, way, long, since: None });
+        self.last = None;
+    }
+
+    /// Shows another look on the right of a line at `at`, 0 to 1 across. The own look stays on its left.
+    pub fn compare(&mut self, other: Option<(Look, f32)>) {
+        if other.is_some() {
+            let _ = self.gpu().warm(&[Pass::Beside]);
+        }
+        self.beside = other;
+        self.last = None;
+    }
+
+    /// Moves the line. Nothing when there is none.
+    pub fn move_line(&mut self, to: f32) {
+        if let Some((_, at)) = &mut self.beside {
+            *at = to;
+        }
+    }
+
+    fn paint(
+        &mut self,
+        source: &Source,
+        shot: &Shot,
+        at: Duration,
+        target: &wgpu::TextureView,
+        format: wgpu::TextureFormat,
+    ) -> Result<(), EngineError> {
+        const SOFT: f32 = 0.16;
+        if let Some((other, line)) = &self.beside {
+            let how = Beside::Line { at: *line, soft: 0.0 };
+            self.engine.paint_beside(source, (&self.look, other), how, shot, target, format)?;
+            return Ok(());
+        }
+        if let Some(l) = &mut self.leaves {
+            let part = l.part(at);
+            if part < 1.0 {
+                let line = |p: f32| Beside::Line { at: p * (1.0 + SOFT) - SOFT / 2.0, soft: SOFT };
+                let (looks, how) = match l.way {
+                    Way::ToLeft => ((&l.look, &self.look), line(1.0 - part)),
+                    Way::ToRight => ((&self.look, &l.look), line(part)),
+                    Way::Fade => ((&l.look, &self.look), Beside::Mix(part)),
+                };
+                self.engine.paint_beside(source, looks, how, shot, target, format)?;
+                return Ok(());
+            }
+            self.leaves = None;
+        }
+        self.engine.paint(source, &self.look, shot, target, format)?;
+        Ok(())
     }
 
     fn frame(&self, at: Duration) -> u64 {
@@ -109,7 +195,7 @@ impl Live {
         format: wgpu::TextureFormat,
     ) -> Result<bool, EngineError> {
         let Some(shot) = self.shot(source, at) else { return Ok(false) };
-        self.engine.paint(source, &self.look, &shot, target, format)?;
+        self.paint(source, &shot, at, target, format)?;
         Ok(true)
     }
 
@@ -143,13 +229,31 @@ impl Live {
                 }),
             });
         }
+        let Some(view) = self.out.as_ref().map(|o| o.texture.create_view(&Default::default())) else {
+            return Ok(false);
+        };
+        self.paint(source, &shot, at, &view, wgpu::TextureFormat::Rgba8Unorm)?;
         let Some(out) = &self.out else { return Ok(false) };
-        let view = out.texture.create_view(&Default::default());
-        self.engine.paint(source, &self.look, &shot, &view, wgpu::TextureFormat::Rgba8Unorm)?;
         (into.wide, into.high) = (wide, high);
         into.rgba.clear();
         gpu.read(&out.texture, &out.buffer, line, (wide * 4, high), |row| into.rgba.extend_from_slice(row))?;
         Ok(true)
+    }
+}
+
+impl Live {
+    /// What the camera sees now without any look, as a photo of the phone would show it. `longest` is its longer side.
+    pub fn still(&mut self, source: &Source, longest: u32) -> Result<Picture, EngineError> {
+        let settings = self.settings;
+        let (w, h) = (settings.size.0.max(1) as f32, settings.size.1.max(1) as f32);
+        let k = longest as f32 / w.max(h);
+        self.settings.size = (((w * k).round() as u32).max(1), ((h * k).round() as u32).max(1));
+        let last = self.last.take();
+        let shot = self.shot(source, Duration::ZERO);
+        (self.settings, self.last) = (settings, last);
+        let shot = shot.ok_or_else(|| EngineError::Lost("no frame".into()))?;
+        let plain = Look::with(self.gpu(), &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);
+        self.engine.develop(source, &plain, &shot)
     }
 }
 

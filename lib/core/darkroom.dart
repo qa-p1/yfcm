@@ -14,6 +14,7 @@ import 'recipe.dart';
 import 'rust.dart';
 import 'settings.dart';
 import 'shots.dart';
+import 'waiting.dart';
 
 /// Finished photos go into the photos of the system, or on a computer into the folder for pictures.
 const saveFinished = Setting('saveFinished', true);
@@ -72,7 +73,11 @@ class Darkroom extends Notifier<DarkroomState> {
   final _tried = <String, int>{};
 
   @override
-  DarkroomState build() => const DarkroomState();
+  DarkroomState build() {
+    // What waited to be shown goes to the photos of the system when it is shown.
+    ref.listen(waitsProvider, (before, now) => (before ?? const <String>{}).difference(now).forEach(finish));
+    return const DarkroomState();
+  }
 
   /// After the start: what an earlier run left undone.
   Future<void> resume() async {
@@ -91,6 +96,13 @@ class Darkroom extends Notifier<DarkroomState> {
 
   void develop(String id) {
     if (!_small.contains(id)) _small.add(id);
+    if (!_full.contains(id)) _full.add(id);
+    _tell();
+    unawaited(_work());
+  }
+
+  /// Hands a finished photo to the photos of the system, when that could not be done at once.
+  void finish(String id) {
     if (!_full.contains(id)) _full.add(id);
     _tell();
     unawaited(_work());
@@ -171,6 +183,8 @@ class Darkroom extends Notifier<DarkroomState> {
 
   Future<void> _finish(Shot shot) async {
     if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
+    // The finished picture lies beside the original. Only the photos of the system would show it too early.
+    if (ref.read(waitsProvider).contains(shot.id)) return;
     await Rust.ready();
     final name = nameOf(shot);
     final out = File(p.join(ref.read(placesProvider).cache.path, 'out', name));

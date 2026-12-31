@@ -1,4 +1,5 @@
 import 'backs.dart';
+import 'front/hidden.dart';
 import 'fronts.dart';
 import 'kit.dart';
 
@@ -15,8 +16,11 @@ const bodyShapes = <String, String>{
   'studio': 'studio', 'projector': 'slides', 'dome': 'watch',
 };
 
+/// The fronts of the three cameras that stand in no list. Their backs are those of their shapes.
+const hiddenFronts = <String, void Function(Kit)>{'tumble': tumble, 'wish': wish, 'cellar': cellar};
+
 /// How the camera [id] is drawn, or one of a [shape] when nobody knows the camera.
 void Function(Kit) drawingOf(String id, String shape, BodySide side) {
   final all = side == BodySide.front ? fronts : backs;
-  return all[id] ?? all[bodyShapes[shape]] ?? all['ruby']!;
+  return all[id] ?? (side == BodySide.front ? hiddenFronts[id] : null) ?? all[bodyShapes[shape]] ?? all['ruby']!;
 }

@@ -34,3 +34,15 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - When passes follow the last step of the engine, its dither is turned off. With it, colours of a small palette flipped to their neighbour.
 - One shader with eighteen places that read the light took 11 seconds to compile on a software card. With one loop over a list it takes 0.4.
 - Own frames and cut-outs come in as PNG through `file_selector` (BSD). yfcm does not cut a person out of a photo by itself yet, so frame-8 takes a PNG that is cut out already.
+## The shelf and the body view
+
+- On OpenGL a gradient that covers more than about 250 px breaks off: its numbers do not fit into the half floats of the shader (seen with Flutter 3.50 on Linux, software card). Bodies are drawn in units of their own and are safe. A large light is drawn 32 units wide and made large by the canvas, see `_Lit` in `lib/shelf/sample_view.dart`.
+- A colour filter on a picture and an opacity around it do not go together on the same card, so an instant photo comes out of the camera without fading.
+- When a mouse moves, a parent that waits for a horizontal pull loses against a child that waits for any pull. So the live picture tells the body view of a swipe.
+- Samples come from pictures of Poly Haven as they are in the repository of three.js, some with a second picture inside that says how bright each place really was. So lamps and the sun keep their light. Food and an animal are from scikit-image. All are CC0.
+- A sample uses the settings of its camera and nothing that was chosen for the next shot, or a frame would lie around every camera on the shelf.
+- Two cameras are mixed by their numbers and not by laying two pictures over each other, which doubles edges and costs twice the time.
+- A roll that was begun is developed when a photo is taken on a roll of another size. Going through the choices alone develops nothing. A full roll is taken apart at once, or deleting one of its photos would hide the others again.
+- Waiting hides only the showing. The original and the picture for the screen are on the disk at once, and only the copy for the photos of the system is made when the wait is over.
+- A version of a camera gets an id that never comes back after it is removed, because photos name it.
+- Rows of a camera button have more favourites than fit under a thumb, so at the edge of the page the row goes on by itself.

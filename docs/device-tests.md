@@ -57,3 +57,16 @@ On a phone with Android 8 or newer. Best on two: a good one with several lenses 
 5. Frame, Write: write a word with a finger on an instant frame, then take a photo. The writing on the photo must be where it was in the editor, and sharp when zoomed in.
 6. With a real front lens that presses the picture together, set "Unsqueeze" to its number. A coin in the middle must be round, live and on the photo.
 7. Take a 48 megapixel photo with a frame, leaks and paper. Write down how long the darkroom takes and how much memory it needs.
+
+## The shelf, games and the body view (S3, S5)
+
+1. Open the shelf on a phone right after installing it. The first cards show their bodies at once and their samples within a second. Scroll through all 88 quickly: no frame over 16 ms in a profile build, and the live picture above goes on. Take a photo while samples are made: it is not later than usual.
+2. Hold the camera button and slide. Each click is felt, the look runs over the picture without a stop, and lifting the finger keeps it. With ten favourites, slide to the edge of the page and wait: the row goes on.
+3. Compare two cameras and pull the line for ten seconds. Look at the hidden page: the time of a frame may double, and must be back to normal when comparing ends.
+4. Controls, Instant, on. Choose peel, take a photo, and shake the phone as one shakes a print. Each shake is felt and the photo hurries. Walking with the phone in the hand must not count as shaking. Then put the phone on a table: it is there after 80 seconds.
+5. Controls, Develop, in an hour. Take a photo, close the app, look into the photos of the phone: nothing there. Open the app after an hour: the photo is on the roll and in the photos.
+6. Controls, Roll of film, 12. Take 12 photos and end the app after the sixth. The number goes on where it was, and with the twelfth all appear.
+7. Controls, Same again. Choose a photo of a building and stand where it was taken. The lines fit when the place is right, also with a photo that was taken lying.
+8. Body view on. Every part must be easy to hit with the thumb, and each click of a dial must be felt once. Turn the light dial and swipe on the picture: neither does the work of the other. Hold the phone lying: the body stays upright, and the photo lies.
+9. The front camera with Mirror on and off: the saved photo is what the screen showed.
+10. With VoiceOver or TalkBack: open the shelf, search for "night", use the first one, and take a photo in the body view.

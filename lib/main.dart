@@ -7,12 +7,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'body/layout.dart';
 import 'body/picture.dart';
+import 'body/view.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
-import 'core/slots.dart' show bodyPictureProvider, framesPageProvider;
+import 'core/slots.dart' show bodyBackProvider, bodyPictureProvider, bodyViewProvider, framesPageProvider;
 import 'shelf/frames_page.dart';
 
 Future<void> main() async {
@@ -39,6 +41,14 @@ Future<void> main() async {
         placesProvider.overrideWithValue(places),
         settingsProvider.overrideWith(() => Settings(settings)),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
+        // `size` is its height here, and its width is what the shape gives.
+        bodyBackProvider.overrideWithValue(
+          (camera, size) => BodyPicture(camera, size: size * BodySide.back.size.aspectRatio, side: BodySide.back),
+        ),
+        bodyViewProvider.overrideWithValue(
+          ({required picture, required onControls, required covered}) =>
+              BodyViewPage(picture: picture, onControls: onControls, covered: covered),
+        ),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
       ],
       child: const YfcmApp(),

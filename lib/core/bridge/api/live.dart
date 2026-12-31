@@ -22,9 +22,22 @@ Future<int> liveOpen({required LiveShape shape, required String recipe}) =>
 Future<void> liveShape({required int id, required LiveShape shape}) =>
     RustLib.instance.api.crateApiLiveLiveShape(id: id, shape: shape);
 
-/// Puts another camera on the live picture. It is made ready first, so no frame waits for it.
-Future<void> liveLook({required int id, required String recipe}) =>
-    RustLib.instance.api.crateApiLiveLiveLook(id: id, recipe: recipe);
+/// Puts another camera on the live picture. It is made ready first, so no frame waits for it. When it does not come at
+/// once, it takes `ms` for its way over the picture.
+Future<void> liveLook({required int id, required String recipe, required Comes comes, required int ms}) =>
+    RustLib.instance.api.crateApiLiveLiveLook(id: id, recipe: recipe, comes: comes, ms: ms);
+
+/// Shows a second look on the right of a line, 0 to 1 across the picture. Without a recipe there is one look again.
+Future<void> liveBeside({required int id, String? recipe, required double at}) =>
+    RustLib.instance.api.crateApiLiveLiveBeside(id: id, recipe: recipe, at: at);
+
+/// Moves the line between the two looks.
+Future<void> liveLine({required int id, required double at}) =>
+    RustLib.instance.api.crateApiLiveLiveLine(id: id, at: at);
+
+/// Writes what the camera sees now as a JPEG without a look. Fails when no frame comes within two seconds.
+Future<void> liveStill({required int id, required String to, required int longest}) =>
+    RustLib.instance.api.crateApiLiveLiveStill(id: id, to: to, longest: longest);
 
 LiveNumbers? liveNumbers({required int id}) => RustLib.instance.api.crateApiLiveLiveNumbers(id: id);
 
@@ -41,6 +54,9 @@ Future<Float32List?> liveMeasure({required int id, required String raw}) =>
 /// Uses a measured curve for the feed, or none.
 Future<void> liveCurve({required int id, Float32List? curve}) =>
     RustLib.instance.api.crateApiLiveLiveCurve(id: id, curve: curve);
+
+/// How a new look comes: at once, over the picture to one side, or everywhere slowly.
+enum Comes { atOnce, toLeft, toRight, fade }
 
 /// What the live picture costs.
 class LiveNumbers {

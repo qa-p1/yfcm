@@ -33,6 +33,33 @@ internal class Tilt(context: Context) : EventChannel.StreamHandler, SensorEventL
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 }
 
+/** Each time the phone is shaken: how strong, 0 to 1. It runs only while an instant photo comes. */
+internal class Shake(context: Context) : EventChannel.StreamHandler, SensorEventListener {
+    private val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private var sink: EventChannel.EventSink? = null
+    private var shakes = Shakes()
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+        // Phones without a gyroscope have no such sensor. There the photo comes by itself or at once.
+        val push = sensors.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION) ?: return
+        sink = events
+        shakes = Shakes()
+        sensors.registerListener(this, push, SensorManager.SENSOR_DELAY_GAME)
+    }
+
+    override fun onCancel(arguments: Any?) {
+        sensors.unregisterListener(this)
+        sink = null
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        val v = event.values
+        shakes.push(v[0], v[1], v[2], event.timestamp)?.let { sink?.success(it) }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+}
+
 /** How the phone is held, and whether it looks somewhere else since a place was tapped. */
 internal class Motion(context: Context, private val turned: () -> Unit, private val wandered: () -> Unit) :
     SensorEventListener {

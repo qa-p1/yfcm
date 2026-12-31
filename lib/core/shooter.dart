@@ -7,11 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide AsyncError;
 import 'package:path/path.dart' as p;
 
-import 'bridge/api/live.dart' show LiveShape;
+import 'bridge/api/live.dart' show Comes, LiveShape;
 import 'cameras.dart';
 import 'capture/capture.dart';
 import 'capture/fake.dart';
 import 'capture/native.dart';
+import 'closet.dart';
 import 'darkroom.dart';
 import 'errors.dart';
 import 'live.dart';
@@ -21,6 +22,7 @@ import 'looks.dart';
 import 'recipe.dart';
 import 'settings.dart';
 import 'shots.dart';
+import 'waiting.dart';
 
 const flashSetting = Setting('flash', 'off');
 const timerSetting = Setting<num>('timer', 0);
@@ -184,7 +186,9 @@ class Shooter extends Notifier<Shooting> {
       _count?.cancel();
       _clock?.cancel();
     });
-    ref.listen(chosenProvider, (_, _) => _relook());
+    ref
+      ..listen(chosenProvider, (_, _) => _relook())
+      ..listen(secondProvider, (_, _) => _relook());
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
       if (const [
@@ -236,10 +240,16 @@ class Shooter extends Notifier<Shooting> {
       state = state.copyWith(lenses: lenses, side: side, lying: side == Side.outside);
     }
     if (state.live == null) {
+      // A camera that is not one of the 88 may still be read. Waiting for it is better than another one for a moment.
+      if (_settings.pick(foundSetting).isNotEmpty) await ref.read(secretCamerasProvider.future);
       final c = ref.read(chosenProvider) ?? all.first;
       state = state.copyWith(ratio: shapeOf(c, _settings, lying: state.lying));
-      final live = await LivePicture.open(_shape(), _recipe(c));
+      final live = await ref.read(openLiveProvider)(_shape(), _recipe(c));
+      _shown = c.id;
       state = state.copyWith(live: () => live);
+      // What was chosen or changed while it opened.
+      _relook();
+      _reshape();
     }
     _clock?.cancel();
     _clock = Timer.periodic(const Duration(seconds: 5), _tick);
@@ -290,7 +300,9 @@ class Shooter extends Notifier<Shooting> {
     var (w, h) = state.ratio < feed ? (state.ratio / feed, 1.0) : (1.0, feed / state.ratio);
     w /= max(1, c.cut);
     h /= max(1, c.cut);
-    return (0.5 + (at.$1 - 0.5) * w, 0.5 + (at.$2 - 0.5) * h);
+    // The camera counts from the left of a mirror when it looks at the person.
+    final x = state.side == Side.front && !_mirrored ? 1 - at.$1 : at.$1;
+    return (0.5 + (x - 0.5) * w, 0.5 + (at.$2 - 0.5) * h);
   }
 
   void _set() {
@@ -299,12 +311,14 @@ class Shooter extends Notifier<Shooting> {
 
   // ---- the look
 
-  Recipe _recipe(Camera c, {DateTime? at}) => recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes);
+  Recipe _recipe(Camera c, {DateTime? at}) =>
+      recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
 
   /// The lamp lights the next shot for sure, so the flash of the camera shows on it.
   bool get flashes => state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash);
 
-  bool get _mirrored => state.side == Side.front;
+  /// The front camera shows a mirror, unless the person wants to see what others see. The photo is the same as the screen.
+  bool get _mirrored => state.side == Side.front && _settings.pick(mirrorSetting);
 
   LiveShape _shape() {
     final hot = state.capture.hot;
@@ -352,6 +366,7 @@ class Shooter extends Notifier<Shooting> {
 
   bool _showing = false;
   Camera? _next;
+  String? _shown;
 
   /// Puts the look on the live picture. While one is made ready only the newest of the others waits, so that a slider
   /// never runs behind its finger.
@@ -363,7 +378,19 @@ class Shooter extends Notifier<Shooting> {
       while (_next != null && ref.mounted) {
         final now = _next!;
         _next = null;
-        await state.live?.look(_recipe(now));
+        final live = state.live;
+        if (live == null) continue;
+        // Another camera runs over the picture. The same one with other numbers follows its slider at once.
+        final other = _shown != null && _shown != now.id;
+        _shown = now.id;
+        if (!other) {
+          await live.look(_recipe(now));
+        } else if (PlatformDispatcher.instance.accessibilityFeatures.disableAnimations) {
+          await live.look(_recipe(now), comes: Comes.fade, ms: 120);
+        } else {
+          final back = ref.read(chosenProvider.notifier).way < 0;
+          await live.look(_recipe(now), comes: back ? Comes.toRight : Comes.toLeft, ms: 300);
+        }
       }
     } on Object catch (e) {
       Log.say('look', e);
@@ -455,7 +482,7 @@ class Shooter extends Notifier<Shooting> {
     if (c == null || !state.capture.runs) return null;
     final shots = ref.read(shotsProvider.notifier);
     final ratio = state.ratio;
-    final mirror = _mirrored && _settings.pick(mirrorSetting);
+    final mirror = _mirrored;
     final cut = max(1.0, state.capture.cut);
     final at = DateTime.now();
     // This picture gets the dust and leaks that were on the screen, the next one gets others.
@@ -484,8 +511,11 @@ class Shooter extends Notifier<Shooting> {
         film: taken.film == null ? null : p.basename(taken.film!),
         camera: c.id,
         ratio: turned ? 1 / ratio : ratio,
+        rest: waitsFor(_settings, ref.read(shotsProvider), at),
       );
       await shots.add(shot);
+      if (ref.mounted) await endRolls(shots, ref.read(shotsProvider), _settings.pick(filmSetting).toInt());
+      if (ref.mounted && shot.rest.isEmpty && fades(c, _settings)) ref.read(fadingProvider.notifier).begin(shot.id);
       if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);
       return shot;
     } on ParallelWaitError catch (e) {
@@ -503,6 +533,7 @@ class Shooter extends Notifier<Shooting> {
 
   void _nextSeed() {
     _seed = _dice.nextInt(1 << 31);
+    if (_settings.pick(luckSetting)) ref.read(chosenProvider.notifier).luck(_dice);
     _relook();
     _reshape();
   }

@@ -2,6 +2,7 @@ package io.github.qap1.yfcm_native
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -155,5 +156,21 @@ class SizesTest {
             far = far || w.turned(0f, 1f, 0f, at)
         }
         assertTrue(far)
+    }
+
+    @Test
+    fun aShakeTurnsAroundTwiceAndABumpDoesNot() {
+        val s = Shakes()
+        // One bump that swings back.
+        assertNull(s.push(0f, 25f, 0f, 1_000_000_000L))
+        assertNull(s.push(0f, -14f, 0f, 1_060_000_000L))
+        // Long afterwards, a hand that goes on.
+        assertNull(s.push(20f, 0f, 0f, 9_000_000_000L))
+        assertNull(s.push(-20f, 0f, 0f, 9_120_000_000L))
+        val much = s.push(21f, 0f, 0f, 9_240_000_000L)
+        assertNotNull(much)
+        assertTrue(much!! in 0.3..1.0)
+        // Walking is not strong enough.
+        assertNull(s.push(3f, -4f, 0f, 9_300_000_000L))
     }
 }

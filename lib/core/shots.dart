@@ -11,6 +11,7 @@ import 'files/places.dart';
 import 'files/whole.dart';
 import 'log.dart';
 import 'recipe.dart';
+import 'waiting.dart';
 
 /// One press of the shutter: a folder with the original, how it is developed, and what the person said about it.
 @immutable
@@ -293,7 +294,12 @@ class Shots extends Notifier<List<Shot>> {
   }
 
   Future<void> add(Shot shot) async {
-    _show([shot, ...state]);
+    // While the folders are still compared after the start, it may have been found on the disk already.
+    _show([
+      shot,
+      for (final s in state)
+        if (s.id != shot.id) s,
+    ]);
     await _own(shot);
   }
 
@@ -365,10 +371,11 @@ class Shots extends Notifier<List<Shot>> {
 
 final shotsProvider = NotifierProvider<Shots, List<Shot>>(Shots.new);
 
-/// The shots that are not in the bin.
-final rollProvider = Provider<List<Shot>>(
-  (ref) => [
+/// The shots that are not in the bin and do not wait to be shown.
+final rollProvider = Provider<List<Shot>>((ref) {
+  final waits = ref.watch(waitsProvider);
+  return [
     for (final s in ref.watch(shotsProvider))
-      if (s.gone == null) s,
-  ],
-);
+      if (s.gone == null && !waits.contains(s.id)) s,
+  ];
+});

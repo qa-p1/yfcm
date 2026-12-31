@@ -34,6 +34,7 @@ class YfcmNativePlugin :
     private lateinit var door: MethodChannel
     private lateinit var states: EventChannel
     private lateinit var tilt: EventChannel
+    private lateinit var shake: EventChannel
     private lateinit var cameras: Cameras
     private lateinit var camera: CameraSession
     private val main = Handler(Looper.getMainLooper())
@@ -65,6 +66,7 @@ class YfcmNativePlugin :
         door = MethodChannel(binding.binaryMessenger, "yfcm/capture").also { it.setMethodCallHandler(this) }
         states = EventChannel(binding.binaryMessenger, "yfcm/states").also { it.setStreamHandler(this) }
         tilt = EventChannel(binding.binaryMessenger, "yfcm/tilt").also { it.setStreamHandler(Tilt(context)) }
+        shake = EventChannel(binding.binaryMessenger, "yfcm/shake").also { it.setStreamHandler(Shake(context)) }
         // Both save time for the first picture.
         work.execute { cameras.lenses }
         camera.warmUp()
@@ -78,6 +80,7 @@ class YfcmNativePlugin :
         door.setMethodCallHandler(null)
         states.setStreamHandler(null)
         tilt.setStreamHandler(null)
+        shake.setStreamHandler(null)
         sink = null
         work.shutdown()
     }

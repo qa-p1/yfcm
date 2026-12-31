@@ -19,6 +19,9 @@ Future<String?> facts({required String path}) => RustLib.instance.api.crateApiPh
 /// The same for the screen.
 Future<Small> developSmall({required Develop d}) => RustLib.instance.api.crateApiPhotoDevelopSmall(d: d);
 
+/// The edges of a photo as white lines on nothing, to lay over the live picture.
+Future<Small> photoLines({required Develop d}) => RustLib.instance.api.crateApiPhotoPhotoLines(d: d);
+
 /// How a picture is made from its original.
 class Develop {
   /// The original: a JPEG, a PNG, or what the system can open.

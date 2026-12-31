@@ -10,6 +10,8 @@ One line for each camera, 88 in all. This is the content of `assets/cameras.json
 - `p`: the look. What is missing is 0, or 100 for `sat` and `hi`, or 1 for `gam`. Section 6 says what each number does.
 - `flash`: what its flash is like. `hard` is a small lamp close to the lens: bright middle, dark ground, sharp shadow. `soft` is wide. `colour` has red, yellow, blue and green glass in front. `screen` lights the display. `lamp` stays on while filming.
 - `stamp`: the colour of its date. `tape` is the white text of a video recorder, with REC, counter and battery.
+- `words`: what else a person may look for: moods, places, colours, things to photograph. The search of the shelf reads them.
+- `seen`: the five sample pictures that suit it, by their names in `assets/samples`, the best one first.
 - `frame`, `aspect`, `lens`, `mode`, `fps`: its paper or film edge, shape, front glass, way of shooting and speed.
 
 The lines are in [assets/cameras.jsonl](../assets/cameras.jsonl).

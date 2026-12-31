@@ -8,6 +8,7 @@ import '../core/looks.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import 'grid.dart';
+import 'more_tools.dart';
 
 /// The names of the tools in the top bar.
 const topBarSetting = Setting<List<Object?>>('topBar', ['flash', 'timer']);
@@ -221,6 +222,7 @@ final tools = <Tool>[
     choices: const {false: 'Off', true: 'On'},
     here: (s) => s.canNatural,
   ),
+  ...moreTools,
 ];
 
 Tool? toolOf(Object? id) => tools.where((t) => t.id == id).firstOrNull;

@@ -1,5 +1,7 @@
+use std::time::Duration;
+
 use yfcm_core::Recipe;
-use yfcm_engine::{LiveSettings, Look};
+use yfcm_engine::{LiveSettings, Look, Way};
 
 use crate::rooms::{self, hold};
 
@@ -65,13 +67,58 @@ pub fn live_shape(id: u32, shape: LiveShape) {
     }
 }
 
-/// Puts another camera on the live picture. It is made ready first, so no frame waits for it.
-pub fn live_look(id: u32, recipe: String) -> Result<(), String> {
+/// How a new look comes: at once, over the picture to one side, or everywhere slowly.
+pub enum Comes {
+    AtOnce,
+    ToLeft,
+    ToRight,
+    Fade,
+}
+
+/// Puts another camera on the live picture. It is made ready first, so no frame waits for it. When it does not come at
+/// once, it takes `ms` for its way over the picture.
+pub fn live_look(id: u32, recipe: String, comes: Comes, ms: u32) -> Result<(), String> {
     let look = look(&recipe)?;
+    let way = match comes {
+        Comes::AtOnce => None,
+        Comes::ToLeft => Some(Way::ToLeft),
+        Comes::ToRight => Some(Way::ToRight),
+        Comes::Fade => Some(Way::Fade),
+    };
     if let Some(r) = rooms::room(id) {
-        hold(&r.live).set_look(look);
+        let mut live = hold(&r.live);
+        match way {
+            None => live.set_look(look),
+            Some(way) => live.run_look(look, way, Duration::from_millis(ms.into())),
+        }
     }
     Ok(())
+}
+
+/// Shows a second look on the right of a line, 0 to 1 across the picture. Without a recipe there is one look again.
+pub fn live_beside(id: u32, recipe: Option<String>, at: f32) -> Result<(), String> {
+    let other = recipe.map(|r| look(&r)).transpose()?;
+    if let Some(r) = rooms::room(id) {
+        hold(&r.live).compare(other.map(|l| (l, at)));
+    }
+    Ok(())
+}
+
+/// Moves the line between the two looks.
+pub fn live_line(id: u32, at: f32) {
+    if let Some(r) = rooms::room(id) {
+        hold(&r.live).move_line(at);
+    }
+}
+
+/// Writes what the camera sees now as a JPEG without a look. Fails when no frame comes within two seconds.
+pub fn live_still(id: u32, to: String, longest: u32) -> Result<(), String> {
+    let room = rooms::room(id).ok_or("the live picture is closed")?;
+    let (tell, told) = std::sync::mpsc::channel();
+    *hold(&room.still) = Some((longest.max(16), tell));
+    let picture = told.recv_timeout(Duration::from_secs(2)).map_err(|_| "no frame came")?.map_err(|e| e.to_string())?;
+    let data = yfcm_engine::jpeg(&picture, 92, &yfcm_core::Exif::default()).map_err(|e| e.to_string())?;
+    yfcm_engine::save(std::path::Path::new(&to), &data).map_err(|e| e.to_string())
 }
 
 #[flutter_rust_bridge::frb(sync)]

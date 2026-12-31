@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use crate::{
     Camera, Exif, Params,
     look::Look,
-    parts::{DateStamp, Flashed, Frame, Glass, Texture, kindly},
+    parts::{DateStamp, Flashed, Frame, Glass, Second, Texture, kindly},
 };
 
 pub const RECIPE_VERSION: u32 = 2;
@@ -36,6 +36,9 @@ pub struct Recipe {
     pub stamp: Option<DateStamp>,
     #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
     pub frame: Option<Frame>,
+    /// Another camera on the same picture, and how much of it.
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub second: Option<Second>,
     /// Everything that is thrown like dice comes from this number.
     pub seed: u32,
     /// What a newer yfcm wrote. It is kept, so opening a shot in an old one loses nothing.
@@ -76,6 +79,7 @@ impl Recipe {
             texture: None,
             stamp: None,
             frame: None,
+            second: None,
             seed,
             rest: Map::new(),
         }

@@ -57,22 +57,23 @@ class _ReadingOverState extends ConsumerState<ReadingOver> with SingleTickerProv
     super.dispose();
   }
 
-  bool _on = false;
+  bool _on = false, _filmed = false;
   void _follow(FilmNow now) {
     if (!mounted) return;
     final on = now.on && !now.paused && !now.closing;
+    // The next film begins at the start of the text.
+    if (_filmed && !now.on && _scroll.hasClients) {
+      _reading.at = 0;
+      unawaited(_scroll.animateTo(0, duration: pace(context, 400), curve: YfMotion.curve));
+      setState(() {});
+    }
+    _filmed = now.on;
     if (on == _on) return;
     _on = on;
     if (!on) {
       _ticker.stop();
       unawaited(_voice?.cancel());
       _voice = null;
-      // The next film begins at the start of the text.
-      if (!now.on && _scroll.hasClients) {
-        _reading.at = 0;
-        unawaited(_scroll.animateTo(0, duration: pace(context, 400), curve: YfMotion.curve));
-        setState(() {});
-      }
       return;
     }
     if (ref.read(settingsProvider).pick(readPace) == 0) {
@@ -139,29 +140,32 @@ class _ReadingOverState extends ConsumerState<ReadingOver> with SingleTickerProv
               decoration: BoxDecoration(color: CameraColours.shade, borderRadius: BorderRadius.circular(16)),
               child: SizedBox(
                 height: high + 16,
-                child: Listener(
-                  onPointerDown: (_) => _held = true,
-                  onPointerUp: (_) => _held = false,
-                  onPointerCancel: (_) => _held = false,
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: EdgeInsets.fromLTRB(12, 8, 12, high * 0.7),
-                    child: SizedBox(
-                      width: _wide,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: text.substring(0, read),
-                              style: TextStyle(color: CameraColours.ink.withValues(alpha: 0.45)),
-                            ),
-                            TextSpan(text: text.substring(read)),
-                          ],
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Listener(
+                    onPointerDown: (_) => _held = true,
+                    onPointerUp: (_) => _held = false,
+                    onPointerCancel: (_) => _held = false,
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      padding: EdgeInsets.fromLTRB(12, 8, 12, high * 0.7),
+                      child: SizedBox(
+                        width: _wide,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: text.substring(0, read),
+                                style: TextStyle(color: CameraColours.ink.withValues(alpha: 0.45)),
+                              ),
+                              TextSpan(text: text.substring(read)),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                          // Its size is chosen for this text alone.
+                          textScaler: TextScaler.noScaling,
+                          style: _style,
                         ),
-                        textAlign: TextAlign.center,
-                        // Its size is chosen for this text alone.
-                        textScaler: TextScaler.noScaling,
-                        style: _style,
                       ),
                     ),
                   ),

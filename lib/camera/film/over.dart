@@ -41,14 +41,15 @@ class FilmOver extends ConsumerWidget {
             child: Center(
               child: AnimatedOpacity(
                 duration: pace(context, 200),
-                opacity: now.on || now.closing ? 1 : 0,
+                opacity: now.on || now.closing || code != null ? 1 : 0,
                 child: Turned(
                   quarters: turned,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 6,
                     children: [
-                      FilmClock(now),
+                      if (now.on || now.closing) FilmClock(now),
+                      if (code != null) _Code(now, first: code, fps: fpsOf(c, settings)),
                       if (now.on && now.hears) const SizedBox(width: 90, height: 8, child: SoundLevel()),
                       if (now.lost > 0) _Small('${now.lost} ${now.lost == 1 ? 'picture' : 'pictures'} lost'),
                       if (now.minutes case final m? when m < 10)
@@ -59,12 +60,6 @@ class FilmOver extends ConsumerWidget {
               ),
             ),
           ),
-          if (code != null)
-            Positioned(
-              left: 12,
-              bottom: 12,
-              child: _Small(codeWords(code + (now.seconds * fpsOf(c, settings)).round(), fpsOf(c, settings))),
-            ),
         ],
       ),
     );
@@ -203,6 +198,43 @@ class FilmClock extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The time code. Before a film it runs with the clock that was chosen, and in a film with its pictures.
+class _Code extends ConsumerStatefulWidget {
+  const _Code(this.now, {required this.first, required this.fps});
+  final FilmNow now;
+  final int first;
+  final double fps;
+
+  @override
+  ConsumerState<_Code> createState() => _CodeState();
+}
+
+class _CodeState extends ConsumerState<_Code> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 80), (_) {
+      if (!widget.now.on) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final at = widget.now.on
+        ? widget.first + (widget.now.seconds * widget.fps).round()
+        : codeAt(DateTime.now(), widget.fps, ref.read(settingsProvider)) ?? widget.first;
+    return ExcludeSemantics(child: _Small(codeWords(at, widget.fps)));
+  }
 }
 
 class _Small extends StatelessWidget {

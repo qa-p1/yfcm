@@ -382,6 +382,7 @@ void main() {
     expect(film.isFilm, isTrue);
     expect((film.rest['stop'], film.rest['fps']), (3, 12));
     expect(File(film.filmPath).lengthSync(), greaterThan(1000));
+    await wait(t, 100);
     expect(ref.read(stopMotionProvider), isNull);
     await rest(t);
   });

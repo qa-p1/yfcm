@@ -78,7 +78,7 @@ class _JobViewState extends ConsumerState<JobView> {
 
   Future<void> _keep(FilmJob job) async {
     if (job.film case final film?) {
-      final said = await const MethodChannel('yfcm/film')
+      final said = await const MethodChannel('yfcm/live')
           .invokeMethod<String>('addLive', {'photo': job.file.path, 'film': film.path});
       if (said == 'refused') throw YfTrouble(Trouble.photosRefused);
       if (said != 'ok') throw YfTrouble(Trouble.saveFailed, said);

@@ -19,6 +19,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     registrar.addMethodCallDelegate(me, channel: door)
     FlutterEventChannel(name: "yfcm/states", binaryMessenger: registrar.messenger).setStreamHandler(me)
     Photos.start(registrar.messenger)
+    LivePair.start(registrar.messenger)
     let desk = me.desk
     FlutterMethodChannel(name: "yfcm/desk", binaryMessenger: registrar.messenger).setMethodCallHandler { desk.handle($0, $1) }
     FlutterEventChannel(name: "yfcm/desk/events", binaryMessenger: registrar.messenger).setStreamHandler(desk)

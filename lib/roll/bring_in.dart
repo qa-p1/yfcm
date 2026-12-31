@@ -20,13 +20,13 @@ Future<void> bringIn(BuildContext context, WidgetRef ref) async {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Bring photos in', style: YfType.heading.copyWith(color: context.yf.ink)),
+              Text('Bring photos and films in', style: YfType.heading.copyWith(color: context.yf.ink)),
               const SizedBox(height: 8),
               for (final s in places)
                 YfRow(icon: s.icon, title: s.label, detail: s.says, onTap: () => Navigator.pop(context, s)),
               const SizedBox(height: 8),
               Text(
-                'Your photos stay where they are. yfcm works on a copy.',
+                'They stay where they are. yfcm works on a copy.',
                 style: YfType.caption.copyWith(color: context.yf.inkSoft),
               ),
             ],
@@ -34,7 +34,7 @@ Future<void> bringIn(BuildContext context, WidgetRef ref) async {
         );
   if (from == null || !context.mounted) return;
   try {
-    final files = await ref.read(pickPhotosProvider)(from);
+    final files = await ref.read(pickPhotosProvider)(from, films: true);
     if (!context.mounted) return;
     if (files.isEmpty) {
       if (from == PhotoSource.clipboard) showYfToast(context, 'There is no photo in the clipboard.');

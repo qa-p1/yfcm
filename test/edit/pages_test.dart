@@ -142,7 +142,7 @@ void main() {
         const GridPage(),
         places: places,
         overrides: [
-          pickPhotosProvider.overrideWithValue((_, {most = 0}) async => [...from, copy, bad]),
+          pickPhotosProvider.overrideWithValue((_, {most = 0, films = false}) async => [...from, copy, bad]),
         ],
         others: {'/roll/:id': (s) => RollPage(start: s.pathParameters['id']!)},
       ),

@@ -13,6 +13,7 @@ import '../albums.dart';
 import '../bridge/api/photo.dart' as rust;
 import '../darkroom.dart';
 import '../errors.dart';
+import '../film/room.dart';
 import '../log.dart';
 import '../recipe.dart';
 import '../rust.dart';
@@ -47,7 +48,7 @@ final photoEndings = [
 /// Where photos come from.
 enum PhotoSource {
   library('Photo library', 'As many as you like', Ph.images),
-  files('Files', 'Photos and RAW files', Ph.folderOpen),
+  files('Files', 'Photos, RAW files and films', Ph.folderOpen),
   clipboard('Clipboard', 'A photo that you copied', Ph.clipboardText);
 
   const PhotoSource(this.label, this.says, this.icon);
@@ -65,10 +66,11 @@ enum PhotoSource {
 
 /// Lets the person choose photos and hands back copies that yfcm may read. An empty list when they chose none. A test puts
 /// another one in.
-typedef PickPhotos = Future<List<File>> Function(PhotoSource from, {int most});
+/// With `films` those can be chosen too.
+typedef PickPhotos = Future<List<File>> Function(PhotoSource from, {int most, bool films});
 
 final pickPhotosProvider = Provider<PickPhotos>(
-  (ref) => (from, {most = 0}) async {
+  (ref) => (from, {most = 0, films = false}) async {
     // Copies stand here until they are in the roll. Those of yesterday are not needed any more.
     Future<String> folder() async {
       final f = Directory(p.join(ref.read(placesProvider).cache.path, 'in'));
@@ -83,17 +85,23 @@ final pickPhotosProvider = Provider<PickPhotos>(
     try {
       switch (from) {
         case PhotoSource.library:
-          final got = await _door.invokeListMethod<String>('pickPhotos', {'most': most, 'folder': await folder()});
+          final got = await _door.invokeListMethod<String>('pickPhotos', {
+            'most': most,
+            'kind': films ? 'any' : 'photos',
+            'folder': await folder(),
+          });
           return [for (final g in got ?? const <String>[]) File(g)];
         case PhotoSource.clipboard:
           final got = await _door.invokeMethod<String>('pastePhoto', {'folder': await folder()});
           return [if (got != null) File(got)];
         case PhotoSource.files:
           final kinds = XTypeGroup(
-            label: 'Photos',
-            extensions: [...photoEndings, for (final e in photoEndings) e.toUpperCase()],
-            mimeTypes: const ['image/*'],
-            uniformTypeIdentifiers: const ['public.image', 'public.camera-raw-image'],
+            label: films ? 'Photos and films' : 'Photos',
+            extensions: [
+              for (final e in [...photoEndings, if (films) ...filmEndings]) ...[e, e.toUpperCase()],
+            ],
+            mimeTypes: ['image/*', if (films) 'video/*'],
+            uniformTypeIdentifiers: ['public.image', 'public.camera-raw-image', if (films) 'public.movie'],
           );
           final got = most == 1
               ? [
@@ -125,6 +133,12 @@ class Importer {
     for (final (i, f) in files.indexed) {
       Directory? folder;
       try {
+        if (isFilmFile(f.path)) {
+          out.add(await _ref.read(filmRoomProvider).bring(f));
+          if (p.isWithin(p.join(_ref.read(placesProvider).cache.path, 'in'), f.path)) unawaited(_drop(f));
+          done?.call(i + 1);
+          continue;
+        }
         final ending = p.extension(f.path).toLowerCase();
         final facts = await rust.facts(path: f.path);
         final said = facts == null ? const <String, Object?>{} : jsonDecode(facts) as Map<String, Object?>;

@@ -17,6 +17,7 @@ import 'booth/tools.dart';
 import 'camera/modes.dart';
 import 'core/bridge/api/desk.dart' show isPhoto;
 import 'core/files/places.dart';
+import 'core/film/room.dart' show filmEndings;
 import 'core/log.dart';
 import 'core/modes.dart';
 import 'core/rust.dart';
@@ -75,7 +76,10 @@ Future<void> main(List<String> words) async {
           stuff: [for (final s in Stuff.values) s.name],
         )),
         stealFromProvider.overrideWithValue(stealFrom),
-        openersProvider.overrideWithValue({for (final e in lookEndings) e: openLook}),
+        openersProvider.overrideWithValue({
+          for (final e in lookEndings) e: openLook,
+          for (final e in filmEndings) e: openFilm,
+        }),
         if (isDesk) ...[
           shelfPanelProvider.overrideWithValue((close) => ShelfPage(onClose: close)),
           deskButtonProvider.overrideWithValue(const DeskButton()),

@@ -54,7 +54,7 @@ Future<FilmJob> makeLive(Ref ref, CutState s, File to, {required double at, requ
           );
           final ready = File('${p.withoutExtension(to.path)}.jpg');
           if (_two) {
-            final ok = await const MethodChannel('yfcm/film')
+            final ok = await const MethodChannel('yfcm/live')
                 .invokeMethod<bool>('markLive', {'photo': photo.path, 'to': ready.path, 'id': id});
             if (ok != true) throw YfTrouble(Trouble.exportFailed, 'mark');
             await photo.delete();

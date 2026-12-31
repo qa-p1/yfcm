@@ -163,9 +163,13 @@ public enum YfcmTool {
   /// for apps that are on the screen, so yfcm must be in front.
   public static func develop(_ photo: URL, camera: String, to out: URL) -> Bool {
     Opener.start()
-    let words: [UnsafeMutablePointer<CChar>?] = ["yfcm", "develop", photo.path, "--camera", camera, "--out", out.path].map { strdup($0) }
-    defer { for word in words { free(word) } }
-    let said: [UnsafePointer<CChar>?] = words.map { UnsafePointer<CChar>($0) }
-    return yfcm_cli(Int32(said.count), said) == 0
+    let words: [NSString] = [
+      "yfcm", "develop", photo.path as NSString, "--camera", camera as NSString, "--out", out.path as NSString,
+    ]
+    var said: [UnsafePointer<CChar>?] = []
+    for word in words { said.append(word.utf8String) }
+    // Their letters live as long as the words do.
+    let answer: Int32 = withExtendedLifetime(words) { yfcm_cli(Int32(said.count), said) }
+    return answer == 0
   }
 }

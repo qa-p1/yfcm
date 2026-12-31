@@ -317,13 +317,7 @@ class _ShotGridState extends ConsumerState<ShotGrid> {
                   label: 'Share',
                   onTap: () => unawaited(
                     // The first one that was taken comes first.
-                    openMake(
-                      context,
-                      ref,
-                      picked.reversed.toList(),
-                      title: 'Share or make',
-                      share: () => act.share(picked),
-                    ),
+                    openMake(context, ref, picked.reversed.toList(), title: 'Share or make'),
                   ),
                 ),
                 GlassButton(icon: Ph.heart, label: 'Heart', onTap: () => unawaited(act.heart(picked))),
@@ -445,7 +439,7 @@ class ShotCell extends StatelessWidget {
       button: true,
       selected: picking ? picked : null,
       label:
-          '${shot.isFilm ? 'Film' : 'Photo'} with ${shot.camera}, ${dayWords(shot.taken)}${shot.heart ? ', with a heart' : ''}'
+          '${shot.spoken}, ${dayWords(shot.taken)}${shot.heart ? ', with a heart' : ''}'
           '${left == null ? '' : ', ${left == 1 ? 'one day' : '$left days'} left'}',
       child: GestureDetector(
         onTap: onTap,

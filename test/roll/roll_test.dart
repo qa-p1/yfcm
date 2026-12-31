@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 import 'package:yfcm/core/files/places.dart';
+import 'package:yfcm/core/give.dart';
 import 'package:yfcm/core/shots.dart';
 import 'package:yfcm/core/slots.dart';
 import 'package:yfcm/roll/grid_page.dart';
@@ -12,6 +13,7 @@ import 'package:yfcm/roll/make_sheet.dart';
 import 'package:yfcm/roll/roll_page.dart';
 
 import '../help/app.dart';
+import 'share_test.dart' show Wishes, sendTwo;
 
 void main() {
   Future<Places> open(WidgetTester t, Widget page, {int shots = 3, Size? size, double words = 1}) async {
@@ -89,12 +91,14 @@ void main() {
       inApp(
         Consumer(
           builder: (context, ref, _) => TextButton(
-            onPressed: () => openMake(context, ref, ref.read(shotsProvider), title: 'Share', share: () async => sent++),
+            onPressed: () => openMake(context, ref, ref.read(shotsProvider), title: 'Share'),
             child: const Text('go'),
           ),
         ),
         places: places,
         overrides: [
+          giverProvider.overrideWith((ref) => Wishes(ref)),
+          sharerProvider.overrideWithValue((_) async => sent++),
           shotToolsProvider.overrideWithValue([
             ShotTool(
               name: 'Collage',
@@ -118,13 +122,15 @@ void main() {
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
     expect(find.text('Alone'), findsNothing);
+    await t.ensureVisible(find.text('Collage'));
     await t.tap(find.text('Collage'));
     await t.pumpAndSettle();
     expect((sent, made), (0, 1));
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Send 2 photos'));
-    await t.pumpAndSettle();
+    await t.ensureVisible(find.text(sendTwo));
+    await t.tap(find.text(sendTwo));
+    await onDisk(t);
     expect((sent, made), (1, 1));
   });
 }

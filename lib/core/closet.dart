@@ -105,6 +105,8 @@ final cameraByIdProvider = Provider<Map<String, Camera>>(
 
 /// What a camera of an old shot is called, also when its version is gone.
 final cameraNameProvider = Provider.family<String, String>((ref, id) {
+  // A photo that was brought in and not changed yet.
+  if (id == 'none') return 'Without a look';
   final all = ref.watch(cameraByIdProvider);
   return (all[id] ?? all[id.split('~').first])?.name ?? id;
 });

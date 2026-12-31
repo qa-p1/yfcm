@@ -9,6 +9,11 @@ import '../core/moving.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
 
+extension Spoken on Shot {
+  /// For screen readers.
+  String get spoken => '${isFilm ? 'Film' : 'Photo'}${camera == 'none' ? '' : ' with $camera'}';
+}
+
 /// The small picture of a shot in a grid or strip.
 class SmallPhoto extends StatelessWidget {
   const SmallPhoto(this.shot, {super.key, this.size = 120, this.fit = BoxFit.cover});
@@ -121,7 +126,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
     final shot = widget.shot;
     return Semantics(
       image: true,
-      label: 'Photo with ${shot.camera}',
+      label: shot.spoken,
       child: GestureDetector(
         onTap: widget.onTap,
         onDoubleTapDown: (d) => _tap = d.localPosition,

@@ -11,6 +11,7 @@ import '../core/edits.dart';
 import '../core/errors.dart';
 import '../core/export.dart';
 import '../core/files/share.dart';
+import '../core/give.dart' show giveShapes;
 import '../core/look/extras.dart';
 import '../core/look/pieces.dart';
 import '../core/own_cameras.dart';
@@ -116,16 +117,6 @@ Map<String, Object?> cameraOf(Recipe r, {required String name, Camera? from}) {
 
 const _sizes = {0: 'All pixels', 4096: '4096', 2048: '2048', 1080: '1080'};
 
-/// Shapes that other apps show, and how they are called there: by what they are for, not by whose they are.
-final _shapes = <double, String>{
-  0: 'As it is',
-  1: 'Square',
-  0.8: 'Post 4:5',
-  0.75: '3:4',
-  0.5625: 'Story 9:16',
-  16 / 9: 'Wide 16:9',
-};
-
 /// Gives a photo away: kind, size, colours, data, shape, before and after.
 Future<void> showExport(BuildContext context, Shot shot, Recipe recipe, Recipe before, {bool placed = false}) =>
     showYfSheet<void>(context, builder: (_) => _Export(shot, recipe, before, placed));
@@ -206,7 +197,7 @@ class _ExportState extends ConsumerState<_Export> {
             label: 'Shape, nothing is cut off',
             child: Chips<double>(
               label: 'Shape',
-              values: _shapes,
+              values: giveShapes,
               selected: _w.shape,
               onTap: (v) => put(_w.copyWith(shape: v)),
             ),

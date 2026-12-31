@@ -9,10 +9,10 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../core/bridge/api/photo.dart' as rust;
 import '../core/closet.dart';
-import '../core/darkroom.dart';
 import '../core/errors.dart';
-import '../core/files/share.dart';
+import '../core/give.dart';
 import '../core/originals.dart';
+import '../core/settings.dart';
 import '../core/shots.dart';
 import '../core/words_of_time.dart';
 
@@ -26,14 +26,15 @@ class RollActions {
 
   Shots get _shots => ref.read(shotsProvider.notifier);
 
+  /// At once, as the last ones were sent. The original and the place never go by habit.
   Future<void> share(List<Shot> shots) async {
     try {
-      final room = ref.read(darkroomProvider.notifier);
-      final files = [for (final s in shots) (await room.finished(s)).path];
-      await shareFiles(files);
+      final files = await ref
+          .read(giverProvider)
+          .files(shots, GiveWish.read(ref.read(settingsProvider).pick(giveSetting)));
+      await ref.read(sharerProvider)([for (final f in files) f.path]);
     } on Object catch (e) {
-      final t = e is YfTrouble ? e.trouble : YfTrouble(Trouble.shareFailed, e).trouble;
-      if (context.mounted) showYfToast(context, '${t.what} ${t.out}');
+      if (context.mounted) sayTrouble(context, e, or: Trouble.shareFailed);
     }
   }
 
@@ -81,6 +82,12 @@ class RollActions {
   }
 
   Future<void> details(Shot shot) => showYfSheet<void>(context, builder: (_) => _Details(shot));
+}
+
+/// Says in a sentence what went wrong.
+void sayTrouble(BuildContext context, Object e, {required Trouble or}) {
+  final t = e is YfTrouble ? e.trouble : YfTrouble(or, e).trouble;
+  showYfToast(context, '${t.what} ${t.out}');
 }
 
 /// One question with one strong answer. Pulling the sheet away means no.

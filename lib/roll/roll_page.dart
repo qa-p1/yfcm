@@ -251,8 +251,7 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                   GlassButton(
                     icon: Ph.export,
                     label: 'Share',
-                    onTap: () =>
-                        unawaited(openMake(context, ref, [shot], title: 'Share', share: () => act.share([shot]))),
+                    onTap: () => unawaited(openMake(context, ref, [shot], title: 'Share')),
                   ),
                   GlassButton(
                     icon: shot.heart ? PhFill.heart : Ph.heart,

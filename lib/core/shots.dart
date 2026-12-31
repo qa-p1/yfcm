@@ -276,15 +276,17 @@ class Shots extends Notifier<List<Shot>> {
   }
 
   /// A new folder for the next shot. Quick, because the shutter waits for it.
-  Directory folder({DateTime? at}) {
+  /// A photo that comes back gets its old name with `id`.
+  Directory folder({DateTime? at, String? id}) {
     final t = at ?? DateTime.now();
     String two(int n, [int w = 2]) => '$n'.padLeft(w, '0');
-    final id =
+    final name =
+        id ??
         '${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}-${two(t.millisecond, 3)}';
-    var folder = Directory(p.join(_places.shots.path, '${t.year}', two(t.month), id));
+    var folder = Directory(p.join(_places.shots.path, '${t.year}', two(t.month), name));
     // Two shots of one millisecond.
     for (var n = 2; folder.existsSync(); n++) {
-      folder = Directory(p.join(folder.parent.path, '$id-$n'));
+      folder = Directory(p.join(folder.parent.path, '$name-$n'));
     }
     try {
       return folder..createSync(recursive: true);

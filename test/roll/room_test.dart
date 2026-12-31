@@ -226,9 +226,9 @@ void main() {
         ),
       );
       await onDisk(t, until: find.text('Originals of photos'));
-      await t.scrollUntilVisible(find.text('Keep 30 days'), 200, scrollable: find.byType(Scrollable).first);
+      await t.scrollUntilVisible(find.text('Keep all for 30 days'), 200, scrollable: find.byType(Scrollable).first);
       await t.pumpAndSettle();
-      await t.tap(find.text('Keep 30 days'));
+      await t.tap(find.text('Keep all for 30 days'));
       await onDisk(t, until: find.text('Let originals go?'));
       expect(find.textContaining('Now this is true for 3 photos'), findsOneWidget);
       await t.ensureVisible(find.text('Keep them all'));

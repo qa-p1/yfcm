@@ -1,9 +1,12 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'log.dart';
 import 'settings.dart';
 import 'shots.dart';
 
@@ -174,6 +177,80 @@ class World {
     null => at.words,
   };
 }
+
+/// What the system knows of where this device is. It is asked only while places are on.
+class Whereabouts {
+  const Whereabouts();
+  static const _door = MethodChannel('yfcm/place');
+
+  /// Computers with Linux and Windows are not asked.
+  Future<bool> can() async => await _ask<bool>('can') ?? false;
+
+  /// Asks the person, the first time. `ok`, `refused`, or `off` when the device has it switched off for all apps.
+  Future<String> allow() async => await _ask<String>('allow') ?? 'refused';
+
+  /// Keeps the place fresh while photos are taken, so that no photo waits for it.
+  Future<void> follow(bool on) => _ask<void>('follow', {'on': on});
+
+  /// The last place that is not older than two minutes, or null.
+  Future<Spot?> here() async => Spot.read(await _ask<List<Object?>>('here'));
+
+  Future<T?> _ask<T>(String what, [Object? with_]) async {
+    if (Platform.isLinux || Platform.isWindows) return null;
+    try {
+      return await _door.invokeMethod<T>(what, with_);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e) {
+      Log.say('place', e.code);
+      return null;
+    }
+  }
+}
+
+final whereaboutsProvider = Provider<Whereabouts>((ref) => const Whereabouts());
+final canPlaceProvider = FutureProvider<bool>((ref) => ref.watch(whereaboutsProvider).can());
+
+/// Writes the place into photos that were just taken, while places are on. It never stands between a finger and a photo:
+/// the photo is on the disk first, and the place comes after.
+class PlaceKeeper extends Notifier<void> {
+  final _done = <String>{};
+
+  @override
+  void build() {
+    final on = ref.watch(settingsProvider.select((s) => s.pick(placeSetting)));
+    final where = ref.watch(whereaboutsProvider);
+    unawaited(where.follow(on));
+    if (!on) return;
+    ref.onDispose(() => unawaited(where.follow(false)));
+    _done.addAll([for (final s in ref.read(shotsProvider)) s.id]);
+    ref.listen(shotsProvider, (_, all) {
+      // New ones stand at the top.
+      for (final s in all.take(12)) {
+        if (!_done.add(s.id)) continue;
+        // One that was brought in from elsewhere was not taken here.
+        if (s.rest.containsKey('from') || s.spot != null) continue;
+        if (DateTime.now().difference(s.taken).abs() < const Duration(minutes: 1)) unawaited(_mark(s.id, where));
+      }
+    });
+  }
+
+  Future<void> _mark(String id, Whereabouts where) async {
+    for (var i = 0; i < 6; i++) {
+      final at = await where.here();
+      if (!ref.mounted) return;
+      if (at != null) {
+        await ref.read(shotsProvider.notifier).change(id, (s) => s.copyWith(rest: {...s.rest, 'place': at.write()}));
+        return;
+      }
+      // The first photo after the start is quicker than the satellites.
+      await Future<void>.delayed(const Duration(seconds: 4));
+      if (!ref.mounted) return;
+    }
+  }
+}
+
+final placeKeeperProvider = NotifierProvider<PlaceKeeper, void>(PlaceKeeper.new);
 
 /// Read when something needs it the first time.
 final worldProvider = FutureProvider<World>((ref) async {

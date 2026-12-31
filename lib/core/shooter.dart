@@ -626,7 +626,8 @@ class Shooter extends Notifier<Shooting> {
       );
       await shots.add(shot);
       if (ref.mounted) await endRolls(shots, ref.read(shotsProvider), _settings.pick(filmSetting).toInt());
-      if (ref.mounted && shot.rest.isEmpty && fades(c, _settings)) ref.read(fadingProvider.notifier).begin(shot.id);
+      if (ref.mounted && !shot.rest.containsKey('waits') && fades(c, _settings))
+        ref.read(fadingProvider.notifier).begin(shot.id);
       if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);
       return shot;
     } on ParallelWaitError catch (e) {

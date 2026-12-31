@@ -156,7 +156,7 @@ class RoomPage extends ConsumerWidget {
                         KeepOriginals.hearts => Ph.heart,
                         KeepOriginals.month => Ph.calendarBlank,
                       },
-                      title: k == KeepOriginals.all ? 'Keep all' : 'Keep ${k.words.toLowerCase()}',
+                      title: k.words,
                       detail: k.says,
                       trailing: AnimatedSwitcher(
                         duration: pace(context, 160),

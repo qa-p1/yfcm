@@ -19,6 +19,7 @@ import 'actions.dart';
 import 'grouped_grid.dart';
 import 'make_sheet.dart';
 import 'photo.dart';
+import 'private_page.dart';
 import 'sorting.dart';
 
 /// Photos under headings, to look at, to open and to choose from. The roll, an album, the bin and what a search found are
@@ -354,9 +355,9 @@ class _ShotGridState extends ConsumerState<ShotGrid> {
     final album = widget.album;
     final what = await showYfSheet<Future<void> Function()>(
       context,
-      builder: (context) {
+      builder: (sheet) {
         Widget row(IconData icon, String title, Future<void> Function() run, [String? detail]) =>
-            YfRow(icon: icon, title: title, detail: detail, onTap: () => Navigator.pop(context, run));
+            YfRow(icon: icon, title: title, detail: detail, onTap: () => Navigator.pop(sheet, run));
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -365,6 +366,9 @@ class _ShotGridState extends ConsumerState<ShotGrid> {
             row(Ph.folderPlus, 'Put into an album', () => _intoAlbum(picked)),
             if (album != null)
               row(Ph.folderMinus, 'Take out of $album', () => _out(picked, album), 'They stay in the roll'),
+            row(Ph.lockKey, 'Private album', () async {
+              if (await hidePhotos(context, ref, picked) && mounted) _stop();
+            }, 'Locked with your code, out of the roll'),
             if (picked.length == 1 && widget.onCover != null)
               row(Ph.imageSquare, 'Make it the cover', () async {
                 widget.onCover!(picked.single);

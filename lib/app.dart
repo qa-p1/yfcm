@@ -24,6 +24,8 @@ import 'desk/shell.dart';
 import 'roll/collections_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
+import 'roll/map_page.dart';
+import 'roll/private_page.dart';
 import 'roll/room_page.dart';
 import 'roll/same_page.dart';
 import 'roll/search_page.dart';
@@ -73,6 +75,8 @@ class _YfcmAppState extends State<YfcmApp> {
       ),
       GoRoute(path: '/room', pageBuilder: (_, s) => _over(s, const RoomPage())),
       GoRoute(path: '/same', pageBuilder: (_, s) => _over(s, const SamePage())),
+      GoRoute(path: '/private', pageBuilder: (_, s) => _over(s, const PrivatePage())),
+      GoRoute(path: '/places', pageBuilder: (_, s) => _over(s, const MapPage())),
       GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(

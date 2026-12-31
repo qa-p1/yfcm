@@ -277,6 +277,8 @@ void showYfToast(BuildContext context, String text, {String? action, VoidCallbac
         width: context.yfWide ? 420 : null,
         content: Text(text),
         duration: Duration(seconds: action == null ? 2 : 5),
+        // With an action it would stay until somebody taps it.
+        persist: false,
         action: action == null ? null : SnackBarAction(label: action, onPressed: onAction ?? () {}),
       ),
     );

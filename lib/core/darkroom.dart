@@ -1,16 +1,19 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import 'bridge/api/photo.dart' as rust;
+import 'bridge/api/sight.dart' show photoSay;
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
 import 'log.dart';
 import 'moving.dart';
+import 'place.dart';
 import 'recipe.dart';
 import 'rust.dart';
 import 'settings.dart';
@@ -217,6 +220,11 @@ class Darkroom extends Notifier<DarkroomState> {
               to: out.path,
               quality: ref.read(settingsProvider).pick(quality).toInt(),
             );
+      // The place was written down after the photo. It goes into the copy only while places are on.
+      final spot = ref.mounted ? ref.read(shotsProvider.notifier).now(shot.id)?.spot : null;
+      if (spot != null && !shot.moves && ref.read(settingsProvider).pick(placeSetting)) {
+        await photoSay(from: out.path, to: out.path, data: true, place: Float64List.fromList(spot.write()));
+      }
       await ref.read(handOverProvider)(out, name);
       // It was changed while this was made: the next one in the line makes it again.
       if (ref.mounted) {

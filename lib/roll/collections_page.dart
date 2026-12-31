@@ -67,6 +67,8 @@ class CollectionsPage extends ConsumerWidget {
               'From your library, files or the clipboard',
               () => unawaited(bringIn(context, ref)),
             ),
+            row(Ph.mapTrifold, 'Places', 'Your photos on a map', () => go('/places')),
+            row(Ph.lockKey, 'Private', 'Locked with your code, or your face', () => go('/private')),
             row(Ph.trash, 'Bin', gone == 0 ? 'Empty' : counted(gone, 'photo'), () => go('/bin')),
             row(Ph.copy, 'Doubles and blurred', 'yfcm looks for them, and you decide', () => go('/same')),
             row(Ph.chartDonut, 'Room', 'What takes how much, and which originals stay', () => go('/room')),

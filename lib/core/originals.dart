@@ -20,9 +20,9 @@ import 'shots.dart';
 
 /// Which originals stay.
 enum KeepOriginals {
-  all('All', 'Every look can be changed, also years later.'),
-  hearts('With a heart', 'Photos without a heart keep only the finished picture after a week.'),
-  month('30 days', 'After 30 days only the finished picture stays, with a heart or without.');
+  all('Keep all', 'Every look can be changed, also years later.'),
+  hearts('Keep those with a heart', 'Photos without a heart keep only the finished picture after a week.'),
+  month('Keep all for 30 days', 'After that only the finished picture stays, with a heart or without.');
 
   const KeepOriginals(this.words, this.says);
   final String words;

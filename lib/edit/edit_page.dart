@@ -198,20 +198,24 @@ class _EditPageState extends ConsumerState<EditPage> {
           child: CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.escape): () => unawaited(_leave()),
-              const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _work.undo,
-              const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): _work.undo,
-              const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): _work.redo,
-              const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true): _work.redo,
-              const SingleActivator(LogicalKeyboardKey.keyY, control: true): _work.redo,
               const SingleActivator(LogicalKeyboardKey.backslash): () => setState(() => _comparing = !_comparing),
               const SingleActivator(LogicalKeyboardKey.bracketRight): () => _tellTool(1),
               const SingleActivator(LogicalKeyboardKey.bracketLeft): () => _tellTool(-1),
-              const SingleActivator(LogicalKeyboardKey.equal, control: true): () => _stage.currentState?.zoom(1.5),
-              const SingleActivator(LogicalKeyboardKey.minus, control: true): () => _stage.currentState?.zoom(1 / 1.5),
-              if (s != null)
-                const SingleActivator(LogicalKeyboardKey.keyC, control: true): () =>
-                    unawaited(showCopy(context, ref, s.now)),
-              if (s != null) const SingleActivator(LogicalKeyboardKey.keyV, control: true): _paste,
+              // Control everywhere, and Command as well for a Mac.
+              for (final mac in const [false, true]) ...{
+                SingleActivator(LogicalKeyboardKey.keyZ, control: !mac, meta: mac): _work.undo,
+                SingleActivator(LogicalKeyboardKey.keyZ, control: !mac, meta: mac, shift: true): _work.redo,
+                SingleActivator(LogicalKeyboardKey.keyY, control: !mac, meta: mac): _work.redo,
+                SingleActivator(LogicalKeyboardKey.equal, control: !mac, meta: mac): () =>
+                    _stage.currentState?.zoom(1.5),
+                SingleActivator(LogicalKeyboardKey.minus, control: !mac, meta: mac): () =>
+                    _stage.currentState?.zoom(1 / 1.5),
+                if (s != null) ...{
+                  SingleActivator(LogicalKeyboardKey.keyC, control: !mac, meta: mac): () =>
+                      unawaited(showCopy(context, ref, s.now)),
+                  SingleActivator(LogicalKeyboardKey.keyV, control: !mac, meta: mac): _paste,
+                },
+              },
             },
             child: Focus(
               autofocus: true,

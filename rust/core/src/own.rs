@@ -169,7 +169,8 @@ pub fn link(data: &[u8]) -> String {
 
 /// The bytes of the first link in a text, wherever it stands.
 pub fn read_link(text: &str) -> Option<Vec<u8>> {
-    let from = text.find(LINK)? + LINK.len();
+    // Links of other kinds are written with two strokes, and so may be ours when a person or an app put it right.
+    let from = [LINK, "yfcm://look/"].iter().find_map(|l| text.find(l).map(|at| at + l.len()))?;
     let six: Vec<u32> =
         text[from..].bytes().map_while(|b| LETTERS.iter().position(|l| *l == b)).map(|v| v as u32).collect();
     let mut out = Vec::with_capacity(six.len() * 3 / 4);
@@ -253,6 +254,7 @@ mod tests {
             let data: Vec<u8> = (0..n).map(|i: u8| i.wrapping_mul(29).wrapping_add(200)).collect();
             let text = format!("Look at this: {} it is nice", link(&data));
             assert_eq!(read_link(&text), Some(data));
+            assert_eq!(read_link(&text.replace("yfcm:look/", "yfcm://look/")), read_link(&text));
         }
         assert_eq!(read_link("https://example.org"), None);
     }

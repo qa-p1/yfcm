@@ -4,6 +4,7 @@
 //! [`Engine`] owns the graphics card. A [`Source`] is light from a camera or a file, a [`Look`] is a camera ready to use,
 //! a [`Shot`] says how large and with which dice. The same steps run for a tile of a large photo and for a live frame.
 mod compose;
+pub mod cutting;
 mod draw;
 mod edit;
 mod extras;
@@ -18,7 +19,6 @@ mod live;
 mod look;
 mod picture;
 mod plan;
-pub mod reel;
 mod room;
 pub mod show;
 mod source;

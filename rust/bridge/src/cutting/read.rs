@@ -1,7 +1,7 @@
 //! Films as files, whoever opens them: which frame is seen at a moment, forwards, backwards and in jumps.
 use std::{collections::VecDeque, path::Path, sync::Arc};
 
-use yfcm_engine::{EngineError, Gpu, Mix, Plane, Planes, Source, reel::Samples};
+use yfcm_engine::{EngineError, Gpu, Mix, Plane, Planes, Source, cutting::Samples};
 
 /// What a film says about itself.
 #[derive(Clone, Debug, Default, PartialEq)]

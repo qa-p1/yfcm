@@ -17,7 +17,7 @@ use windows::{
     },
     core::{GUID, HSTRING},
 };
-use yfcm_engine::{Matrix, Mix, reel::Samples};
+use yfcm_engine::{Matrix, Mix, cutting::Samples};
 
 use super::{
     read::{FilmFacts, FilmFrame, FilmPixels, Frames},

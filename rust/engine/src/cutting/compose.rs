@@ -71,7 +71,7 @@ impl Kept {
             return t.clone();
         }
         let t = gpu.device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("reel"),
+            label: Some("cutting"),
             size: wgpu::Extent3d { width: wide.max(1), height: high.max(1), depth_or_array_layers: 1 },
             mip_level_count: 1,
             sample_count: 1,
@@ -270,7 +270,7 @@ impl Composer {
             Some((n, b)) if *n >= need => b.clone(),
             _ => {
                 let b = gpu.device.create_buffer(&wgpu::BufferDescriptor {
-                    label: Some("reel"),
+                    label: Some("cutting"),
                     size: need,
                     usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
                     mapped_at_creation: false,

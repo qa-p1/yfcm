@@ -19,7 +19,7 @@ use ndk_sys::{
     AMediaExtractor_setDataSourceFd, AMediaFormat, AMediaFormat_delete, AMediaFormat_getFloat, AMediaFormat_getInt32,
     AMediaFormat_getInt64, AMediaFormat_getString, AMediaFormat_setInt32, SeekMode, media_status_t,
 };
-use yfcm_engine::{Matrix, Mix, reel::Samples};
+use yfcm_engine::{Matrix, Mix, cutting::Samples};
 
 use super::{
     read::{FilmFacts, FilmFrame, FilmPixels, Frames},

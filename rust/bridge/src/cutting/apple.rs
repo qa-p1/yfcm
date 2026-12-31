@@ -32,7 +32,7 @@ use objc2_core_video::{
 use objc2_foundation::{NSDictionary, NSNumber, NSString, NSURL};
 use yfcm_engine::{
     Matrix, Mix,
-    reel::{RATE, Samples},
+    cutting::{RATE, Samples},
 };
 
 use super::{

@@ -8,7 +8,7 @@ use yfcm_core::{
 };
 use yfcm_engine::{
     Frame, Gpu, Look, Source,
-    reel::{Composer, Lay},
+    cutting::{Composer, Lay},
 };
 
 const SIZE: (u32, u32) = (160, 90);

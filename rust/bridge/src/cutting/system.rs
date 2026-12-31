@@ -1,7 +1,7 @@
 //! Which code opens a film on this system.
 use std::path::Path;
 
-use yfcm_engine::reel::{RATE, Samples};
+use yfcm_engine::cutting::{RATE, Samples};
 
 use super::read::Frames;
 

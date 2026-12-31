@@ -516,8 +516,15 @@ class _Own extends ConsumerWidget {
   final Camera camera;
 
   static const _words = {
-    'strength': 'Strength', 'light': 'Light', 'colour': 'Colour', 'softness': 'Softness', 'grain': 'Grain', //
-    'glow': 'Glow', 'edges': 'Dark edges', 'dust': 'Dust', 'leaks': 'Light leaks',
+    'strength': 'Strength',
+    'light': 'Light',
+    'colour': 'Colour',
+    'softness': 'Softness',
+    'grain': 'Grain', //
+    'glow': 'Glow',
+    'edges': 'Dark edges',
+    'dust': 'Dust',
+    'leaks': 'Light leaks',
   };
 
   static String _light(double v) {

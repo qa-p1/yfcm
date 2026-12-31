@@ -4,6 +4,8 @@ mod backup;
 mod batch;
 pub mod cli;
 mod cut;
+#[allow(dead_code)]
+mod cutting;
 mod develop;
 pub mod feeds;
 pub mod film;
@@ -12,8 +14,6 @@ mod frb_generated;
 pub mod native;
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod planes;
-#[allow(dead_code)]
-mod reel;
 mod rooms;
 #[cfg(target_os = "android")]
 mod screen;

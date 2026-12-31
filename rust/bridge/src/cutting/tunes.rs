@@ -12,7 +12,7 @@ use symphonia::{
     },
     default::{get_codecs, get_probe},
 };
-use yfcm_engine::reel::Samples;
+use yfcm_engine::cutting::Samples;
 
 struct Tune {
     format: Box<dyn FormatReader>,

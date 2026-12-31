@@ -18,6 +18,7 @@ mod live;
 mod look;
 mod picture;
 mod plan;
+pub mod reel;
 mod room;
 pub mod show;
 mod source;

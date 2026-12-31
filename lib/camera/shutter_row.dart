@@ -99,7 +99,6 @@ class _ShutterState extends ConsumerState<Shutter> {
                 shape: BoxShape.circle,
                 border: Border.all(color: can ? CameraColours.ink : CameraColours.line, width: 4),
               ),
-
               child: Center(
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 110),

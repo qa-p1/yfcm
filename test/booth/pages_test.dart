@@ -9,6 +9,7 @@ import 'package:yfcm/booth/arrange.dart';
 import 'package:yfcm/booth/page_doc.dart';
 import 'package:yfcm/booth/pages.dart';
 import 'package:yfcm/booth/templates.dart';
+import 'package:yfcm/core/bridge/api/page.dart' as rust;
 import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/moving.dart';
@@ -78,6 +79,22 @@ void main() {
     expect(File(p.join(page.folder, 'photo-1.jpg')).existsSync(), isFalse);
     expect(File(p.join(page.folder, 'photo-2.jpg')).existsSync(), isTrue);
     expect(File(now.originalPath).existsSync(), isTrue);
+  });
+
+  test('a page that is changed while its picture is made does not keep the old picture', () async {
+    final shots = await roll();
+    final keep = app.read(pagesProvider);
+    final page = await keep.keep(collage(shots.take(2).toList()));
+    for (final (i, ratio) in const [2.0, 0.5, 1.5].indexed) {
+      await Future<void>.delayed(Duration(milliseconds: 15 * i));
+      final doc = (await Pages.open(page)).with_('ratio', ratio);
+      await keep.keep(doc, into: app.read(shotsProvider).firstWhere((s) => s.id == page.id));
+    }
+    await app.read(darkroomProvider.notifier).idle();
+    final now = app.read(shotsProvider).firstWhere((s) => s.id == page.id);
+    final (wide, high) = (await rust.photoSize(path: now.originalPath))!;
+    expect(wide / high, closeTo(1.5, 0.02));
+    expect(now.ratio, closeTo(1.5, 0.02));
   });
 
   test('a page whose app died before its picture was made is found and made', () async {

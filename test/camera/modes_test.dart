@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +11,6 @@ import 'package:yfcm/camera/modes.dart';
 import 'package:yfcm/core/cameras.dart';
 import 'package:yfcm/core/capture/capture.dart';
 import 'package:yfcm/core/files/places.dart';
-import 'package:yfcm/core/looks.dart';
 import 'package:yfcm/core/modes.dart';
 import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/shooter.dart';

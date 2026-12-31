@@ -45,12 +45,15 @@ final class PaperDoor: NSObject {
     let ended: UIPrintInteractionController.CompletionHandler = { _, _, error in
       result(error.map { FlutterError(code: "print", message: $0.localizedDescription, details: nil) })
     }
+    let open: Bool
     if UIDevice.current.userInterfaceIdiom == .pad, let view = Self.top()?.view {
       let from = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 60, width: 1, height: 1)
-      page.present(from: from, in: view, animated: true, completionHandler: ended)
+      open = page.present(from: from, in: view, animated: true, completionHandler: ended)
     } else {
-      page.present(animated: true, completionHandler: ended)
+      open = page.present(animated: true, completionHandler: ended)
     }
+    // Then nothing is shown, and nobody would answer.
+    if !open { result(FlutterError(code: "print", message: "the page did not open", details: nil)) }
   }
 
   private static func top() -> UIViewController? {

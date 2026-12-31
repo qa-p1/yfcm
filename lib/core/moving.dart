@@ -34,13 +34,28 @@ extension Moves on Shot {
 /// makes it again when the document was changed and the picture taken away.
 Future<void> readyPage(Shot shot) async {
   if (!shot.isPage || File(shot.originalPath).existsSync()) return;
-  await (_pages[shot.id] ??= _makePage(shot).whenComplete(() {
+  await (_pages[shot.id] ??= _wholePage(shot).whenComplete(() {
     // The value is not given back, or it would wait for itself.
     unawaited(_pages.remove(shot.id));
   }));
 }
 
 final _pages = <String, Future<void>>{};
+
+/// Makes the picture, and once more when the page was changed while it was made.
+Future<void> _wholePage(Shot shot) async {
+  while (true) {
+    final before = await shot.pageFile.readAsString();
+    Future<bool> changed() async => await shot.pageFile.readAsString() != before;
+    try {
+      await _makePage(shot);
+      if (!await changed()) return;
+    } on Object {
+      // A photo that left the page is gone from the folder too.
+      if (!await changed()) rethrow;
+    }
+  }
+}
 
 /// The same page, small and quick.
 Future<void> sketchPage(Shot shot, String to) => _makePage(shot, to: to, longest: 800);

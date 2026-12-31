@@ -49,9 +49,6 @@ class _YfcmAppState extends State<YfcmApp> {
         path: '/build',
         pageBuilder: (_, s) => _over(s, BuilderPage(own: s.uri.queryParameters['own'] ?? '')),
       ),
-      GoRoute(
-        path: '/yours',
-        builder: (_, _) => const Scaffold(body: SafeArea(child: YoursPage())),
       GoRoute(path: '/scan', pageBuilder: (_, s) => _over(s, const ScanPage())),
       GoRoute(path: '/shelf', pageBuilder: (_, s) => _sheet(s, const ShelfPage())),
     ],

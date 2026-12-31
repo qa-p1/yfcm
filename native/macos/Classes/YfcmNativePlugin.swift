@@ -124,7 +124,12 @@ enum Album {
     PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
       guard status == .authorized || status == .limited else { return tell("refused") }
       PHPhotoLibrary.shared().performChanges({
-        _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: URL(fileURLWithPath: path))
+        let url = URL(fileURLWithPath: path)
+        if ["mov", "mp4", "m4v"].contains(url.pathExtension.lowercased()) {
+          _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+        } else {
+          _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
+        }
       }) { ok, _ in tell(ok ? "ok" : "failed") }
     }
   }

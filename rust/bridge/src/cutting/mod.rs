@@ -1,9 +1,11 @@
 //! Films that are cut: read, shown while they play, and written.
+pub mod alive;
 #[cfg(target_os = "android")]
 mod android;
 #[cfg(target_vendor = "apple")]
 mod apple;
 pub mod export;
+pub mod leaf;
 mod own;
 pub mod player;
 pub mod read;

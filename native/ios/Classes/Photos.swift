@@ -27,7 +27,7 @@ final class Photos: NSObject, FlutterStreamHandler, FlutterSceneLifeCycleDelegat
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
-    case "pickPhotos": pick(args["most"] as? Int ?? 0, result)
+    case "pickPhotos": pick(args["most"] as? Int ?? 0, args["kind"] as? String ?? "photos", result)
     case "pastePhoto":
       let photo = UIPasteboard.general.itemProviders.first { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
       guard let photo else { return result(nil) }
@@ -39,12 +39,17 @@ final class Photos: NSObject, FlutterStreamHandler, FlutterSceneLifeCycleDelegat
 
   // ---- the library ----
 
-  private func pick(_ most: Int, _ result: @escaping FlutterResult) {
+  /// `kind` is `photos`, `films` or `any`.
+  private func pick(_ most: Int, _ kind: String, _ result: @escaping FlutterResult) {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     guard waiting == nil, var top = scenes.compactMap({ $0.keyWindow }).first?.rootViewController else { return result([String]()) }
     while let next = top.presentedViewController { top = next }
     var wish = PHPickerConfiguration()
-    wish.filter = .images
+    switch kind {
+    case "films": wish.filter = .videos
+    case "any": wish.filter = .any(of: [.images, .videos])
+    default: wish.filter = .images
+    }
     // 0 is as many as one likes.
     wish.selectionLimit = most
     wish.selection = .ordered
@@ -76,7 +81,9 @@ final class Photos: NSObject, FlutterStreamHandler, FlutterSceneLifeCycleDelegat
     let found = Found(providers.count)
     for (i, provider) in providers.enumerated() {
       let kinds = provider.registeredTypeIdentifiers.filter { UTType($0)?.conforms(to: .image) == true }
-      guard let kind = kinds.first(where: { UTType($0)?.conforms(to: .rawImage) == true }) ?? kinds.first else { continue }
+      let films = provider.registeredTypeIdentifiers.filter { UTType($0)?.conforms(to: .movie) == true }
+      let best = kinds.first(where: { UTType($0)?.conforms(to: .rawImage) == true }) ?? kinds.first ?? films.first
+      guard let kind = best else { continue }
       group.enter()
       _ = provider.loadFileRepresentation(forTypeIdentifier: kind) { url, _ in
         // The file is gone as soon as this block ends.

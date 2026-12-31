@@ -152,6 +152,34 @@ Future<Small> slidesLook({required String folder, required String doc, required 
 Future<int> showExport({required String kind, required Develop d, required String to, required CutPack pack}) =>
     RustLib.instance.api.crateApiCuttingShowExport(kind: kind, d: d, to: to, pack: pack);
 
+/// Begins to write a page whose photos move. Its files lie in `folder`. `pace` and `round` are for photos that are several
+/// pictures; films on it play as they are.
+Future<int> pageExport({
+  required String page,
+  required String folder,
+  required String to,
+  required double pace,
+  required bool round,
+  required CutPack pack,
+}) => RustLib.instance.api.crateApiCuttingPageExport(
+  page: page,
+  folder: folder,
+  to: to,
+  pace: pace,
+  round: round,
+  pack: pack,
+);
+
+/// Makes one file of a photo (JPEG) and its film, that phones with Android know as a photo that is alive. `still` is the
+/// moment of the film that the photo shows.
+Future<void> aliveJoin({required String photo, required String film, required double still, required String to}) =>
+    RustLib.instance.api.crateApiCuttingAliveJoin(photo: photo, film: film, still: still, to: to);
+
+/// Writes the film of a photo that is alive into `to`, and gives the moment that the photo shows. Nothing when it is only a
+/// photo.
+Future<double?> aliveFilm({required String photo, required String to}) =>
+    RustLib.instance.api.crateApiCuttingAliveFilm(photo: photo, to: to);
+
 /// Nothing when nobody knows of it any more.
 ExportNow? exportNow({required int id}) => RustLib.instance.api.crateApiCuttingExportNow(id: id);
 
@@ -444,10 +472,20 @@ class FrameOf {
   final int wide;
   final int high;
 
-  const FrameOf({required this.piece, required this.film, required this.time, required this.wide, required this.high});
+  /// Where the person put the picture, as the part `crop` of an edit. Empty when all of it is seen as it is.
+  final String crop;
+
+  const FrameOf({
+    required this.piece,
+    required this.film,
+    required this.time,
+    required this.wide,
+    required this.high,
+    required this.crop,
+  });
 
   @override
-  int get hashCode => piece.hashCode ^ film.hashCode ^ time.hashCode ^ wide.hashCode ^ high.hashCode;
+  int get hashCode => piece.hashCode ^ film.hashCode ^ time.hashCode ^ wide.hashCode ^ high.hashCode ^ crop.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -458,5 +496,6 @@ class FrameOf {
           film == other.film &&
           time == other.time &&
           wide == other.wide &&
-          high == other.high;
+          high == other.high &&
+          crop == other.crop;
 }

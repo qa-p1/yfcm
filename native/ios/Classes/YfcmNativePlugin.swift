@@ -134,7 +134,10 @@ enum Album {
     PHPhotoLibrary.requestAuthorization(for: level) { status in
       guard status == .authorized || status == .limited else { return tell("refused") }
       PHPhotoLibrary.shared().performChanges({
-        let asset = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: URL(fileURLWithPath: path))
+        let url = URL(fileURLWithPath: path)
+        let asset = ["mov", "mp4", "m4v"].contains(url.pathExtension.lowercased())
+          ? PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+          : PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
         // Its own album needs the right to read. Without it the photo stands among all photos.
         guard level == .readWrite, let made = asset?.placeholderForCreatedAsset else { return }
         let all = PHFetchOptions()

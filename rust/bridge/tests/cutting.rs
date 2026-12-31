@@ -198,6 +198,8 @@ fn a_gif_and_a_picture_out_of_a_film() {
     // All of the picture, upright, whatever the cut shows of it.
     assert_eq!((of.wide, of.high, of.film.as_str()), (90, 160, "a.mov"));
     assert!((of.time - 1.0).abs() < 1e-6);
+    // The square at the lower end of the film.
+    assert!(of.crop.contains(r#""wide":1.0"#) && of.crop.contains(r#""high":0.5625"#), "{}", of.crop);
     let o = yfcm_engine::open_photo(&std::fs::read(f.join("still.jpg")).unwrap()).unwrap().unwrap();
     assert_eq!((o.wide, o.high, o.exif.taken.as_deref()), (90, 160, Some("2026:12:31 10:00:00")));
     let size = cut_view(text(&f), doc.into(), PLAIN.into(), 0.5, 80, text(&f.join("view.jpg"))).unwrap();
@@ -308,4 +310,34 @@ fn the_page_asks_for_times_and_places() {
     assert_eq!(cut_steps(r#"{"from":0,"to":4,"back":true}"#.into(), 2), [3.0, 1.0]);
     let c = cut_corners("{}".into(), 0.0, 16.0 / 9.0, 1.0);
     assert!((c[0] - 0.21875).abs() < 1e-4 && c[3].abs() < 1e-4 && (c[2] - 0.78125).abs() < 1e-4, "{c:?}");
+}
+
+#[test]
+fn a_page_plays_the_films_on_it() {
+    let f = folder("page");
+    film(&f.join("a.mov"), 160, 90, 50, 440.0, 0);
+    film(&f.join("b.mov"), 90, 160, 25, 0.0, 0);
+    let grey = yfcm_engine::Picture { wide: 60, high: 60, pixels: yfcm_engine::Pixels::Eight(vec![128; 60 * 60 * 4]) };
+    std::fs::write(f.join("a.jpg"), yfcm_engine::jpeg(&grey, 90, &Default::default()).unwrap()).unwrap();
+    let doc = r##"{"ratio":0.5,"ground":{"colour":"#ffffff","paper":0},"cells":[
+        {"at":[0,0,1,0.5],"files":["a.jpg"],"film":"a.mov"},{"at":[0,0.5,1,0.5],"files":["a.jpg"],"film":"b.mov"}]}"##;
+    let to = f.join("page.mov");
+    let small = CutPack { longest: 400, ..pack("jpeg") };
+    let began = Instant::now();
+    let n = wait(page_export(doc.into(), text(&f), text(&to), 8.0, true, small).unwrap());
+    println!("{} ms", began.elapsed().as_millis());
+    assert_eq!((n.trouble, n.wide, n.high), (None, 200, 400));
+    let mut out = Film::open(&to).unwrap();
+    let s = film_said(text(&to)).unwrap();
+    assert!(s.sound && (s.seconds - 2.0).abs() < 0.05, "{} {}", s.sound, s.seconds);
+    // The upper film gets brighter all the way, the lower one begins again after a second.
+    let mut at = |i: usize| {
+        let p = jpeg_frame(&out.picture(i).unwrap()).unwrap();
+        let y = |line: u32| i32::from(p.y[(p.high * line / 4 * p.wide + p.wide * 3 / 4) as usize]);
+        (y(1), y(3))
+    };
+    let (first, middle, last) = (at(2), at(26), at(46));
+    assert!(first.0 + 30 < middle.0 && middle.0 + 25 < last.0, "{first:?} {middle:?} {last:?}");
+    assert!((first.1 - middle.1).abs() < 8 && last.1 > middle.1 + 25, "{first:?} {middle:?} {last:?}");
+    std::fs::remove_dir_all(f).unwrap();
 }

@@ -97,6 +97,10 @@ pub struct Cell {
     /// Files beside the page: one photo, or several that are shown one after the other.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// A finished film beside the page that plays in the window. `files` has a picture of it for paper and for pages that
+    /// stand still.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub film: Option<String>,
     /// How the files are developed. Without one they are finished photos.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recipe: Option<serde_json::Value>,
@@ -127,6 +131,7 @@ impl Default for Cell {
             round: 0.0,
             turn: 0.0,
             files: Vec::new(),
+            film: None,
             recipe: None,
             zoom: 1.0,
             shift: [0.0; 2],

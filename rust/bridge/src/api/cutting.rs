@@ -11,6 +11,8 @@ use std::{
 use yfcm_core::{
     Recipe,
     cut::{Cutting, Piece},
+    page::Page,
+    parts::Crop,
 };
 use yfcm_engine::{
     Frame, Pixels,
@@ -22,8 +24,9 @@ use yfcm_film::{Kind, LiveMark, Spec};
 use crate::{
     api::photo::{Develop, Small},
     cutting::{
-        PLAIN,
+        PLAIN, alive,
         export::{Cut, Export, GIF_MOST, Pack},
+        leaf::Leaf,
         player::Player,
         read::{FilmFacts, FilmReader, open_film, open_sound},
         slides::{Row, SlideShow, Slides},
@@ -291,6 +294,8 @@ pub struct FrameOf {
     pub time: f64,
     pub wide: u32,
     pub high: u32,
+    /// Where the person put the picture, as the part `crop` of an edit. Empty when all of it is seen as it is.
+    pub crop: String,
 }
 
 /// Writes the picture at `t` in full size, as it is in the film and without a look, so that it can be developed like any
@@ -320,7 +325,14 @@ pub fn cut_still(folder: String, doc: String, t: f64, to: String, taken: String)
     let data = yfcm_engine::jpeg(&p, 96, &exif).map_err(|e| e.to_string())?;
     yfcm_engine::save(Path::new(&to), &data)
         .map_err(|e| if e.kind() == std::io::ErrorKind::StorageFull { "full".into() } else { e.to_string() })?;
-    Ok(FrameOf { piece: seen.piece as u32, film: piece.film, time: seen.film, wide: w, high: h })
+    let ratio = stage.ratio()?;
+    let mut crop = piece.crop(seen.part, (w as f32, h as f32), ratio);
+    if piece.whole {
+        crop = Crop { quarters: crop.quarters, mirror: crop.mirror, ..Crop::default() };
+    }
+    let plain = crop.quarters == 0 && !crop.mirror && crop.angle == 0.0 && crop.wide > 0.999 && crop.high > 0.999;
+    let crop = if plain { String::new() } else { serde_json::to_string(&crop).unwrap_or_default() };
+    Ok(FrameOf { piece: seen.piece as u32, film: piece.film, time: seen.film, wide: w, high: h, crop })
 }
 
 /// Writes the picture at `t` as it is seen, with look, place and join, for the roll.
@@ -493,6 +505,44 @@ pub fn show_export(kind: String, d: Develop, to: String, pack: CutPack) -> Resul
         Ok((Box::new(row) as _, size, 25.0))
     };
     Export::start(make, to.into(), pack.pack()).map(begun)
+}
+
+/// Begins to write a page whose photos move. Its files lie in `folder`. `pace` and `round` are for photos that are several
+/// pictures; films on it play as they are.
+pub fn page_export(
+    page: String,
+    folder: String,
+    to: String,
+    pace: f64,
+    round: bool,
+    pack: CutPack,
+) -> Result<u32, String> {
+    let (longest, rate) = (pack.longest, pack.pace);
+    let make = move || {
+        let leaf = Leaf::new(Path::new(&folder), Page::read(&page)?, pace, round)?;
+        let (size, own) = (leaf.size(longest), leaf.rate());
+        Ok((Box::new(leaf) as _, size, if rate > 0.0 { rate } else { own }))
+    };
+    Export::start(make, to.into(), pack.pack()).map(begun)
+}
+
+/// Makes one file of a photo (JPEG) and its film, that phones with Android know as a photo that is alive. `still` is the
+/// moment of the film that the photo shows.
+pub fn alive_join(photo: String, film: String, still: f64, to: String) -> Result<(), String> {
+    let read = |p: &str| std::fs::read(p).map_err(|e| e.to_string());
+    let mime = if film.ends_with(".mov") { "video/quicktime" } else { "video/mp4" };
+    let both = alive::join(&read(&photo)?, &read(&film)?, mime, still)?;
+    yfcm_engine::save(Path::new(&to), &both)
+        .map_err(|e| if e.kind() == std::io::ErrorKind::StorageFull { "full".into() } else { e.to_string() })
+}
+
+/// Writes the film of a photo that is alive into `to`, and gives the moment that the photo shows. Nothing when it is only a
+/// photo.
+pub fn alive_film(photo: String, to: String) -> Result<Option<f64>, String> {
+    let file = std::fs::read(&photo).map_err(|e| e.to_string())?;
+    let Some((film, still)) = alive::film_of(&file) else { return Ok(None) };
+    yfcm_engine::save(Path::new(&to), film).map_err(|e| e.to_string())?;
+    Ok(Some(still))
 }
 
 pub struct ExportNow {

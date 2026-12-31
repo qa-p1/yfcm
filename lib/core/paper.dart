@@ -6,6 +6,10 @@ abstract final class Paper {
   static const black = Color(0xFF000000);
   static const white = Color(0xFFFFFFFF);
 
+  /// Under white words and signs on a photo, and what it fades into.
+  static const shade = Color(0x73000000);
+  static const clear = Color(0x00000000);
+
   /// An instant photo in the first second, before anything is seen on it.
   static const unborn = Color(0xFF7C8B84);
 

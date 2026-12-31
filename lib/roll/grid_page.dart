@@ -1,29 +1,25 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
-import '../core/albums.dart';
-import '../core/edits.dart';
-import '../core/keys.dart';
-import '../core/look/pieces.dart';
-import '../core/paper.dart';
+import '../core/place.dart';
+import '../core/settings.dart';
 import '../core/shots.dart';
 import '../core/waiting.dart';
-import '../core/widgets/album_sheet.dart';
-import '../core/widgets/copy_sheet.dart';
 import '../core/widgets/glass.dart';
+import '../core/words_of_time.dart';
 import 'actions.dart';
 import 'bring_in.dart';
-import 'make_sheet.dart';
-import 'photo.dart';
+import 'moments.dart';
+import 'shot_grid.dart';
+import 'sorting.dart';
 
-enum _Show { all, hearts, bin }
+enum _Show { all, hearts }
 
-/// All photos by day. A held finger starts choosing several.
+/// All photos of yfcm. A held finger starts choosing several.
 class GridPage extends ConsumerStatefulWidget {
   const GridPage({super.key});
 
@@ -33,457 +29,217 @@ class GridPage extends ConsumerStatefulWidget {
 
 class _GridPageState extends ConsumerState<GridPage> {
   var _show = _Show.all;
-  String? _album;
-  final _picked = <String>{};
-  bool _picking = false;
-  double _columns = 0;
-  double _from = 0;
-
-  void _pick(Shot s) => setState(() {
-    _picking = true;
-    if (!_picked.remove(s.id)) _picked.add(s.id);
-  });
-
-  void _stop() => setState(() {
-    _picking = false;
-    _picked.clear();
-  });
 
   @override
   Widget build(BuildContext context) {
-    final waits = ref.watch(waitsProvider);
-    final all = ref.watch(shotsProvider).where((s) => !waits.contains(s.id));
-    final shots = [
-      for (final s in all)
-        if (switch (_show) {
-          _Show.all => s.gone == null,
-          _Show.hearts => s.gone == null && s.heart,
-          _Show.bin => s.gone != null,
-        })
-          if (_album == null || s.albums.contains(_album)) s,
-    ];
-    final albums = ref.watch(albumNamesProvider);
-    if (_album != null && !albums.contains(_album)) _album = null;
+    final waits = ref.watch(waitsProvider).length;
+    final roll = ref.watch(rollProvider);
+    final hearts = _show == _Show.hearts;
+    final shots = hearts
+        ? [
+            for (final s in roll)
+              if (s.heart) s,
+          ]
+        : roll;
+    final by = ref.watch(sortProvider);
+    final roomy = MediaQuery.sizeOf(context).width >= 380;
+    return ShotGrid(
+      title: 'Photos',
+      shots: shots,
+      by: by,
+      whole: !hearts,
+      buttons: [
+        if (roll.isNotEmpty)
+          GlassButton(
+            icon: Ph.magnifyingGlass,
+            label: 'Search',
+            size: 44,
+            onTap: () => unawaited(context.push('/search')),
+          ),
+        GlassButton(
+          icon: Ph.folders,
+          label: 'Collections',
+          size: 44,
+          onTap: () => unawaited(context.push('/collections')),
+        ),
+        if (roomy)
+          GlassButton(icon: Ph.plus, label: 'Bring photos in', size: 44, onTap: () => unawaited(bringIn(context, ref))),
+      ],
+      above: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: YfSegmented<_Show>(
+            value: _show,
+            onChanged: (v) => setState(() => _show = v),
+            values: _Show.values,
+            labels: const ['All', 'Hearts'],
+          ),
+        ),
+        if (!hearts) ...[if (waits > 0) _WaitCard(waits), const MomentCards()],
+        if (shots.length > 1) SortRow(count: shots.length),
+      ],
+      empty: hearts
+          ? const YfEmpty(icon: Ph.heart, title: 'No hearts yet', detail: 'Give one to a photo you like.')
+          : YfEmpty(
+              icon: Ph.images,
+              title: 'No photos yet',
+              detail: 'Take one, and it stands here.',
+              action: YfQuietButton(
+                label: 'Bring photos in',
+                icon: Ph.plus,
+                expand: false,
+                onTap: () => unawaited(bringIn(context, ref)),
+              ),
+            ),
+    );
+  }
+}
+
+/// How many there are, and in which order.
+class SortRow extends ConsumerWidget {
+  const SortRow({super.key, required this.count});
+  final int count;
+
+  static const _icons = {
+    SortBy.day: Ph.calendarBlank,
+    SortBy.camera: Ph.camera,
+    SortBy.look: Ph.sparkle,
+    SortBy.place: Ph.mapPin,
+    SortBy.heart: Ph.heart,
+  };
+
+  Future<void> _choose(BuildContext context, WidgetRef ref) async {
+    final now = ref.read(sortProvider), places = ref.read(settingsProvider).pick(placeSetting);
+    final to = await showYfSheet<SortBy>(
+      context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Put in order by', style: YfType.heading.copyWith(color: context.yf.ink)),
+          const SizedBox(height: 10),
+          for (final by in SortBy.values)
+            if (by != SortBy.place || places)
+              Semantics(
+                selected: by == now,
+                child: YfRow(
+                  icon: _icons[by]!,
+                  title: by.words,
+                  trailing: by == now ? Icon(Ph.check, size: 20, color: context.yf.accentText) : const SizedBox(),
+                  onTap: () => Navigator.pop(context, by),
+                ),
+              ),
+        ],
+      ),
+    );
+    if (to != null) ref.remember(sortSetting, to.name);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = context.yf;
-    final wide = MediaQuery.sizeOf(context).width;
-    if (_columns == 0) _columns = (wide / 130).clamp(3, 9).roundToDouble();
-    final columns = _columns.round();
-    final days = <String, List<Shot>>{};
-    for (final s in shots) {
-      (days[dayWords(s.taken)] ??= []).add(s);
-    }
-    final picked = [
-      for (final s in shots)
-        if (_picked.contains(s.id)) s,
-    ];
-    final act = RollActions(context, ref);
-    return KeyBinds(
-      binds: {
-        YfKey.backFromAll: (_) => _picking ? _stop() : context.pop(),
-        YfKey.chooseAll: (_) => setState(() {
-          _picking = true;
-          _picked.addAll(shots.map((s) => s.id));
-        }),
-        YfKey.deleteChosen: (_) {
-          if (picked.isEmpty || _show == _Show.bin) return;
-          unawaited(act.delete(picked));
-          _stop();
-        },
-      },
-      autofocus: true,
-      child: Scaffold(
-        body: BackdropGroup(
-          child: Stack(
+    final by = ref.watch(sortProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(counted(count, 'photo'), style: YfType.caption.copyWith(color: p.inkSoft)),
+          ),
+          Tap(
+            label: 'Order',
+            value: by.words,
+            onTap: () => unawaited(_choose(context, ref)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  Text('By ${by.words.toLowerCase()}', style: YfType.strong.copyWith(color: p.accentText)),
+                  Icon(Ph.caretDown, size: 14, color: p.accentText),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WaitCard extends StatelessWidget {
+  const _WaitCard(this.waits);
+  final int waits;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.yf;
+    final words = waits == 1 ? 'One photo waits' : '$waits photos wait';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Tap(
+        label: words,
+        round: 16,
+        tip: false,
+        onTap: () => unawaited(context.push('/waiting')),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(16)),
+          child: Row(
             children: [
-              Positioned.fill(
-                child: GestureDetector(
-                  onScaleStart: (_) => _from = _columns,
-                  onScaleUpdate: (d) {
-                    if (d.pointerCount > 1) setState(() => _columns = (_from / d.scale).clamp(2, 10));
-                  },
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 12, 16, 8),
-                        sliver: SliverToBoxAdapter(
-                          child: Row(
-                            children: [
-                              GlassButton(
-                                icon: Ph.caretLeft,
-                                label: 'Back to the camera',
-                                size: 44,
-                                onTap: context.pop,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    _picking ? '${picked.length} chosen' : 'Photos',
-                                    style: YfType.heading.copyWith(color: p.ink),
-                                  ),
-                                ),
-                              ),
-                              if (!_picking) ...[
-                                GlassButton(
-                                  icon: Ph.folder,
-                                  label: 'Albums',
-                                  size: 44,
-                                  on: ref.watch(albumProvider) != null,
-                                  value: ref.watch(albumProvider)?.name,
-                                  onTap: () => unawaited(showAlbums(context)),
-                                ),
-                                const SizedBox(width: 6),
-                                GlassButton(
-                                  icon: Ph.plus,
-                                  label: 'Bring photos in',
-                                  size: 44,
-                                  onTap: () => unawaited(bringIn(context, ref)),
-                                ),
-                              ],
-                              if (shots.isNotEmpty)
-                                Tap(
-                                  label: _picking ? 'Done' : 'Choose',
-                                  onTap: _picking ? _stop : () => setState(() => _picking = true),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    child: Text(
-                                      _picking ? 'Done' : 'Choose',
-                                      style: YfType.strong.copyWith(color: p.accentText),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        sliver: SliverToBoxAdapter(
-                          child: YfSegmented<_Show>(
-                            value: _show,
-                            onChanged: (v) => setState(() {
-                              _show = v;
-                              _picked.clear();
-                            }),
-                            values: _Show.values,
-                            labels: const ['All', 'Hearts', 'Bin'],
-                          ),
-                        ),
-                      ),
-                      if (_show == _Show.all && waits.isNotEmpty)
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                          sliver: SliverToBoxAdapter(
-                            child: Tap(
-                              label: waits.length == 1 ? 'One photo waits' : '${waits.length} photos wait',
-                              round: 16,
-                              tip: false,
-                              onTap: () => unawaited(context.push('/waiting')),
-                              child: Container(
-                                constraints: const BoxConstraints(minHeight: 52),
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(16)),
-                                child: Row(
-                                  children: [
-                                    Icon(Ph.hourglassMedium, size: 20, color: p.inkSoft),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        waits.length == 1 ? 'One photo waits' : '${waits.length} photos wait',
-                                        style: YfType.strong.copyWith(color: p.ink),
-                                      ),
-                                    ),
-                                    Icon(Ph.caretRight, size: 16, color: p.inkFaint),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (albums.isNotEmpty)
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 0, 4),
-                          sliver: SliverToBoxAdapter(
-                            child: Chips<String>(
-                              label: 'Album',
-                              values: {'': 'All albums', for (final a in albums) a: a},
-                              selected: _album ?? '',
-                              onTap: (a) => setState(() {
-                                _album = a.isEmpty ? null : a;
-                                _picked.clear();
-                              }),
-                            ),
-                          ),
-                        ),
-                      if (shots.isEmpty)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: YfEmpty(
-                            icon: switch (_show) {
-                              _Show.all => Ph.images,
-                              _Show.hearts => Ph.heart,
-                              _Show.bin => Ph.trash,
-                            },
-                            title: switch (_show) {
-                              _Show.all => 'No photos yet',
-                              _Show.hearts => 'No hearts yet',
-                              _Show.bin => 'The bin is empty',
-                            },
-                            detail: switch (_show) {
-                              _Show.all => 'Take one, and it stands here.',
-                              _Show.hearts => 'Give one to a photo you like.',
-                              _Show.bin => 'Deleted photos stay here for 30 days.',
-                            },
-                          ),
-                        ),
-                      for (final d in days.entries) ...[
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                          sliver: SliverToBoxAdapter(
-                            child: Semantics(
-                              header: true,
-                              child: Text(d.key, style: YfType.title.copyWith(color: p.ink)),
-                            ),
-                          ),
-                        ),
-                        SliverPadding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          sliver: SliverGrid.builder(
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: columns,
-                              mainAxisSpacing: 2,
-                              crossAxisSpacing: 2,
-                            ),
-                            itemCount: d.value.length,
-                            itemBuilder: (_, i) => _Cell(
-                              d.value[i],
-                              size: wide / columns,
-                              picking: _picking,
-                              picked: _picked.contains(d.value[i].id),
-                              onTap: () => _picking || _show == _Show.bin
-                                  ? _pick(d.value[i])
-                                  : unawaited(context.push('/roll/${d.value[i].id}')),
-                              onHold: () {
-                                HapticFeedback.mediumImpact();
-                                _pick(d.value[i]);
-                              },
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SliverToBoxAdapter(child: SizedBox(height: 120)),
-                    ],
-                  ),
-                ),
+              Icon(Ph.hourglassMedium, size: 20, color: p.inkSoft),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(words, style: YfType.strong.copyWith(color: p.ink)),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: MediaQuery.paddingOf(context).bottom + 14,
-                child: AnimatedSwitcher(
-                  duration: pace(context, 240),
-                  child: !_picking || picked.isEmpty ? const SizedBox() : Center(child: _bar(act, picked)),
-                ),
-              ),
+              Icon(Ph.caretRight, size: 16, color: p.inkFaint),
             ],
           ),
         ),
       ),
     );
   }
-
-  Widget _bar(RollActions act, List<Shot> picked) {
-    final shots = ref.read(shotsProvider.notifier);
-    return Glass(
-      radius: 30,
-      padding: const EdgeInsets.all(6),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: _show == _Show.bin
-            ? [
-                GlassButton(
-                  icon: Ph.arrowCounterClockwise,
-                  label: 'Bring back',
-                  onTap: () {
-                    for (final s in picked) {
-                      unawaited(shots.change(s.id, (x) => x.copyWith(gone: () => null)));
-                    }
-                    _stop();
-                  },
-                ),
-                GlassButton(icon: Ph.trash, label: 'Delete for good', onTap: () => unawaited(_forGood(picked))),
-              ]
-            : [
-                GlassButton(
-                  icon: Ph.export,
-                  label: 'Share',
-                  onTap: () => unawaited(
-                    // The first one that was taken comes first.
-                    openMake(
-                      context,
-                      ref,
-                      picked.reversed.toList(),
-                      title: 'Share or make',
-                      share: () => act.share(picked),
-                    ),
-                  ),
-                ),
-                GlassButton(icon: Ph.heart, label: 'Heart', onTap: () => unawaited(act.heart(picked))),
-                if (ref.watch(editCopyProvider) != null)
-                  GlassButton(
-                    icon: Ph.clipboardText,
-                    label: 'Paste settings',
-                    onTap: () {
-                      unawaited(pasteOnto(context, ref, picked));
-                      _stop();
-                    },
-                  ),
-                GlassButton(icon: Ph.dotsThree, label: 'More', onTap: () => unawaited(_more(picked))),
-                GlassButton(
-                  icon: Ph.trash,
-                  label: 'Delete',
-                  onTap: () {
-                    unawaited(act.delete(picked));
-                    _stop();
-                  },
-                ),
-              ],
-      ),
-    );
-  }
-
-  Future<void> _more(List<Shot> picked) async {
-    final one = picked.length == 1 && !picked.single.isFilm ? picked.single : null;
-    final what = await showYfSheet<String>(
-      context,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (one != null)
-            YfRow(
-              icon: Ph.copy,
-              title: 'Copy settings',
-              detail: 'To put them onto other photos',
-              onTap: () => Navigator.pop(context, 'copy'),
-            ),
-          YfRow(icon: Ph.folderPlus, title: 'Put into an album', onTap: () => Navigator.pop(context, 'album')),
-          if (_album != null)
-            YfRow(
-              icon: Ph.folderMinus,
-              title: 'Take out of $_album',
-              detail: 'They stay in the roll',
-              onTap: () => Navigator.pop(context, 'out'),
-            ),
-        ],
-      ),
-    );
-    if (what == null || !mounted) return;
-    final shots = ref.read(shotsProvider.notifier);
-    switch (what) {
-      case 'copy':
-        final recipe = await one!.recipe();
-        if (!mounted || !await showCopy(context, ref, recipe) || !mounted) return;
-        setState(_picked.clear);
-        showYfToast(context, 'Copied. Choose photos and paste.');
-      case 'album':
-        final name = await askAlbum(context);
-        if (name == null) return;
-        for (final s in picked) {
-          await shots.change(s.id, (x) => x.copyWith(albums: {...x.albums, name}.toList()));
-        }
-        if (mounted) {
-          _stop();
-          showYfToast(context, 'In $name.');
-        }
-      case 'out':
-        final name = _album;
-        for (final s in picked) {
-          await shots.change(s.id, (x) => x.copyWith(albums: [...x.albums]..remove(name)));
-        }
-        if (mounted) _stop();
-    }
-  }
-
-  Future<void> _forGood(List<Shot> picked) async {
-    final n = picked.length;
-    final yes = await showYfSheet<bool>(
-      context,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Text(
-            n == 1 ? 'Delete this photo for good?' : 'Delete $n photos for good?',
-            style: YfType.heading.copyWith(color: context.yf.ink),
-          ),
-          Text(
-            'The originals go as well. Finished photos in your photo library stay.',
-            style: YfType.body.copyWith(color: context.yf.inkSoft),
-          ),
-          YfPrimaryButton(label: 'Delete for good', onTap: () => Navigator.pop(context, true)),
-          YfQuietButton(label: 'Keep', onTap: () => Navigator.pop(context, false)),
-        ],
-      ),
-    );
-    if (yes != true) return;
-    await ref.read(shotsProvider.notifier).remove(picked);
-    if (mounted) _stop();
-  }
 }
 
-class _Cell extends StatelessWidget {
-  const _Cell(
-    this.shot, {
-    required this.size,
-    required this.picking,
-    required this.picked,
-    required this.onTap,
-    required this.onHold,
-  });
-  final Shot shot;
-  final double size;
-  final bool picking;
-  final bool picked;
-  final VoidCallback onTap;
-  final VoidCallback onHold;
+/// What was deleted, for 30 days.
+class BinPage extends ConsumerWidget {
+  const BinPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.yf;
-    return Semantics(
-      button: true,
-      selected: picking ? picked : null,
-      label: 'Photo with ${shot.camera}, ${dayWords(shot.taken)}${shot.heart ? ', with a heart' : ''}',
-      child: GestureDetector(
-        onTap: onTap,
-        onLongPress: onHold,
-        onSecondaryTap: onHold,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AnimatedPadding(
-              duration: pace(context, 160),
-              padding: EdgeInsets.all(picked ? 8 : 0),
-              child: Hero(
-                tag: 'shot-${shot.id}',
-                child: SmallPhoto(shot, size: size),
-              ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gone = [
+      for (final s in ref.watch(shotsProvider))
+        if (s.gone != null) s,
+    ]..sort((a, b) => b.gone!.compareTo(a.gone!));
+    return ShotGrid(
+      title: 'Bin',
+      shots: gone,
+      bin: true,
+      buttons: [
+        if (gone.isNotEmpty)
+          GlassButton(
+            icon: Ph.broom,
+            label: 'Empty the bin',
+            size: 44,
+            onTap: () => unawaited(RollActions(context, ref).deleteForGood(gone, title: 'Empty the bin?')),
+          ),
+      ],
+      above: [
+        if (gone.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Text(
+              'The number says how many days are left. Then a photo is gone for good.',
+              style: YfType.caption.copyWith(color: context.yf.inkSoft),
             ),
-            if (shot.heart)
-              const Positioned(left: 6, bottom: 6, child: Icon(PhFill.heart, size: 14, color: Paper.white)),
-            if (picking)
-              Positioned(
-                right: 6,
-                bottom: 6,
-                child: Icon(picked ? PhFill.checkCircle : Ph.circle, size: 22, color: picked ? p.accent : Paper.white),
-              ),
-          ],
-        ),
+          ),
+      ],
+      empty: const YfEmpty(
+        icon: Ph.trash,
+        title: 'The bin is empty',
+        detail: 'Deleted photos stay here for $binDays days.',
       ),
     );
   }

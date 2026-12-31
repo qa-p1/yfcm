@@ -33,4 +33,5 @@ flutter:
   assets:
     - assets/cameras.jsonl
     - assets/hidden.jsonl
+    - assets/world.map
     - assets/samples/

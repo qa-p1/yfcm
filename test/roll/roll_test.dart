@@ -47,12 +47,9 @@ void main() {
     await t.tap(find.bySemanticsLabel('Delete'));
     await onDisk(t, until: find.text('Undo'));
     expect(find.text('3 May 2024'), findsNothing);
-    await t.tap(find.text('Bin'));
-    await t.pumpAndSettle();
-    expect(find.text('3 May 2024'), findsOneWidget);
     await t.tap(find.text('Undo'));
-    await t.pumpAndSettle();
-    expect(find.text('The bin is empty'), findsOneWidget);
+    await onDisk(t, until: find.text('3 May 2024'));
+    expect(find.text('3 May 2024'), findsOneWidget);
   });
 
   testWidgets('one photo gets a heart, and the buttons stay on a small screen with large words', (t) async {

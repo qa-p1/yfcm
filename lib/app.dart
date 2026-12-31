@@ -21,6 +21,7 @@ import 'desk/compare_page.dart';
 import 'desk/door.dart';
 import 'desk/keys_page.dart';
 import 'desk/shell.dart';
+import 'roll/collections_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/arrange.dart';
@@ -52,8 +53,18 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(path: '/numbers', builder: (_, _) => const NumbersPage()),
       GoRoute(
         path: '/roll/:id',
-        pageBuilder: (_, s) => _over(s, RollPage(start: s.pathParameters['id']!)),
+        pageBuilder: (_, s) => _over(
+          s,
+          RollPage(start: s.pathParameters['id']!, within: s.extra is List<String> ? s.extra! as List<String> : null),
+        ),
       ),
+      GoRoute(path: '/collections', pageBuilder: (_, s) => _over(s, const CollectionsPage())),
+      GoRoute(
+        path: '/album',
+        pageBuilder: (_, s) =>
+            _over(s, AlbumPage(name: s.uri.queryParameters['name'] ?? '', roll: s.uri.queryParameters['roll'])),
+      ),
+      GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(
         path: '/edit/:id',

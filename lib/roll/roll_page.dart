@@ -17,8 +17,18 @@ import 'photo.dart';
 
 /// One photo on black ground. Sideways to the next, down to go back, two fingers together for all of them.
 class RollPage extends ConsumerStatefulWidget {
-  const RollPage({super.key, required this.start});
+  const RollPage({super.key, required this.start, this.within});
   final String start;
+
+  /// The photos to go through, in this order, when it is not the whole roll: an album, a place, what a search found.
+  final List<String>? within;
+
+  /// The photos of this page out of the whole roll.
+  List<Shot> of(List<Shot> roll) {
+    if (within == null) return roll;
+    final all = {for (final s in roll) s.id: s};
+    return [for (final id in within!) ?all[id]];
+  }
 
   @override
   ConsumerState<RollPage> createState() => _RollPageState();
@@ -38,7 +48,7 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
-    final at = ref.read(rollProvider).indexWhere((s) => s.id == _id);
+    final at = widget.of(ref.read(rollProvider)).indexWhere((s) => s.id == _id);
     _pages = PageController(initialPage: at < 0 ? 0 : at);
     _pages.addListener(_follow);
     WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
@@ -61,12 +71,13 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
   void _toGrid() {
     if (_left) return;
     _left = true;
-    context.pushReplacement('/roll');
+    // From an album or a search the way back leads to those photos already.
+    widget.within == null ? context.pushReplacement('/roll') : context.pop();
   }
 
   void _go(int by) {
     final to = (_pages.page ?? 0).round() + by;
-    if (to < 0 || to >= ref.read(rollProvider).length) return;
+    if (to < 0 || to >= widget.of(ref.read(rollProvider)).length) return;
     unawaited(_pages.animateToPage(to, duration: pace(context, 260), curve: YfMotion.curve));
   }
 
@@ -81,7 +92,7 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    final roll = ref.watch(rollProvider);
+    final roll = widget.of(ref.watch(rollProvider));
     if (roll.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && context.canPop() && !_left) {

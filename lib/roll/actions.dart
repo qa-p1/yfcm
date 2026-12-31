@@ -13,6 +13,9 @@ import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/share.dart';
 import '../core/shots.dart';
+import '../core/words_of_time.dart';
+
+export '../core/words_of_time.dart' show dayWords;
 
 /// What can be done with one shot or with many. The buttons of the roll and of the grid call these.
 class RollActions {
@@ -62,23 +65,46 @@ class RollActions {
     );
   }
 
+  /// Asks, and then they are gone with their originals. False when the person kept them.
+  Future<bool> deleteForGood(List<Shot> shots, {String? title}) async {
+    final n = shots.length;
+    final yes = await askFirst(
+      context,
+      title: title ?? (n == 1 ? 'Delete this photo for good?' : 'Delete $n photos for good?'),
+      says: 'The originals go as well. Finished photos in your photo library stay.',
+      yes: 'Delete for good',
+      no: 'Keep',
+    );
+    if (yes) await _shots.remove(shots);
+    return yes;
+  }
+
   Future<void> details(Shot shot) => showYfSheet<void>(context, builder: (_) => _Details(shot));
 }
 
-String _size(int bytes) =>
-    bytes > 1 << 20 ? '${(bytes / (1 << 20)).toStringAsFixed(1)} MB' : '${(bytes / 1024).round()} KB';
-
-String dayWords(DateTime t, {DateTime? now}) {
-  const months = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July', //
-    'August', 'September', 'October', 'November', 'December',
-  ];
-  final n = now ?? DateTime.now();
-  final days = DateTime(n.year, n.month, n.day).difference(DateTime(t.year, t.month, t.day)).inDays;
-  if (days == 0) return 'Today';
-  if (days == 1) return 'Yesterday';
-  return '${t.day} ${months[t.month - 1]}${t.year == n.year ? '' : ' ${t.year}'}';
-}
+/// One question with one strong answer. Pulling the sheet away means no.
+Future<bool> askFirst(
+  BuildContext context, {
+  required String title,
+  required String says,
+  required String yes,
+  String no = 'Not now',
+}) async =>
+    await showYfSheet<bool>(
+      context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text(title, style: YfType.heading.copyWith(color: context.yf.ink)),
+          Text(says, style: YfType.body.copyWith(color: context.yf.inkSoft)),
+          YfPrimaryButton(label: yes, onTap: () => Navigator.pop(context, true)),
+          YfQuietButton(label: no, onTap: () => Navigator.pop(context, false)),
+        ],
+      ),
+    ) ??
+    false;
 
 class _Details extends ConsumerWidget {
   const _Details(this.shot);
@@ -88,7 +114,6 @@ class _Details extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.yf;
     final all = ref.watch(cameraByIdProvider), camera = all[shot.camera] ?? all[shot.camera.split('~').first];
-    String two(int n) => '$n'.padLeft(2, '0');
     return FutureBuilder(
       future: rust.facts(path: shot.viewPath),
       builder: (context, got) {
@@ -108,7 +133,7 @@ class _Details extends ConsumerWidget {
           if (light.isNotEmpty) ('Light', light.join('  ')),
           if (shot.rest['wide'] != null) ('Size', '${shot.rest['wide']} × ${shot.rest['high']}'),
           if (original.existsSync())
-            ('Original', 'Kept as it was, ${_size(original.lengthSync())}${shot.raw == null ? '' : ', with RAW'}'),
+            ('Original', 'Kept as it was, ${sizeWords(original.lengthSync())}${shot.raw == null ? '' : ', with RAW'}'),
         ];
         return Column(
           mainAxisSize: MainAxisSize.min,

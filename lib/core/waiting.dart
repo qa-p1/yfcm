@@ -41,6 +41,30 @@ class Wait {
   Map<String, Object?> write() => {'until': ?until?.toIso8601String(), if (film != null) 'film': film, 'of': of};
 }
 
+/// The roll of film that a shot was on, kept after the roll was developed, so that its photos stay together.
+@immutable
+class FilmRoll {
+  const FilmRoll(this.id, this.of);
+  static FilmRoll? read(Shot s) => switch (s.rest['roll']) {
+    {'id': final String id, 'of': final num of} => FilmRoll(id, of.toInt()),
+    _ => null,
+  };
+
+  /// When its first photo was taken.
+  final String id;
+
+  /// How many photos it has room for.
+  final int of;
+
+  DateTime? get began => DateTime.tryParse(id);
+  Map<String, Object?> write() => {'id': id, 'of': of};
+
+  @override
+  bool operator ==(Object other) => other is FilmRoll && other.id == id;
+  @override
+  int get hashCode => id.hashCode;
+}
+
 /// When a photo of now appears, or null for at once.
 DateTime? dueAt(String how, DateTime now) {
   final day = DateTime(now.year, now.month, now.day);
@@ -93,6 +117,7 @@ Future<void> endRolls(Shots shots, List<Shot> all, int of) async {
           for (final e in x.rest.entries)
             if (e.key != 'waits') e.key: e.value,
           if (w.until != null) 'waits': Wait(until: w.until).write(),
+          'roll': FilmRoll(w.film!, w.of).write(),
         },
       ),
     );
@@ -151,6 +176,7 @@ Future<void> developNow(Shots shots, Iterable<Shot> which) async {
         rest: {
           for (final e in x.rest.entries)
             if (e.key != 'waits') e.key: e.value,
+          if (Wait.read(x) case Wait(:final film?, :final of)) 'roll': FilmRoll(film, of).write(),
         },
       ),
     );

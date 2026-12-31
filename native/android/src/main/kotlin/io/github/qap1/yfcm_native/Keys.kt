@@ -10,10 +10,13 @@ object Keys {
     /** Gets "down", "up" or "cancel". Null while the camera is closed: then the keys do what they always do. */
     internal var press: ((String) -> Unit)? = null
 
+    /** The page of the camera is in front. On all other pages the keys are for the sound again. */
+    internal var on = true
+
     /** True when the key was for the shutter and nothing else must happen. */
     @JvmStatic
     fun take(event: KeyEvent): Boolean {
-        val press = press ?: return false
+        val press = press?.takeIf { on } ?: return false
         when (event.keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP,
             KeyEvent.KEYCODE_VOLUME_DOWN,

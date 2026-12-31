@@ -35,7 +35,7 @@ On a phone with Android 8 or newer. Best on two: a good one with several lenses 
 3. Press and go to the home screen at once. The shot is there.
 4. Photograph a running clock with flash off. The time in the photo is the one of the press, give or take a tenth of a second.
 5. Flash on and auto in a dark room: the photo is lit and not too bright.
-6. Natural on, take three photos by day: each folder has `original.jpg` and `original.dng`, and both stand upright. The page of a photo says that there is a RAW.
+6. Natural on, take three photos by day: each folder has `original.dng` and nothing beside it, and all stand upright. The page of a photo says that its original is a RAW.
 7. Fill the storage until a few megabytes are left, take a photo: a plain sentence says that there is no room, and earlier shots are whole.
 8. Volume up and down take photos, holding one takes only one. With the camera refused they change the volume. A wired headset button takes a photo.
 
@@ -256,3 +256,22 @@ own Apple account in Xcode. In LiveContainer there are none, and everything else
 3. A word: "cheese" from two metres in a quiet and in a loud room, then two minutes of talk without it. Count the photos that nobody wanted. In flight mode too. Music of the phone goes on.
 4. Android 13 or newer with speech of the phone installed, and Windows with a microphone: the same for the word. Listen for a beep: when a phone beeps each time it begins, write it down.
 5. Leave the camera page: the green or orange dot of the system for the microphone goes away.
+## Controls by hand (PRO)
+
+On an iPhone (one with several lenses, and one with the camera button) and on two Android phones.
+
+1. By hand on. Turn ISO, then shutter: the picture gets lighter and darker at once and stays. With only one held, move from a dark corner to a window: the other number follows within a second and does not swing.
+2. Shutter at the longest: the live picture goes on on Android. The photo is as light as the screen was, and its data says the time. Back to automatic: the picture is as quick as before.
+3. Focus from far to near with the loupe. Coloured edges are where it is sharp. A tap changes only the light then.
+4. White: 3000 K is blue in daylight, 9000 K orange. Tint to the right is more magenta, on both systems. Hold a grey card under a lamp and measure: it is grey, and the number is near the one of the lamp.
+5. Capture, Natural: the folder has only `original.dng`, it stands upright and looks like the scene. File, RAW and photo: both are there. Format HEIF 10 bit on an iPhone: `original.heic` says 10 bits (`mdls` on a Mac), and its data is whole. Try each with .5, 1 and the far lens.
+6. Capture, Largest, and each size: the photo has that size. Look at the memory on the page of numbers.
+7. Night in a dark room: hold still until the ring is full. There is less noise than in a single photo, and nothing is doubled.
+8. Bracket with 3, 5 and 7, joined and apart, at a window from inside. The steps differ by what was chosen (see the data). Focus row of 8 on a table with a cup in front: all of it is sharp.
+9. Measure: Spot on a lamp and on a shadow, Keep white with a bright sky.
+10. Volume up and down shoot on the camera page. Open the roll, the shelf in a full page, the settings: there they change the sound. An iPhone needs iOS 17.2.
+11. The camera button (iOS 18): press shoots, a light press shows Camera, Light, Zoom. Slide each. The page shows the same numbers. Change the zoom on the page and look at the slider again. Turn to the front camera and back.
+12. Steady on, in a dim room: after the press it waits a moment, a second and a half at most.
+13. Close up: go near a flower. The lens changes by itself and back again, without going to and fro. On and off hold it.
+14. Interval, one photo a minute, for an hour, with the screen dark: 60 photos, none doubled, and the phone is not hot. A second one with a start time.
+15. A webcam with focus and time on Linux and Windows: each wheel does what it says. Near is near. After yfcm is closed, another program finds the camera automatic.

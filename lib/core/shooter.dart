@@ -21,6 +21,10 @@ import 'log.dart';
 import 'look/extras.dart';
 import 'looks.dart';
 import 'modes.dart';
+import 'noted.dart';
+import 'pro/by_hand.dart';
+import 'pro/rows.dart' show takeNight;
+import 'pro/steady.dart';
 import 'recipe.dart';
 import 'settings.dart';
 import 'shots.dart';
@@ -35,7 +39,9 @@ const rowSetting = Setting<num>('row', 1);
 /// The shape of the picture: `camera` takes the one of the camera in use, else its name in [shapes].
 const shapeSetting = Setting('shape', 'camera');
 const mirrorSetting = Setting('mirror', true);
-const naturalSetting = Setting('natural', false);
+
+/// Width to height of the shape `own`, lying or standing as it says.
+const ownShape = Setting<List<Object?>>('ownShape', [5, 7]);
 
 /// The webcam that was used last. A computer can have several.
 const webcamSetting = Setting('webcam', '');
@@ -45,6 +51,7 @@ const shapes = <String, double>{
   '3:4': 4 / 3,
   '1:1': 1,
   '9:16': 16 / 9,
+  '16:9': 16 / 9,
   '4:5': 5 / 4,
   '2:3': 3 / 2,
   '2.39': 2.39,
@@ -55,6 +62,12 @@ const shapes = <String, double>{
 /// The shape of the next picture with a camera, upright or lying.
 double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
   final name = settings.pick(shapeSetting);
+  // These say by themselves which way they lie.
+  if (name == '16:9') return 16 / 9;
+  if (name == 'own') {
+    final [w, h] = [for (final n in settings.pick(ownShape)) n is num && n > 0 ? n.toDouble() : 1.0];
+    return (w / h).clamp(0.2, 5.0);
+  }
   final extras = Extras.of(settings);
   // What was chosen counts first, then the paper, then the camera.
   final wide = name == 'camera' ? (extras.shape(c) ?? c.shape ?? 4 / 3) : (shapes[name] ?? 4 / 3);
@@ -95,6 +108,8 @@ class Shooting {
     this.zoom = 1,
     this.ev = 0,
     this.at,
+    this.lightAt,
+    this.guarded = 0,
     this.locked = false,
     this.countdown = 0,
     this.presses = 0,
@@ -115,6 +130,12 @@ class Shooting {
 
   /// Where a finger asked for focus and light, 0 to 1 in the picture on the screen.
   final (double, double)? at;
+
+  /// Where only the light is measured, when that is another place than [at].
+  final (double, double)? lightAt;
+
+  /// Steps of light that are taken away so that white is not lost, 0 or less.
+  final double guarded;
   final bool locked;
 
   /// Seconds left of the timer.
@@ -149,6 +170,13 @@ class Shooting {
   bool get isFront => side == Side.front;
   bool get canNatural => here.any((l) => l.raw);
 
+  /// The lens that sees this zoom, and what can be set on it by hand.
+  ProCan get can {
+    if (here.isEmpty) return const ProCan();
+    final all = [...here]..sort((a, b) => a.factor.compareTo(b.factor));
+    return all.lastWhere((l) => l.factor <= zoom + 0.001, orElse: () => all.first).pro;
+  }
+
   /// Phones know how they are held. Computers do not.
   bool get canTilt => side != Side.outside;
 
@@ -160,6 +188,8 @@ class Shooting {
     double? zoom,
     double? ev,
     (double, double)? Function()? at,
+    (double, double)? Function()? lightAt,
+    double? guarded,
     bool? locked,
     int? countdown,
     int? presses,
@@ -175,6 +205,8 @@ class Shooting {
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
     at: at == null ? this.at : at(),
+    lightAt: lightAt == null ? this.lightAt : lightAt(),
+    guarded: guarded ?? this.guarded,
     locked: locked ?? this.locked,
     countdown: countdown ?? this.countdown,
     presses: presses ?? this.presses,
@@ -184,6 +216,9 @@ class Shooting {
     lying: lying ?? this.lying,
   );
 }
+
+/// What a mode reads with when the shutter goes. The one of the shooter would not do, because a provider may not read itself.
+final _pressRef = Provider<Ref>((ref) => ref);
 
 /// The camera at work: it keeps the feed, the look and the settings together, and turns presses into shots.
 class Shooter extends Notifier<Shooting> {
@@ -210,7 +245,8 @@ class Shooter extends Notifier<Shooting> {
     ref
       ..listen(chosenProvider, (_, _) => _relook())
       ..listen(secondProvider, (_, _) => _relook())
-      ..listen(finderProvider, (_, _) => _relook());
+      ..listen(finderProvider, (_, _) => _relook())
+      ..listen(askProvider, (_, _) => _set());
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
       if (const [
@@ -218,10 +254,11 @@ class Shooter extends Notifier<Shooting> {
         shapeSetting,
         extrasSetting,
         flashSetting,
+        ownShape,
       ].any((s) => a.pick<Object>(s) != b.pick<Object>(s))) {
         _relook();
       }
-      if (a.pick(flashSetting) != b.pick(flashSetting) || a.pick(naturalSetting) != b.pick(naturalSetting)) _set();
+      if (a.pick(flashSetting) != b.pick(flashSetting)) _set();
       if (a.pick(mirrorSetting) != b.pick(mirrorSetting)) _reshape();
     });
     return const Shooting();
@@ -338,14 +375,16 @@ class Shooter extends Notifier<Shooting> {
 
   CaptureSettings _wanted() {
     (double, double)? feed((double, double)? at) => at == null ? null : _onFeed(at);
+    final ask = ref.read(askProvider).within(state.can);
     return CaptureSettings(
       zoom: state.zoom,
-      ev: state.ev,
+      ev: state.ev + state.guarded,
       flash: _flash,
       focusAt: feed(state.at),
-      lightAt: feed(state.at),
+      lightAt: feed(state.lightAt ?? state.at),
       locked: state.locked,
-      natural: _settings.pick(naturalSetting),
+      natural: ask.kind == PhotoKind.natural,
+      pro: ask,
     );
   }
 
@@ -368,7 +407,8 @@ class Shooter extends Notifier<Shooting> {
   // ---- the look
 
   Recipe _recipe(Camera c, {DateTime? at}) {
-    final r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+    var r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+    if (signed(_settings) case final own?) r = r.copyWith(rest: {...r.rest, 'data': own});
     if (!ref.read(finderProvider).plain) return r;
     return r.copyWith(
       rest: {
@@ -484,14 +524,34 @@ class Shooter extends Notifier<Shooting> {
   }
 
   void focus((double, double) at, {bool lock = false}) {
-    state = state.copyWith(at: () => at, locked: lock, ev: 0);
+    // The place of the light stays where it was put, unless both are held anew.
+    state = state.copyWith(at: () => at, locked: lock, ev: 0, lightAt: lock ? () => null : null);
+    _set();
+  }
+
+  /// Focus stays where it is, and the light is measured somewhere else. Null brings both together again.
+  void measure((double, double)? at) {
+    state = state.copyWith(lightAt: () => at, ev: 0);
+    _set();
+  }
+
+  /// Keeps white from being lost, see `Guard`.
+  void guard(double by) {
+    final to = by.clamp(-3.0, 0.0);
+    if ((to - state.guarded).abs() < 1e-6) return;
+    state = state.copyWith(guarded: to);
+    _set();
+  }
+
+  void hold({required bool on}) {
+    state = state.copyWith(locked: on);
     _set();
   }
 
   /// Focus and light are up to the device again.
   void letGo() {
-    if (state.at == null && state.ev == 0 && !state.locked) return;
-    state = state.copyWith(at: () => null, locked: false, ev: 0);
+    if (state.at == null && state.lightAt == null && state.ev == 0 && !state.locked) return;
+    state = state.copyWith(at: () => null, lightAt: () => null, locked: false, ev: 0);
     _set();
   }
 
@@ -510,7 +570,7 @@ class Shooter extends Notifier<Shooting> {
     final sides = {for (final l in state.lenses) l.side}.toList();
     if (sides.length < 2) return;
     final side = sides[(sides.indexOf(state.side) + 1) % sides.length];
-    state = state.copyWith(side: side, zoom: 1, ev: 0, at: () => null, locked: false);
+    state = state.copyWith(side: side, zoom: 1, ev: 0, at: () => null, lightAt: () => null, locked: false);
     _reshape();
     await _start();
   });
@@ -538,9 +598,19 @@ class Shooter extends Notifier<Shooting> {
 
   /// What the shutter does in the mode that is on.
   void _go(int row) {
+    if (steadies(_settings) && !ref.read(runProvider).busy) {
+      unawaited(ref.read(calmProvider)().whenComplete(() => ref.mounted && state.capture.runs ? _now(row) : null));
+    } else {
+      _now(row);
+    }
+  }
+
+  void _now(int row) {
     final own = ref.read(modeProvider).press;
     if (own != null) {
-      unawaited(own(ref).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+      unawaited(own(ref.read(_pressRef)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+    } else if (row <= 1 && state.can.joinsNight && ref.read(askProvider).kind == PhotoKind.night) {
+      unawaited(takeNight(ref.read(_pressRef)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
     } else {
       unawaited(row > 1 ? _row(row) : shoot());
     }
@@ -583,6 +653,52 @@ class Shooter extends Notifier<Shooting> {
       await Directory(folder).create(recursive: true);
       return await _capture.take(folder);
     } finally {
+      if (ref.mounted) state = state.copyWith(taking: state.taking - 1);
+    }
+  }
+
+  /// Pictures right after one another into `folder`, each with its own light or distance. `have` hears how many there are.
+  Future<List<Taken>> takeMany(String folder, List<RowStep> steps, void Function(int have) have) async {
+    final usual = _wanted();
+    final capture = _capture;
+    state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
+    try {
+      if (capture is ProCapture) {
+        final all = await (capture as ProCapture).row(folder, steps);
+        if (all != null) {
+          _nextSeed();
+          return all;
+        }
+      }
+      // One photo after the other. The camera gets a moment for each to follow.
+      final all = <Taken>[];
+      for (final (i, s) in steps.indexed) {
+        await capture.set(
+          usual.copyWith(
+            ev: usual.ev + s.ev,
+            pro: s.focus == null ? null : usual.pro.copyWith(focus: () => s.focus),
+          ),
+        );
+        if (i > 0 && (s.ev != steps[i - 1].ev || s.focus != steps[i - 1].focus)) {
+          await Future<void>.delayed(const Duration(milliseconds: 450));
+        }
+        final into = i == 0 ? folder : p.join(folder, 'next-$i');
+        await Directory(into).create(recursive: true);
+        var t = await capture.take(into);
+        if (i > 0) {
+          final to = p.join(folder, '${i + 1}${p.extension(t.path)}');
+          await File(t.path).rename(to);
+          await Directory(into).delete(recursive: true);
+          t = Taken(to, quarters: t.quarters);
+        }
+        all.add(t);
+        have(all.length);
+        if (ref.mounted) state = state.copyWith(presses: state.presses + 1);
+      }
+      _nextSeed();
+      return all;
+    } finally {
+      _set();
       if (ref.mounted) state = state.copyWith(taking: state.taking - 1);
     }
   }

@@ -14,6 +14,7 @@ class TestCamera implements Capture {
   final told = <CaptureSettings>[];
   int taken = 0;
 
+  void says(CaptureState now) => _states.add(now);
   @override
   Stream<CaptureState> get states => _states.stream;
   @override

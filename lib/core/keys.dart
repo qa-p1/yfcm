@@ -25,7 +25,14 @@ enum YfKey {
   settings(KeyPlace.everywhere, 'Settings', [LogicalKeyboardKey.comma], command: true),
   full(KeyPlace.everywhere, 'Whole screen', [LogicalKeyboardKey.f11]),
 
-  shoot(KeyPlace.camera, 'Take a photo', [LogicalKeyboardKey.space, LogicalKeyboardKey.enter]),
+  shoot(KeyPlace.camera, 'Take a photo', [
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.enter,
+    // A headset, and the small remotes that people buy for phones.
+    LogicalKeyboardKey.mediaPlayPause,
+    LogicalKeyboardKey.headsetHook,
+    LogicalKeyboardKey.camera,
+  ]),
   next(KeyPlace.camera, 'Next favourite', [LogicalKeyboardKey.arrowRight]),
   before(KeyPlace.camera, 'Favourite before', [LogicalKeyboardKey.arrowLeft]),
   favourite(KeyPlace.camera, 'One of the first nine favourites', digits, says: '1 to 9'),
@@ -51,6 +58,13 @@ enum YfKey {
   bare(KeyPlace.camera, 'Without the look, while it is held', [LogicalKeyboardKey.keyX]),
   mode(KeyPlace.camera, 'Next way to shoot', [LogicalKeyboardKey.keyM]),
   modeBefore(KeyPlace.camera, 'Way to shoot before', [LogicalKeyboardKey.keyM], shift: true),
+  byHand(KeyPlace.camera, 'Light, focus and white by hand', [LogicalKeyboardKey.keyI]),
+  nextWheel(KeyPlace.camera, 'Next wheel', [LogicalKeyboardKey.keyN]),
+  wheelUp(KeyPlace.camera, 'Turn the wheel up', [LogicalKeyboardKey.period]),
+  wheelDown(KeyPlace.camera, 'Turn the wheel down', [LogicalKeyboardKey.comma]),
+  chart(KeyPlace.camera, 'Histogram, colours, waveform', [LogicalKeyboardKey.keyY]),
+  stripes(KeyPlace.camera, 'Stripes on lost white and black', [LogicalKeyboardKey.keyZ]),
+  hold(KeyPlace.camera, 'Hold focus and light', [LogicalKeyboardKey.keyE]),
   roll(KeyPlace.camera, 'Last photo', [LogicalKeyboardKey.keyP]),
   leave(KeyPlace.camera, 'Close what is open', [LogicalKeyboardKey.escape]),
 

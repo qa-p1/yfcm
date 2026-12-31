@@ -41,6 +41,8 @@ import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -82,7 +84,19 @@ internal class CameraSession(
     private var photos: ImageCapture? = null
 
     /** What the camera in use was opened for. */
-    private var bound: Pair<String, Boolean>? = null
+    private var bound: Need? = null
+
+    /** RAW beside the photo, the size in megapixels, and whether the last pictures may be kept for a press. */
+    private data class Need(val id: String, val raw: Boolean, val size: Int, val quick: Boolean, val best: Boolean)
+
+    /** Light, focus and white by hand. */
+    private val hand = ProControls()
+    private var row: PhotoRow? = null
+
+    /** The lens for close things, and since when it seems to be needed or not needed any more. */
+    private val close: Seen? by lazy { cameras.near() }
+    private var closeNow = false
+    private var closeSince = 0L
     private var wanted = false
     private var status = "closed"
 
@@ -93,7 +107,7 @@ internal class CameraSession(
     private var flash = "off"
     private var ev = 0.0
     private var focusAt: Pair<Double, Double>? = null
-    private var lightAt: Pair<Double, Double>? = null
+    @Volatile private var lightAt: Pair<Double, Double>? = null
     private var locked = false
 
     @Volatile private var texture: LiveTexture? = null
@@ -169,11 +183,26 @@ internal class CameraSession(
         flash = args["flash"] as? String ?: flash
         ev = (args["ev"] as? Number)?.toDouble() ?: ev
         locked = args["locked"] as? Boolean ?: locked
+        hand.take(args)
+        if (hand.ask.closeUp != "auto") closeNow = hand.ask.closeUp == "on"
         if (args.containsKey("focusAt")) focusAt = place("focusAt")
         if (args.containsKey("lightAt")) lightAt = place("lightAt")
     }
 
-    private fun choice(): Choice? = cameras.lenses.pick(side, zoom, fixed)
+    private fun choice(): Choice? {
+        val near = close
+        if (closeNow && near != null && side == Lenses.BACK && !fixed && zoom in 0.95..3.0) {
+            return Choice(near.cam, near.ratio, zoom / near.factor)
+        }
+        return cameras.lenses.pick(side, zoom, fixed)
+    }
+
+    private fun need(choice: Choice): Need {
+        val sizes = cameras.hands(choice.cam.id)?.sizes ?: emptyList()
+        val size = if (hand.ask.kind == "max") sizes.lastOrNull() ?: 0 else hand.ask.size.takeIf { it in sizes } ?: 0
+        // A photo that was kept before the press has another light than the one that is asked for.
+        return Need(choice.cam.id, (fixed || hand.ask.raw) && choice.raw, size, !hand.ask.light, hand.ask.kind == "max")
+    }
 
     private fun start(done: (String?) -> Unit) {
         if (!wanted) return done(null)
@@ -183,7 +212,7 @@ internal class CameraSession(
             tell("missing")
             return done(null)
         }
-        val need = choice.cam.id to (fixed && choice.raw)
+        val need = need(choice)
         if (bound != need) {
             if (!bind(choice, need)) {
                 tell("failed")
@@ -209,19 +238,21 @@ internal class CameraSession(
         lastZoom = -1.0
         lit = false
         apply(choice)
+        hand.apply()
+        metering = hand.ask.meter
         light(true)
         point(focusAt != null || lightAt != null)
     }
 
     /** Joins a camera with the feed and the photos. When the phone cannot do all that is wanted, less is tried. */
-    private fun bind(choice: Choice, need: Pair<String, Boolean>): Boolean {
+    private fun bind(choice: Choice, need: Need): Boolean {
         val provider = provider ?: return false
         camera?.cameraInfo?.cameraState?.removeObservers(life)
         provider.unbindAll()
         bound = null
         camera = null
         val selector = Camera2Interop.getCameraSelectorFromCameraId(choice.cam.id)
-        val tries = if (need.second) listOf(ImageCapture.OUTPUT_FORMAT_RAW_JPEG, ImageCapture.OUTPUT_FORMAT_JPEG) else
+        val tries = if (need.raw) listOf(ImageCapture.OUTPUT_FORMAT_RAW_JPEG, ImageCapture.OUTPUT_FORMAT_JPEG) else
             listOf(ImageCapture.OUTPUT_FORMAT_JPEG)
         for (format in tries) {
             for (quick in listOf(true, false)) {
@@ -229,7 +260,7 @@ internal class CameraSession(
                     val info = provider.getCameraInfo(selector)
                     if (format !in ImageCapture.getImageCaptureCapabilities(info).supportedOutputFormats) break
                     val feed = feed()
-                    val photos = photos(format, quick && format == ImageCapture.OUTPUT_FORMAT_JPEG && instant(info))
+                    val photos = photos(format, need, quick && need.quick && format == ImageCapture.OUTPUT_FORMAT_JPEG && instant(info))
                     val session = SessionConfig.Builder(feed, photos)
                         .setAutoRotationEnabled(false)
                         .setInterop(Camera2Interop.forSessionConfig { s ->
@@ -246,6 +277,7 @@ internal class CameraSession(
                     analysis = feed
                     this.photos = photos
                     bound = need
+                    hand.use(camera, cameras.hands(choice.cam.id))
                     camera?.cameraInfo?.cameraState?.observe(life, ::state)
                     return true
                 } catch (e: IllegalArgumentException) {
@@ -261,6 +293,7 @@ internal class CameraSession(
         }
         analysis = null
         photos = null
+        hand.use(null, null)
         return false
     }
 
@@ -281,9 +314,13 @@ internal class CameraSession(
     private fun instant(info: androidx.camera.core.CameraInfo): Boolean = info.isZslSupported && Build.DEVICE !in WRONG_COLOURS
 
     @OptIn(ExperimentalZeroShutterLag::class)
-    private fun photos(format: Int, instant: Boolean): ImageCapture = ImageCapture.Builder()
+    private fun photos(format: Int, need: Need, instant: Boolean): ImageCapture = ImageCapture.Builder()
         .setCaptureMode(
-            if (instant) ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG else ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY,
+            when {
+                need.best -> ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY
+                instant -> ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG
+                else -> ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
+            },
         )
         .setOutputFormat(format)
         .setJpegQuality(97)
@@ -291,8 +328,15 @@ internal class CameraSession(
             ResolutionSelector.Builder()
                 .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                 .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                .setAllowedResolutionMode(
+                    if (need.size > 0) {
+                        ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE
+                    } else {
+                        ResolutionSelector.PREFER_CAPTURE_RATE_OVER_HIGHER_RESOLUTION
+                    },
+                )
                 .setResolutionFilter { sizes, _ ->
-                    val best = Sizes.photo(sizes.map { it.width to it.height })
+                    val best = Sizes.photo(sizes.map { it.width to it.height }, need.size)
                     sizes.sortedBy { best.indexOf(it.width to it.height) }
                 }
                 .build(),
@@ -306,9 +350,12 @@ internal class CameraSession(
         take(args)
         if (!wanted || camera == null) return
         val choice = choice() ?: return
-        if (bound != choice.cam.id to (fixed && choice.raw)) return calm { start {} }
+        if (bound != need(choice)) return calm { start {} }
         apply(choice)
-        val placed = args.containsKey("focusAt") || args.containsKey("lightAt")
+        hand.apply()
+        val measures = metering
+        metering = hand.ask.meter
+        val placed = args.containsKey("focusAt") || args.containsKey("lightAt") || measures != metering
         if (placed || args.containsKey("ev")) light(placed)
         if (placed) point(focusAt != null || lightAt != null)
     }
@@ -335,6 +382,9 @@ internal class CameraSession(
         }
     }
 
+    /** Which part of the picture says how light it becomes, as it was asked for last. */
+    @Volatile private var metering = "whole"
+
     /** Light and focus as they are wanted. [again] looks for them anew, at the places or by itself. */
     private fun light(again: Boolean) {
         val camera = camera ?: return
@@ -347,22 +397,27 @@ internal class CameraSession(
         }
         if (!again) return
         hold(false)
-        val focus = focusAt
-        val light = lightAt
+        // With a wheel for the focus a tap changes only the light.
+        val focus = focusAt.takeIf { hand.ask.focus == null }
+        val area = metering == "spot" || metering == "centre"
+        val light = lightAt ?: if (area) 0.5 to 0.5 else null
         if (focus == null && light == null) {
             control.cancelFocusAndMetering()
             if (locked) hold(true)
             return
         }
         val spots = SurfaceOrientedMeteringPointFactory(1f, 1f)
-        fun spot(p: Pair<Double, Double>) = Turns.onSensor(
+        fun spot(p: Pair<Double, Double>, size: Float = 0.15f) = Turns.onSensor(
             p.first.coerceIn(0.0, 1.0), p.second.coerceIn(0.0, 1.0), quarters(), side == Lenses.FRONT,
-        ).let { spots.createPoint(it.first.toFloat(), it.second.toFloat()) }
+        ).let { spots.createPoint(it.first.toFloat(), it.second.toFloat(), size) }
+        // The part of the picture that is measured.
+        val part = if (metering == "spot") 0.06f else if (metering == "centre" && lightAt == null) 0.5f else 0.15f
+        fun lit(p: Pair<Double, Double>) = spot(p, part)
         val action = when {
-            focus == null -> FocusMeteringAction.Builder(spot(light!!), FocusMeteringAction.FLAG_AE)
+            focus == null -> FocusMeteringAction.Builder(lit(light!!), FocusMeteringAction.FLAG_AE)
             light == null -> FocusMeteringAction.Builder(spot(focus), FocusMeteringAction.FLAG_AF)
             else -> FocusMeteringAction.Builder(spot(focus), FocusMeteringAction.FLAG_AF)
-                .addPoint(spot(light), FocusMeteringAction.FLAG_AE)
+                .addPoint(lit(light), FocusMeteringAction.FLAG_AE)
         }.disableAutoCancel().build()
         val asked = SystemClock.elapsedRealtime()
         lastAsked = asked
@@ -414,7 +469,7 @@ internal class CameraSession(
             more["high"] = size.height
             more["quarters"] = quarters()
             more["cut"] = cut
-            more["lens"] = bound?.first ?: ""
+            more["lens"] = bound?.id ?: ""
             more["raw"] = photos?.outputFormat == ImageCapture.OUTPUT_FORMAT_RAW_JPEG
             shape = Triple(size.width, size.height, quarters())
         }
@@ -463,6 +518,9 @@ internal class CameraSession(
                 say(mapOf("focusing" to searching))
             }
             val now = SystemClock.elapsedRealtime()
+            hand.result(result)
+            nearby(now, af)
+            row?.look()
             if (pointed && !locked && now - pointedAt > 1500 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
                 result.get(CaptureResult.CONTROL_AF_SCENE_CHANGE) == CameraMetadata.CONTROL_AF_SCENE_CHANGE_DETECTED
             ) {
@@ -472,12 +530,50 @@ internal class CameraSession(
             if (now - last < 250) return
             last = now
             val boost = (result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100) / 100.0
-            val iso = (result.get(CaptureResult.SENSOR_SENSITIVITY) ?: return) * boost
-            val shutter = (result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: return) / 1e9
+            say(mapOf("pro" to hand.words(lens(result)) + ("closeUp" to closeNow)))
+            val shown = hand.said
+            val iso = shown?.second ?: ((result.get(CaptureResult.SENSOR_SENSITIVITY) ?: return) * boost)
+            val shutter = shown?.first ?: ((result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: return) / 1e9)
             val more = hashMapOf<String, Any>("iso" to iso, "shutter" to shutter, "dark" to (iso > 1000 && shutter > 1 / 60.0))
             result.get(CaptureResult.LENS_APERTURE)?.let { more["aperture"] = it.toDouble() }
             say(more)
         }
+    }
+
+    /** The factor of the lens that made this frame. */
+    private fun lens(result: TotalCaptureResult): Double? {
+        val id = bound?.id ?: return null
+        val part = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID)
+        } else {
+            null
+        }
+        val all = cameras.lenses.all
+        return (all.firstOrNull { it.id == part } ?: all.firstOrNull { it.cam.id == id })?.factor
+    }
+
+    /**
+     * Changes to the lens for close things when the usual one stands as near as it can and still finds nothing sharp, and
+     * back when that lens looks at something farther away. It must seem so for a moment, or the picture would jump.
+     */
+    private fun nearby(now: Long, af: Int?) {
+        if (hand.ask.closeUp != "auto" || close == null || side != Lenses.BACK || fixed || hand.ask.focus != null) {
+            closeSince = 0
+            return
+        }
+        val lost = af == CameraMetadata.CONTROL_AF_STATE_PASSIVE_UNFOCUSED || af == CameraMetadata.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED
+        val change = if (closeNow) hand.nearness < 0.35 else hand.nearness > 0.92 && lost && zoom in 0.95..3.0
+        if (!change) {
+            closeSince = 0
+            return
+        }
+        if (closeSince == 0L) closeSince = now
+        if (now - closeSince < (if (closeNow) 1200 else 700) || flying > 0) return
+        closeSince = 0
+        closeNow = !closeNow
+        val choice = choice() ?: return
+        if (bound != need(choice)) return calm { start {} }
+        apply(choice)
     }
 
     private fun screenTurn(): Int = display.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0
@@ -514,10 +610,33 @@ internal class CameraSession(
     private fun frame(image: ImageProxy, on: LiveTexture) {
         image.use {
             val quarters = it.imageInfo.rotationDegrees / 90
+            val now = SystemClock.elapsedRealtime()
+            if (now - measured > 80) {
+                measured = now
+                val y = it.planes[0]
+                val light = Bright.of(y.buffer, y.rowStride, it.width, it.height, measures(quarters))
+                main.post { if (row == null && wanted) hand.bright(light) }
+            }
             val good = on.draw(it)
             val size = Triple(it.width, it.height, quarters)
             main.post { seen(size, good) }
         }
+    }
+
+    /** Only [paint] uses it. */
+    private var measured = 0L
+
+    /** The part of the frame that says how light it becomes: left, top, right, bottom. */
+    private fun measures(quarters: Int): DoubleArray {
+        val at = lightAt
+        val far = when {
+            metering == "spot" -> 0.04
+            at != null -> 0.08
+            metering == "centre" -> 0.25
+            else -> 0.5
+        }
+        val (x, y) = at?.let { Turns.onSensor(it.first, it.second, quarters, side == Lenses.FRONT) } ?: (0.5 to 0.5)
+        return doubleArrayOf(max(0.0, x - far), max(0.0, y - far), min(1.0, x + far), min(1.0, y + far))
     }
 
     private fun seen(size: Triple<Int, Int, Int>, good: Boolean) {
@@ -540,13 +659,50 @@ internal class CameraSession(
         photos.targetRotation = Turns.target(held)
         flying++
         val both = photos.outputFormat == ImageCapture.OUTPUT_FORMAT_RAW_JPEG
+        // A long exposure is only for the photo. The live picture goes on in between.
+        val long = row == null && hand.long
+        if (long) hand.photo(true)
         val shot = Shot(into, Turns.picture(held, screenTurn()), both, raw) { files, why ->
             flying--
+            if (long && flying == 0) hand.photo(false)
             done(files, why)
             settle()
         }
         shot.take(photos, disk)
     }
+
+    /** Several photos with one press, each with its own light or distance. "cannot" when this camera has no numbers for it. */
+    fun row(folder: String, steps: List<Map<String, Any?>>, done: (List<Map<String, Any>>?, String?) -> Unit) {
+        if (!wanted || photos == null || camera == null) return done(null, "closed")
+        val focus = steps.any { it["focus"] != null }
+        val can = hand.hands ?: return done(null, "cannot")
+        if (row != null || steps.isEmpty() || (if (focus) !can.focus else can.isos == null)) return done(null, "cannot")
+        if (bound?.quick == true) {
+            // Photos from before the press would have the light of the step before.
+            val need = bound!!.copy(quick = false)
+            val choice = choice() ?: return done(null, "closed")
+            if (!bind(choice, need)) return done(null, "cannot")
+            lastZoom = -1.0
+            lit = false
+            apply(choice)
+            texture?.let { t -> analysis?.setAnalyzer(paint) { frame(it, t) } }
+        }
+        val base = hand.base()
+        flying++
+        row = PhotoRow(File(folder), steps, step = { ev, at -> hand.step(base, ev, at) }, take = { into, then ->
+            photo(into.path, false, then)
+        }) { all, why ->
+            row = null
+            flying--
+            hand.again()
+            done(all, why)
+            settle()
+            if (wanted) choice()?.let { if (bound != need(it)) calm { start {} } }
+        }.also { it.start() }
+    }
+
+    /** Measures white on what is in the middle of the picture. */
+    fun grey(middle: List<*>): List<Double>? = if (wanted) hand.grey(middle) else null
 
     /** Does something that stops the camera, but only when no photo is on its way. */
     private fun calm(what: () -> Unit) {
@@ -585,7 +741,7 @@ internal class CameraSession(
         }
         val raw = photos.outputFormat == ImageCapture.OUTPUT_FORMAT_RAW_JPEG
         return listOf(
-            "In use: camera ${bound?.first}, zoom ${camera?.cameraInfo?.zoomState?.value?.zoomRatio}, cut $cut",
+            "In use: camera ${bound?.id}, zoom ${camera?.cameraInfo?.zoomState?.value?.zoomRatio}, cut $cut",
             "  feed ${analysis?.resolutionInfo?.resolution}, photo ${photos.resolutionInfo?.resolution}, $how, RAW $raw",
         )
     }

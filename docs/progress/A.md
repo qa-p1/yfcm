@@ -25,10 +25,12 @@ In Rust: `rust/bridge/src/native.rs`, part `android`, has the calls, `screen.rs`
 - The original is a JPEG with the turn written into its data, not a HEIC. The engine turns it.
 - The phone decides whether several photos are joined in the dark. `dark` only says that it is dark.
 - Natural takes RAW as DNG with the usual lens, or with a lens that is a camera of its own. For a lens behind a joined camera there is only a JPEG, because nobody says which lens a RAW came from.
-- A RAW file is opened as a finished picture, not as linear light, so the curve of the feed is not measured.
+- The curve of the feed is not measured. A DNG is opened as linear light by our own reader.
 - A tapped place is let go when the phone turns away by about 25 degrees, or when the phone itself says that the scene changed.
 - A camera that is asked for and refused is asked for once in each start of the app. After that the way goes over the settings.
 - While the camera is open the volume keys belong to the shutter, also when another page lies over the camera.
 - The release has no ACCESS_NETWORK_STATE, even when a library asks for it. INTERNET is there for the channel between two devices, see `docs/findings.md`.
+- The volume keys belong to the shutter while the camera page is in front, and to the sound on all other pages.
+- The release has neither INTERNET nor ACCESS_NETWORK_STATE, even when a library asks for them.
 
 **Tests.** 13 in Kotlin (`native/android/src/test`), 5 in Rust for the colour planes. After an APK was built, `cd android && ./gradlew :yfcm_native:testReleaseUnitTest` runs those in Kotlin.

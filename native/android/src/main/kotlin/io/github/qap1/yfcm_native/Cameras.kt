@@ -21,6 +21,20 @@ internal class Cameras(context: Context) {
 
     fun forget() {
         known = null
+        held.clear()
+    }
+
+    private val held = java.util.concurrent.ConcurrentHashMap<String, Hands>()
+
+    /** What of a camera can be held by hand. */
+    fun hands(id: String): Hands? = held[id] ?: about(id)?.let { c -> Hands(c, Sizes.megapixels(jpegs(c))).also { held[id] = it } }
+
+    /** The lens for things that are very close: one that sees more and stands nearer than the usual one, if there is one. */
+    fun near(): Seen? {
+        val back = lenses.all.filter { it.cam.side == Lenses.BACK }
+        fun closest(s: Seen) = about(s.id)?.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+        val usual = back.firstOrNull() ?: return null
+        return back.filter { it.factor < 0.95 }.maxByOrNull(::closest)?.takeIf { closest(it) > closest(usual) * 1.2f }
     }
 
     fun about(id: String): CameraCharacteristics? = try {

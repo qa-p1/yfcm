@@ -17,11 +17,37 @@ Future<void> fakeStart({required int live, required List<Uint8List> scenes, requ
 
 void fakeShape({required FakeShape shape}) => RustLib.instance.api.crateApiFakeFakeShape(shape: shape);
 
+/// How the camera for tests would take a photo now.
+FakeLight? fakeLight({required FakeShape shape}) => RustLib.instance.api.crateApiFakeFakeLight(shape: shape);
+
 /// Takes a photo and writes it as a JPEG, as a phone would.
 Future<void> fakePhoto({required String path, required String taken}) =>
     RustLib.instance.api.crateApiFakeFakePhoto(path: path, taken: taken);
 
 Future<void> fakeStop() => RustLib.instance.api.crateApiFakeFakeStop();
+
+/// What the camera for tests uses after it measured.
+class FakeLight {
+  final double iso;
+  final double shutter;
+
+  /// Steps away from what it would have chosen by itself.
+  final double off;
+
+  const FakeLight({required this.iso, required this.shutter, required this.off});
+
+  @override
+  int get hashCode => iso.hashCode ^ shutter.hashCode ^ off.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FakeLight &&
+          runtimeType == other.runtimeType &&
+          iso == other.iso &&
+          shutter == other.shutter &&
+          off == other.off;
+}
 
 /// How the camera for tests is set. See `FakeSettings` in the engine.
 class FakeShape {
@@ -34,6 +60,19 @@ class FakeShape {
   /// Somebody stands in the scene, this far from its left side.
   final double? person;
 
+  /// What was set by hand. What is not stays automatic.
+  final double? iso;
+  final double? shutter;
+
+  /// 0 is far, 1 is near.
+  final double? near;
+  final double? kelvin;
+  final double? tint;
+
+  /// Where the light is measured: the middle and half the size. Nothing is everywhere.
+  final Float32List? spot;
+  final bool? large;
+
   const FakeShape({
     required this.scene,
     required this.lens,
@@ -41,10 +80,30 @@ class FakeShape {
     required this.ev,
     required this.flash,
     this.person,
+    this.iso,
+    this.shutter,
+    this.near,
+    this.kelvin,
+    this.tint,
+    this.spot,
+    this.large,
   });
 
   @override
-  int get hashCode => scene.hashCode ^ lens.hashCode ^ focus.hashCode ^ ev.hashCode ^ flash.hashCode ^ person.hashCode;
+  int get hashCode =>
+      scene.hashCode ^
+      lens.hashCode ^
+      focus.hashCode ^
+      ev.hashCode ^
+      flash.hashCode ^
+      person.hashCode ^
+      iso.hashCode ^
+      shutter.hashCode ^
+      near.hashCode ^
+      kelvin.hashCode ^
+      tint.hashCode ^
+      spot.hashCode ^
+      large.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -56,5 +115,12 @@ class FakeShape {
           focus == other.focus &&
           ev == other.ev &&
           flash == other.flash &&
-          person == other.person;
+          person == other.person &&
+          iso == other.iso &&
+          shutter == other.shutter &&
+          near == other.near &&
+          kelvin == other.kelvin &&
+          tint == other.tint &&
+          spot == other.spot &&
+          large == other.large;
 }

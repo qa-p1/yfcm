@@ -28,7 +28,7 @@ Recipe withCamera(Recipe now, Camera c, Map<String, Object?> settings, Shot shot
   return r.copyWith(
     rest: {
       ...r.rest,
-      for (final k in const ['mirror', 'cut'])
+      for (final k in const ['mirror', 'cut', 'layers', 'data'])
         if (now.rest[k] != null) k: now.rest[k],
       'shape': shape ?? now.rest['shape'] ?? own,
     },

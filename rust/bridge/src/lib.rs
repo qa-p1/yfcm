@@ -12,6 +12,7 @@ pub mod native;
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod planes;
 mod rooms;
+mod scope;
 #[cfg(target_os = "android")]
 mod screen;
 mod vault;

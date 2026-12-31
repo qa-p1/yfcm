@@ -115,6 +115,21 @@ std::string Text(const EncodableValue* v) {
   return s == nullptr ? std::string() : *s;
 }
 
+// What is held by hand. It is said only when it has changed.
+void Held(const EncodableValue* pro, Hand* hand) {
+  if (pro == nullptr) return;
+  hand->shutter = Number(In(pro, "shutter"), -1);
+  hand->focus = Number(In(pro, "focus"), -1);
+  hand->kelvin = Number(In(pro, "kelvin"), -1);
+}
+EncodableValue Can(const HandCan& can) {
+  EncodableMap out{{EncodableValue("focus"), EncodableValue(can.focus)}};
+  const auto both = [](double low, double high) { return EncodableValue(EncodableList{EncodableValue(low), EncodableValue(high)}); };
+  if (can.shutter()) out[EncodableValue("shutter")] = both(can.shutter_low, can.shutter_high);
+  if (can.kelvin()) out[EncodableValue("kelvin")] = both(can.kelvin_low, can.kelvin_high);
+  return EncodableValue(std::move(out));
+}
+
 double Memory() {
   PROCESS_MEMORY_COUNTERS_EX m = {};
   m.cb = sizeof(m);
@@ -189,6 +204,13 @@ class YfcmNativePlugin : public flutter::Plugin {
         m[EncodableValue("quarters")] = EncodableValue(0);
         // The camera has no zoom of its own that is worth it. The engine cuts.
         m[EncodableValue("cut")] = EncodableValue(s.cut);
+        const auto said = [](double v) { return v < 0 ? EncodableValue() : EncodableValue(v); };
+        // It is said that nothing is known, or the last number would stay on the screen.
+        m[EncodableValue("shutter")] = said(s.now.shutter);
+        m[EncodableValue("pro")] = EncodableValue(EncodableMap{
+            {EncodableValue("focus"), said(s.now.focus)},
+            {EncodableValue("kelvin"), said(s.now.kelvin)},
+        });
       }
       sink_->Success(EncodableValue(std::move(m)));
     });
@@ -247,6 +269,7 @@ class YfcmNativePlugin : public flutter::Plugin {
                   {EncodableValue("factor"), EncodableValue(1.0)},
                   {EncodableValue("maxZoom"), EncodableValue(4.0)},
                   {EncodableValue("light"), EncodableValue(l.light)},
+                  {EncodableValue("pro"), Can(l.can)},
               }));
             }
             return EncodableValue(std::move(out));
@@ -255,12 +278,14 @@ class YfcmNativePlugin : public flutter::Plugin {
     } else if (name == "open") {
       zoom_ = Number(In(args, "zoom"), 1);
       ev_ = Number(In(args, "ev"), 0);
-      webcam_->Open(Text(In(args, "lens")), static_cast<uint32_t>(Whole(In(args, "live"), 0)), zoom_, ev_);
+      Held(In(args, "pro"), &hand_);
+      webcam_->Open(Text(In(args, "lens")), static_cast<uint32_t>(Whole(In(args, "live"), 0)), zoom_, ev_, hand_);
       result->Success();
     } else if (name == "set") {
       zoom_ = Number(In(args, "zoom"), zoom_);
       ev_ = Number(In(args, "ev"), ev_);
-      webcam_->Set(zoom_, ev_);
+      Held(In(args, "pro"), &hand_);
+      webcam_->Set(zoom_, ev_, hand_);
       result->Success();
     } else if (name == "take") {
       Take(Text(In(args, "folder")), std::move(result));
@@ -309,6 +334,7 @@ class YfcmNativePlugin : public flutter::Plugin {
   std::map<int64_t, std::unique_ptr<LiveTexture>> lives_;
   double zoom_ = 1;
   double ev_ = 0;
+  Hand hand_;
 };
 
 }  // namespace

@@ -30,6 +30,17 @@ static unsigned char* picture;
 static size_t bytes;
 static double next_at;
 static int brightness = 128;
+// Time by the camera (3) or by hand (1), time in 100 microseconds, white and focus by themselves, and their numbers.
+static int hand_time = 3, hundredths = 156, own_white = 1, kelvin = 4600, own_focus = 1, focus = 30;
+static struct { unsigned id; int low, high, usual, step, *now; } knobs[] = {
+    {V4L2_CID_BRIGHTNESS, 0, 255, 128, 1, &brightness},
+    {V4L2_CID_EXPOSURE_AUTO, 0, 3, 3, 1, &hand_time},
+    {V4L2_CID_EXPOSURE_ABSOLUTE, 3, 2047, 156, 1, &hundredths},
+    {V4L2_CID_AUTO_WHITE_BALANCE, 0, 1, 1, 1, &own_white},
+    {V4L2_CID_WHITE_BALANCE_TEMPERATURE, 2800, 6500, 4600, 10, &kelvin},
+    {V4L2_CID_FOCUS_AUTO, 0, 1, 1, 1, &own_focus},
+    {V4L2_CID_FOCUS_ABSOLUTE, 0, 250, 30, 5, &focus},
+};
 
 static double clock_now(void) {
   struct timespec t;
@@ -117,9 +128,11 @@ static void fill(unsigned char* to, struct v4l2_buffer* b) {
     for (unsigned x = 0; x < now.width; x += 2) {
       unsigned char* p = to + y * now.bytesperline + x * 2;
       int bar = ((x + given * 4) / 80) % 8;
-      p[0] = p[2] = 16 + bar * 20 + brightness / 4;
-      p[1] = 60 + bar * 18;
-      p[3] = 200 - bar * 18;
+      double light = (16 + bar * 20 + brightness / 4) * (hand_time == 1 ? hundredths / 156.0 : 1);
+      int warm = own_white ? 0 : (kelvin - 4600) / 60;
+      p[0] = p[2] = light > 235 ? 235 : light;
+      p[1] = 60 + bar * 18 - warm;
+      p[3] = 200 - bar * 18 + warm;
     }
   }
   b->bytesused = now.sizeimage;
@@ -161,14 +174,37 @@ static int answer(unsigned long what, void* with) {
     }
     case VIDIOC_QUERYCTRL: {
       struct v4l2_queryctrl* q = with;
-      if (q->id != V4L2_CID_BRIGHTNESS) break;
-      q->flags = 0;
-      q->minimum = 0;
-      q->maximum = 255;
-      q->default_value = 128;
-      return 0;
+      for (unsigned i = 0; i < sizeof knobs / sizeof *knobs; i++) {
+        if (q->id != knobs[i].id) continue;
+        q->flags = 0;
+        q->minimum = knobs[i].low;
+        q->maximum = knobs[i].high;
+        q->default_value = knobs[i].usual;
+        q->step = knobs[i].step;
+        return 0;
+      }
+      break;
     }
-    case VIDIOC_S_CTRL: brightness = ((struct v4l2_control*)with)->value; return 0;
+    case VIDIOC_QUERYMENU: {
+      // As nearly all webcams: by hand, or the camera finds the time.
+      unsigned i = ((struct v4l2_querymenu*)with)->index;
+      if (i == 1 || i == 3) return 0;
+      break;
+    }
+    case VIDIOC_G_CTRL:
+    case VIDIOC_S_CTRL: {
+      struct v4l2_control* c = with;
+      for (unsigned i = 0; i < sizeof knobs / sizeof *knobs; i++) {
+        if (c->id != knobs[i].id) continue;
+        if (what == VIDIOC_G_CTRL) return c->value = *knobs[i].now, 0;
+        if (c->value < knobs[i].low || c->value > knobs[i].high) return errno = ERANGE, -1;
+        if (c->id == V4L2_CID_EXPOSURE_AUTO && c->value != 1 && c->value != 3) return errno = EINVAL, -1;
+        *knobs[i].now = c->value;
+        if (getenv("FAKECAM_SAYS")) fprintf(stderr, "webcam control %x is %d\n", c->id, c->value);
+        return 0;
+      }
+      break;
+    }
     case VIDIOC_S_FMT: {
       struct v4l2_format* f = with;
       if (getenv("FAKECAM_BUSY")) return errno = EBUSY, -1;

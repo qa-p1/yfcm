@@ -15,6 +15,9 @@ import '../core/widgets/glass.dart';
 import 'colours.dart';
 import 'grid.dart';
 import 'helpers.dart';
+import 'pro/points.dart';
+import 'pro/pro_tools.dart' show apartSetting;
+import 'pro/scopes.dart';
 import 'prints.dart';
 
 /// The live picture with everything that lies on it, and what fingers do on it.
@@ -34,7 +37,7 @@ class LiveArea extends ConsumerStatefulWidget {
   ConsumerState<LiveArea> createState() => _LiveAreaState();
 }
 
-enum _Doing { nothing, zoom, light, pull }
+enum _Doing { nothing, zoom, light, pull, square, circle }
 
 class _LiveAreaState extends ConsumerState<LiveArea> {
   var _doing = _Doing.nothing;
@@ -50,6 +53,15 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
     _way = Offset.zero;
     _from = ref.read(shooterProvider).zoom;
     _doing = d.pointerCount > 1 ? _Doing.zoom : _Doing.nothing;
+    if (d.pointerCount == 1) {
+      // A finger on one of the two places takes it along.
+      final s = ref.read(shooterProvider), apart = ref.read(settingsProvider).pick(apartSetting);
+      _doing = switch (apart ? pointUnder(d.localFocalPoint, _size, s) : null) {
+        Point.square => _Doing.square,
+        Point.circle => _Doing.circle,
+        null => _doing,
+      };
+    }
   }
 
   void _move(ScaleUpdateDetails d) {
@@ -59,6 +71,14 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
     }
     if (_doing == _Doing.zoom) {
       if (d.pointerCount > 1) _shooter.zoom(_from * d.scale);
+      return;
+    }
+    if (_doing == _Doing.square || _doing == _Doing.circle) {
+      final to = _place(d.localFocalPoint);
+      // The lens looks again for each place, so small steps are left out.
+      final was = _doing == _Doing.square ? ref.read(shooterProvider).at : ref.read(shooterProvider).lightAt;
+      if (was != null && (was.$1 - to.$1).abs() + (was.$2 - to.$2).abs() < 0.012) return;
+      _doing == _Doing.square ? _shooter.focus(to) : _shooter.measure(to);
       return;
     }
     _way += d.focalPointDelta;
@@ -110,7 +130,13 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
               onTapUp: runs
                   ? (d) {
                       HapticFeedback.selectionClick();
-                      _shooter.focus(_place(d.localPosition));
+                      final at = _place(d.localPosition);
+                      _shooter.focus(at);
+                      if (ref.read(settingsProvider).pick(apartSetting)) {
+                        if (ref.read(shooterProvider).lightAt == null) _shooter.measure(besideOf(at));
+                      } else if (ref.read(shooterProvider).lightAt != null) {
+                        _shooter.measure(null);
+                      }
                     }
                   : null,
               onLongPressStart: runs
@@ -132,12 +158,15 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                         : AnimatedOpacity(opacity: runs ? 1 : 0.35, duration: pace(context), child: LiveView(live)),
                   ),
                   const HelpLayer(),
+                  if (!widget.small) const ScopeLayer(),
                   if (grid != 'off') IgnorePointer(child: CustomPaint(painter: GridPainter(grid))),
                   if (level && runs) const IgnorePointer(child: _Level()),
                   if (runs && !widget.small)
                     if (ref.watch(modeProvider).over case final over?)
                       IgnorePointer(key: ValueKey(ref.watch(modeProvider).id), child: over(context)),
+                  if (runs) const LightCircle(),
                   if (runs) const _FocusBox(),
+                  if (runs) const LockWords(),
                   const IgnorePointer(child: _Blink()),
                   const IgnorePointer(child: _Countdown()),
                   if (!widget.small) ...const [BesideLayer(), PrintsLayer()],
@@ -236,21 +265,6 @@ class _FocusBox extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (s.locked)
-                Positioned(
-                  top: 12,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: CameraColours.lamp, borderRadius: BorderRadius.circular(6)),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        child: Text('Focus and light held', style: YfType.small.copyWith(color: CameraColours.ground)),
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         );

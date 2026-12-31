@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
@@ -17,6 +18,7 @@ import '../core/seen.dart';
 import '../core/settings.dart';
 import '../core/shots.dart';
 import '../core/words_of_time.dart';
+import 'data_page.dart';
 
 export '../core/words_of_time.dart' show dayWords;
 
@@ -130,15 +132,8 @@ class _Details extends ConsumerWidget {
       future: rust.facts(path: shot.viewPath),
       builder: (context, got) {
         final f = got.data == null ? const <String, Object?>{} : jsonDecode(got.data!) as Map<String, Object?>;
-        final shutter = (f['shutter'] as num?)?.toDouble();
         final original = File(shot.originalPath);
-        final light = [
-          if (f['iso'] != null) 'ISO ${f['iso']}',
-          if (shutter != null && shutter > 0)
-            shutter < 0.4 ? '1/${(1 / shutter).round()} s' : '${shutter.toStringAsFixed(1)} s',
-          if (f['aperture'] != null) 'f/${(f['aperture']! as num).toStringAsFixed(1)}',
-          if (f['focal35'] != null) '${f['focal35']} mm',
-        ];
+        final light = lightWords(f);
         final rows = [
           ('Taken', '${dayWords(shot.taken)}, ${two(shot.taken.hour)}:${two(shot.taken.minute)}'),
           if (camera != null) ('Camera', '${camera.name}, ${camera.year}'),
@@ -148,7 +143,14 @@ class _Details extends ConsumerWidget {
           if (shot.isFlat)
             const ('Original', 'Let go. The finished picture stands for it.')
           else if (original.existsSync())
-            ('Original', 'Kept as it was, ${sizeWords(original.lengthSync())}${shot.raw == null ? '' : ', with RAW'}'),
+            (
+              'Original',
+              'Kept as it was, ${sizeWords(original.lengthSync())}${shot.raw != null
+                  ? ', with RAW'
+                  : shot.original.endsWith('.dng')
+                  ? ', RAW'
+                  : ''}',
+            ),
         ];
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -174,6 +176,19 @@ class _Details extends ConsumerWidget {
                   ),
                 ),
               ),
+            if (!shot.isFilm) ...[
+              const SizedBox(height: 8),
+              YfRow(
+                icon: Ph.pencilSimple,
+                title: 'Change the data',
+                detail: 'Name, copyright, place, time',
+                onTap: () {
+                  final router = GoRouter.of(context);
+                  Navigator.pop(context);
+                  unawaited(router.push('/data/${shot.id}'));
+                },
+              ),
+            ],
           ],
         );
       },

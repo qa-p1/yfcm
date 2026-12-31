@@ -20,6 +20,7 @@ import '../core/widgets/rail.dart';
 import '../core/words.dart';
 import 'colours.dart';
 import 'more_tools.dart';
+import 'pro/pro_tools.dart';
 import 'tools.dart';
 
 /// The glass panel over the lower part of the page. The picture stays visible above it.
@@ -47,6 +48,35 @@ class _ControlsState extends ConsumerState<Controls> {
     super.dispose();
   }
 
+  Widget _button(Tool t, Tool open) {
+    final settings = ref.read(settingsProvider), now = ref.read(shooterProvider), p = context.yf;
+    return Column(
+      children: [
+        GlassButton(
+          icon: t.icon(t.at(settings)),
+          label: t.name,
+          value: t.says(settings),
+          quarters: now.capture.turned,
+          on: t.id == open.id || t.differs(settings),
+          onTap: () {
+            ref.read(openToolProvider.notifier).open(t.id);
+            // Two choices need no second tap.
+            if (t.offered(now).length == 2 && t is! PartTool && t is! PanelTool) t.next(ref);
+          },
+        ),
+        const SizedBox(height: 4),
+        ExcludeSemantics(
+          child: Text(
+            t.differs(settings) ? t.says(settings) : t.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: YfType.small.copyWith(color: t.differs(settings) ? CameraColours.lamp : p.ink),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
@@ -57,7 +87,7 @@ class _ControlsState extends ConsumerState<Controls> {
         if (t.here(now)) t,
     ];
     final open = here.where((t) => t.id == ref.watch(openToolProvider)).firstOrNull ?? here.first;
-    final turned = ref.watch(shooterProvider.select((s) => s.capture.turned));
+    ref.watch(shooterProvider.select((s) => s.capture.turned));
     final p = context.yf;
     return GestureDetector(
       onVerticalDragEnd: (d) {
@@ -112,7 +142,7 @@ class _ControlsState extends ConsumerState<Controls> {
                     child: Row(
                       spacing: 6,
                       children: [
-                        for (final c in open.choices.entries)
+                        for (final c in open.offered(now).entries)
                           Tap(
                             label: '${open.name}, ${c.value}',
                             selected: open.at(settings) == c.key,
@@ -137,7 +167,8 @@ class _ControlsState extends ConsumerState<Controls> {
                       ],
                     ),
                   ),
-                  if (wordsOf(open, settings) case final words?)
+                  if (open.more case final more?) more(),
+                  if (wordsOf(open, settings) ?? proWords(open, settings) case final words?)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(words, style: YfType.caption.copyWith(color: p.inkSoft)),
@@ -146,40 +177,30 @@ class _ControlsState extends ConsumerState<Controls> {
                   LayoutBuilder(
                     builder: (context, box) {
                       final columns = (box.maxWidth / 84).floor().clamp(3, 8);
-                      return Wrap(
-                        runSpacing: 8,
+                      final groups = <String, List<Tool>>{};
+                      for (final t in here) {
+                        (groups[t.group] ??= []).add(t);
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final t in here)
-                            SizedBox(
-                              width: box.maxWidth / columns,
-                              child: Column(
-                                children: [
-                                  GlassButton(
-                                    icon: t.icon(t.at(settings)),
-                                    label: t.name,
-                                    value: t.says(settings),
-                                    quarters: turned,
-                                    on: t.id == open.id || t.differs(settings),
-                                    onTap: () {
-                                      ref.read(openToolProvider.notifier).open(t.id);
-                                      // Two choices need no second tap.
-                                      if (t.choices.length == 2 && t is! PartTool && t is! PanelTool) t.next(ref);
-                                    },
-                                  ),
-                                  const SizedBox(height: 4),
-                                  ExcludeSemantics(
-                                    child: Text(
-                                      t.differs(settings) ? t.says(settings) : t.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: YfType.small.copyWith(
-                                        color: t.differs(settings) ? CameraColours.lamp : p.ink,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                          for (final (i, g) in groups.entries.indexed) ...[
+                            if (groups.length > 1)
+                              Padding(
+                                padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 8),
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(g.key, style: YfType.caption.copyWith(color: p.inkSoft)),
+                                ),
                               ),
+                            Wrap(
+                              runSpacing: 8,
+                              children: [
+                                for (final t in g.value)
+                                  SizedBox(width: box.maxWidth / columns, child: _button(t, open)),
+                              ],
                             ),
+                          ],
                         ],
                       );
                     },

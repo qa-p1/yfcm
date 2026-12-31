@@ -9,6 +9,7 @@ pub mod near;
 pub mod own;
 pub mod page;
 pub mod photo;
+pub mod scope;
 pub mod sight;
 pub mod vault;
 

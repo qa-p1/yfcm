@@ -6,7 +6,7 @@ set(PLUGIN_NAME "yfcm_native_plugin")
 
 include("../cargokit/cmake/cargokit.cmake")
 
-add_library(${PLUGIN_NAME} SHARED "yfcm_native_plugin.cc" "photos.cc" "webcam.cc" "desk.cc" "opener.cc")
+add_library(${PLUGIN_NAME} SHARED "yfcm_native_plugin.cc" "photos.cc" "webcam.cc" "hands.cc" "desk.cc" "opener.cc")
 apply_standard_settings(${PLUGIN_NAME})
 set_target_properties(${PLUGIN_NAME} PROPERTIES
   CXX_VISIBILITY_PRESET hidden

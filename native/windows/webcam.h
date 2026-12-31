@@ -9,10 +9,13 @@
 #include <thread>
 #include <vector>
 
+#include "../hands.h"
+
 struct WebcamLens {
   std::string id;    // the link of the system to the device
   std::string name;
   bool light = false;
+  HandCan can;
 };
 
 class Webcam {
@@ -23,6 +26,7 @@ class Webcam {
     uint32_t wide = 0;
     uint32_t high = 0;
     double cut = 1;
+    Hand now;
   };
   using Say = std::function<void(const State&)>;
 
@@ -34,8 +38,8 @@ class Webcam {
   Webcam(const Webcam&) = delete;
   Webcam& operator=(const Webcam&) = delete;
 
-  void Open(const std::string& id, uint32_t live, double zoom, double ev);
-  void Set(double zoom, double ev);
+  void Open(const std::string& id, uint32_t live, double zoom, double ev, const Hand& hand);
+  void Set(double zoom, double ev, const Hand& hand);
   // Writes `folder`/original.jpg. Returns "" when done, else "full" or "failed".
   std::string Take(const std::string& folder);
   void Close();
@@ -53,6 +57,7 @@ class Webcam {
   // Asked for from outside, under `lock_`.
   double zoom_ = 1;
   double ev_ = 0;
+  Hand hand_;
   bool changed_ = false;
   std::string want_;
   std::string outcome_;

@@ -9,6 +9,7 @@ include("../cargokit/cmake/cargokit.cmake")
 add_library(${PLUGIN_NAME} SHARED
   "yfcm_native_plugin.cpp"
   "webcam.cpp"
+  "hands.cpp"
   "opener.cpp"
   "desk.cpp"
   "roll_doors.cpp"

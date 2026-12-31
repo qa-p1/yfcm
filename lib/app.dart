@@ -30,6 +30,7 @@ import 'desk/door.dart';
 import 'desk/keys_page.dart';
 import 'desk/shell.dart';
 import 'roll/collections_page.dart';
+import 'roll/data_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'roll/map_page.dart';
@@ -101,6 +102,7 @@ class _YfcmAppState extends State<YfcmApp> {
         pageBuilder: (_, s) => _over(s, BetweenPage(code: s.uri.queryParameters['code'])),
       ),
       GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
+      GoRoute(path: '/data/:id', pageBuilder: (_, s) => _over(s, DataPage(s.pathParameters['id']!))),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(
         path: '/edit/:id',

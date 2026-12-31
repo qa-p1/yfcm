@@ -19,6 +19,15 @@ final class CameraSession: NSObject {
   private var status = "closed"
   private var wanted = false
   private var shots: [Int64: Shot] = [:]
+  private let hand = ProControls()
+  private var running: PhotoRow?
+  /// What the format was chosen for, and the places and the light that were asked for last.
+  private var prepared = ""
+  private var places: [String: Any] = [:]
+  /// The sliders of the camera button, from iOS 18 on, and the cameras in its list.
+  private var button: Any?
+  private var offered: (names: [String], now: Int) = ([], 0)
+  private var ev = 0.0
 
   // What Dart asked for.
   private var side = "back"
@@ -77,7 +86,16 @@ final class CameraSession: NSObject {
         "id": d.uniqueID, "side": d.position == .front ? "front" : "back", "factor": f,
         "focal35": Self.focal(d), "flash": d.hasFlash, "focus": d.isFocusPointOfInterestSupported,
         "raw": d.position == .back, "maxZoom": d.position == .front ? 3.0 : 15.0, "name": d.localizedName,
+        "pro": ProControls.can(d, Self.best(d) ?? d.activeFormat, closeUp: d.position == .back && Self.near() != nil),
       ]
+    }
+  }
+
+  /// The lens for things that are very close: the wide one, where it can focus, on a phone that has more than one.
+  private static func near() -> AVCaptureDevice? {
+    guard joined() != nil else { return nil }
+    return AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back).flatMap {
+      $0.isFocusModeSupported(.continuousAutoFocus) ? $0 : nil
     }
   }
 
@@ -112,6 +130,11 @@ final class CameraSession: NSObject {
     fixed = args["fixed"] as? Bool ?? fixed
     zoom = args["zoom"] as? Double ?? zoom
     flash = args["flash"] as? String ?? flash
+    ev = args["ev"] as? Double ?? ev
+    for name in ["focusAt", "lightAt", "locked", "ev"] {
+      if let said = args[name] { places[name] = said }
+    }
+    hand.take(args)
   }
 
   /// The camera for what is wanted: the one that joins all lenses, or the one lens that is nearest.
@@ -119,7 +142,8 @@ final class CameraSession: NSObject {
     if side == "front" {
       return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) ?? Self.devices(.front).first
     }
-    if !fixed, let joined = Self.joined() { return joined }
+    if hand.ask.closeUp == "on", !fixed, zoom < 2, let near = Self.near() { return near }
+    if !fixed, !hand.ask.holds, let joined = Self.joined() { return joined }
     let all = Self.devices(.back).sorted { Self.factor($0) < Self.factor($1) }
     return all.last { Self.factor($0) <= zoom + 0.001 } ?? all.first
   }
@@ -152,13 +176,17 @@ final class CameraSession: NSObject {
     session.commitConfiguration()
     watch(device)
     apply(device)
+    // Another lens knows nothing of what was asked before.
+    light(device, places)
+    hand.apply(device, all: true)
+    offer(device)
     if !session.isRunning { session.startRunning() }
     tell(session.isRunning ? "running" : "failed")
     done(nil)
   }
 
   /// The format for photos: four to three, quick, and with the largest photos.
-  private func choose(_ device: AVCaptureDevice) {
+  private static func best(_ device: AVCaptureDevice) -> AVCaptureDevice.Format? {
     func worth(_ f: AVCaptureDevice.Format) -> Double {
       let d = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
       guard CMFormatDescriptionGetMediaSubType(f.formatDescription) == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
@@ -170,7 +198,12 @@ final class CameraSession: NSObject {
       let near = 1 - abs(Double(d.width) - 1920) / 6000
       return photo / 1e6 + (fps >= 60 ? 30 : 0) + near * 20
     }
-    guard let best = device.formats.max(by: { worth($0) < worth($1) }), worth(best) > 0 else {
+    return device.formats.max { worth($0) < worth($1) }.flatMap { worth($0) > 0 ? $0 : nil }
+  }
+
+  private func choose(_ device: AVCaptureDevice) {
+    prepared = hand.setUp
+    guard let best = Self.best(device) else {
       session.sessionPreset = .photo
       return
     }
@@ -186,11 +219,9 @@ final class CameraSession: NSObject {
     device.unlockForConfiguration()
     feed.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
 
-    // Twelve megapixels are merged well and quickly. More is a choice of the person.
-    let sizes = best.supportedMaxPhotoDimensions
-    if let usual = sizes.first(where: { Int($0.width) * Int($0.height) >= 12_000_000 }) ?? sizes.last {
-      photos.maxPhotoDimensions = usual
-    }
+    // More than twelve megapixels are a choice of the person.
+    if let size = hand.size(best) { photos.maxPhotoDimensions = size }
+    if photos.isAppleProRAWSupported { photos.isAppleProRAWEnabled = hand.ask.joinedRaw }
     photos.maxPhotoQualityPrioritization = .quality
     if #available(iOS 17.0, *) {
       if photos.isZeroShutterLagSupported { photos.isZeroShutterLagEnabled = true }
@@ -209,8 +240,11 @@ final class CameraSession: NSObject {
       take(args)
       guard wanted, let now = input?.device else { return }
       if let better = device(), better != now { return start { _ in } }
+      if prepared != hand.setUp { return start { _ in } }
       apply(now)
       light(now, args)
+      hand.apply(now)
+      offer(now)
       send(["cut": cut(now)])
     }
   }
@@ -231,7 +265,11 @@ final class CameraSession: NSObject {
   /// Focus and light at a place of the upright picture, 0 to 1.
   private func light(_ d: AVCaptureDevice, _ args: [String: Any]) {
     guard (try? d.lockForConfiguration()) != nil else { return }
-    defer { d.unlockForConfiguration() }
+    var place: CGPoint?
+    defer {
+      d.unlockForConfiguration()
+      if args.keys.contains("lightAt") { hand.measure(place, d) }
+    }
     let locked = args["locked"] as? Bool ?? false
     func spot(_ key: String) -> CGPoint? {
       guard let p = args[key] as? [Double], p.count == 2 else { return nil }
@@ -242,13 +280,14 @@ final class CameraSession: NSObject {
       let at = spot("focusAt")
       if d.isFocusPointOfInterestSupported { d.focusPointOfInterest = at ?? CGPoint(x: 0.5, y: 0.5) }
       let mode: AVCaptureDevice.FocusMode = at == nil ? .continuousAutoFocus : .autoFocus
-      if d.isFocusModeSupported(mode) { d.focusMode = mode }
+      if hand.ask.focus == nil, d.isFocusModeSupported(mode) { d.focusMode = mode }
     }
     if args.keys.contains("lightAt") {
       let at = spot("lightAt")
       if d.isExposurePointOfInterestSupported { d.exposurePointOfInterest = at ?? CGPoint(x: 0.5, y: 0.5) }
       let mode: AVCaptureDevice.ExposureMode = locked ? .autoExpose : .continuousAutoExposure
-      if d.isExposureModeSupported(mode) { d.exposureMode = mode }
+      if !hand.ask.light, d.isExposureModeSupported(mode) { d.exposureMode = mode }
+      place = at
     }
     if let ev = args["ev"] as? Double {
       d.setExposureTargetBias(max(d.minExposureTargetBias, min(Float(ev), d.maxExposureTargetBias)))
@@ -303,14 +342,73 @@ final class CameraSession: NSObject {
   }
 
   private var lastNumbers = 0.0
+  private var lastFollow = 0.0
   private func numbers() {
-    // Four times a second is enough for the eye.
     let now = CACurrentMediaTime()
-    guard now - lastNumbers > 0.25, let d = input?.device else { return }
-    lastNumbers = now
-    let iso = Double(d.iso)
-    let shutter = d.exposureDuration.seconds
-    send(["iso": iso, "shutter": shutter, "dark": iso > 1000 && shutter > 1 / 60, "aperture": Double(d.lensAperture)])
+    guard now - lastFollow > 0.07 else { return }
+    lastFollow = now
+    // Four times a second is enough for the eye.
+    let tells = now - lastNumbers > 0.25
+    if tells { lastNumbers = now }
+    queue.async { [self] in
+      guard let d = input?.device, session.isRunning else { return }
+      hand.follow(d)
+      guard tells else { return }
+      let iso = Double(d.iso)
+      let shutter = d.exposureDuration.seconds
+      send([
+        "iso": iso, "shutter": shutter, "dark": iso > 1000 && shutter > 1 / 60, "aperture": Double(d.lensAperture),
+        "pro": hand.now(d, zoom: zoom, factor: Self.factor),
+      ])
+    }
+  }
+
+  // MARK: by hand
+
+  /// Measures white on what is in the middle. The answer comes on the main thread.
+  func grey(_ middle: [Double], _ done: @escaping ([Double]?) -> Void) {
+    queue.async { [self] in
+      let said = input.flatMap { hand.grey($0.device, middle: middle) }
+      DispatchQueue.main.async { done(said) }
+    }
+  }
+
+  /// The cameras for the list on the camera button.
+  func offer(_ names: [String], now: Int) {
+    queue.async { [self] in
+      offered = (names, now)
+      if let d = input?.device, wanted { offer(d) }
+    }
+  }
+
+  private func offer(_ d: AVCaptureDevice) {
+    guard #available(iOS 18.0, *) else { return }
+    let b = button as? CameraButton ?? CameraButton(session, queue) { [weak self] what, value in self?.send(["turn": what, "value": value]) }
+    button = b
+    let stops = side == "front" ? [1.0] : Self.devices(.back).map(Self.factor).sorted()
+    let light = max(-4, d.minExposureTargetBias)...min(4, d.maxExposureTargetBias)
+    b.fit(
+      names: offered.names, now: offered.now, light: light, zoom: Float(stops.first ?? 1)...(side == "front" ? 3 : 15),
+      stops: stops.map { Float($0) })
+    b.show(light: ev, zoom: zoom)
+  }
+
+  /// Several photos with one press. `done` gets nil and "cannot" when this phone has no way to do it.
+  func row(_ folder: String, _ steps: [[String: Any]], done: @escaping ([[String: Any]]?, String?) -> Void) {
+    let tell = { (all: [[String: Any]]?, why: String?) in DispatchQueue.main.async { done(all, why) } }
+    queue.async { [self] in
+      guard session.isRunning, let d = input?.device else { return tell(nil, "closed") }
+      guard running == nil, !steps.isEmpty else { return tell(nil, "busy") }
+      let one = PhotoRow(photos, d, hand, queue, folder: folder, steps: steps, quarters: aim(d)) { [weak self] all, why in
+        self?.running = nil
+        tell(all, why)
+      }
+      running = one
+      if !one.start() {
+        running = nil
+        tell(nil, "cannot")
+      }
+    }
   }
 
   @objc private func interrupted(_ n: Notification) {
@@ -338,34 +436,29 @@ final class CameraSession: NSObject {
   func photo(_ folder: String, raw: Bool, done: @escaping ([String: Any]?, String?) -> Void) {
     queue.async { [self] in
       guard session.isRunning, let d = input?.device else { return done(nil, "closed") }
-      let hevc = photos.availablePhotoCodecTypes.contains(.hevc)
-      let format: [String: Any] = [AVVideoCodecKey: hevc ? AVVideoCodecType.hevc : AVVideoCodecType.jpeg]
-      let settings: AVCapturePhotoSettings
-      let plain = photos.availableRawPhotoPixelFormatTypes.first { !AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) }
-      if raw, let plain {
-        settings = AVCapturePhotoSettings(rawPixelFormatType: plain, processedFormat: format)
-      } else {
-        settings = AVCapturePhotoSettings(format: format)
-        settings.photoQualityPrioritization = .balanced
-        settings.maxPhotoDimensions = photos.maxPhotoDimensions
-      }
+      let (settings, deep) = hand.settings(photos, d, raw: raw)
       let mode: AVCaptureDevice.FlashMode = flash == "on" ? .on : flash == "auto" ? .auto : .off
       if d.hasFlash, photos.supportedFlashModes.contains(mode) { settings.flashMode = mode }
-      let turned = turn(d)
-      if let c = photos.connection(with: .video) {
-        if #available(iOS 17.0, *) {
-          if c.isVideoRotationAngleSupported(turned) { c.videoRotationAngle = turned }
-        } else if c.isVideoOrientationSupported {
-          c.videoOrientation = .portrait
-        }
-      }
-      let shot = Shot(folder: URL(fileURLWithPath: folder), quarters: (Int(turned) / 90 + 3) % 4) { [weak self] files, why in
+      let shot = Shot(folder: URL(fileURLWithPath: folder), quarters: aim(d), deep: deep) { [weak self] files, why in
         self?.queue.async { self?.shots[settings.uniqueID] = nil }
         DispatchQueue.main.async { done(files, why) }
       }
       shots[settings.uniqueID] = shot
       photos.capturePhoto(with: settings, delegate: shot)
     }
+  }
+
+  /// Turns the next photo upright, and says how many quarters the phone is turned.
+  private func aim(_ d: AVCaptureDevice) -> Int {
+    let turned = turn(d)
+    if let c = photos.connection(with: .video) {
+      if #available(iOS 17.0, *) {
+        if c.isVideoRotationAngleSupported(turned) { c.videoRotationAngle = turned }
+      } else if c.isVideoOrientationSupported {
+        c.videoOrientation = .portrait
+      }
+    }
+    return (Int(turned) / 90 + 3) % 4
   }
 
   private var coordinator: Any?
@@ -490,19 +583,26 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
 private final class Shot: NSObject, AVCapturePhotoCaptureDelegate {
   private let folder: URL
   private let quarters: Int
+  /// The RAW becomes a HEIF with 10 bits, and is not kept.
+  private let deep: Bool
   private let done: ([String: Any]?, String?) -> Void
   private var files: [String: Any] = [:]
   private var why: String?
 
-  init(folder: URL, quarters: Int, done: @escaping ([String: Any]?, String?) -> Void) {
+  init(folder: URL, quarters: Int, deep: Bool, done: @escaping ([String: Any]?, String?) -> Void) {
     self.folder = folder
     self.quarters = quarters
+    self.deep = deep
     self.done = done
   }
 
   func photoOutput(_: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
     guard error == nil, let data = photo.fileDataRepresentation() else {
       why = error?.localizedDescription ?? "no data"
+      return
+    }
+    if deep, photo.isRawPhoto, let whole = DeepPhoto.write(data, folder) {
+      files["path"] = whole
       return
     }
     let jpeg = data.starts(with: [0xFF, 0xD8])

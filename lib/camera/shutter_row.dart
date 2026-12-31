@@ -83,12 +83,16 @@ class _ShutterState extends ConsumerState<Shutter> {
     final run = ref.watch(runProvider);
     final mode = ref.watch(modeProvider);
     // A square says that the next press ends what is on its way.
-    final stops = counting || run.busy;
+    final stops = counting || (run.busy && run.ends);
     return Semantics(
       container: true,
       button: true,
       enabled: can,
-      label: counting ? 'Stop the timer' : mode.says?.call(run) ?? 'Take a photo',
+      label: counting
+          ? 'Stop the timer'
+          : run.busy && !run.ends
+          ? 'Hold still'
+          : mode.says?.call(run) ?? 'Take a photo',
       onTap: can ? _press : null,
       child: Listener(
         // The photo is taken when the finger lands, not when it leaves.

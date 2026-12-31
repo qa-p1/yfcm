@@ -15,6 +15,7 @@ import '../core/widgets/glass.dart';
 import '../core/words_of_time.dart';
 import 'actions.dart';
 import 'doubles.dart';
+import 'looking.dart';
 import 'photo.dart';
 
 /// How soft the edges of a photo are before it counts as blurred. The engine knows.
@@ -31,23 +32,9 @@ class SamePage extends ConsumerStatefulWidget {
   ConsumerState<SamePage> createState() => _SamePageState();
 }
 
-class _SamePageState extends ConsumerState<SamePage> {
-  late final SeenKeeper _keeper = ref.read(seenProvider.notifier);
-
+class _SamePageState extends ConsumerState<SamePage> with Looks {
   /// What the person said about a photo, against or for the suggestion.
   final _said = <String, bool>{};
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_keeper.ask()));
-  }
-
-  @override
-  void dispose() {
-    _keeper.enough();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {

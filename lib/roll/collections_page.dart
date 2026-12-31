@@ -70,6 +70,13 @@ class CollectionsPage extends ConsumerWidget {
             row(Ph.mapTrifold, 'Places', 'Your photos on a map', () => go('/places')),
             row(Ph.lockKey, 'Private', 'Locked with your code, or your face', () => go('/private')),
             row(Ph.trash, 'Bin', gone == 0 ? 'Empty' : counted(gone, 'photo'), () => go('/bin')),
+          ]),
+          YfCard.rows([
+            row(Ph.filmStrip, 'Your year', 'In pictures, made when you open it', () => go('/year')),
+            row(Ph.chartBar, 'Your numbers', 'Cameras, hours and light', () => go('/mine')),
+            row(Ph.textAa, 'Word of the day', 'One word for a photo, if you like', () => go('/word')),
+          ]),
+          YfCard.rows([
             row(Ph.copy, 'Doubles and blurred', 'yfcm looks for them, and you decide', () => go('/same')),
             row(Ph.chartDonut, 'Room', 'What takes how much, and which originals stay', () => go('/room')),
             row(Ph.archive, 'Backup', 'Everything in one file, and back', () => go('/backup')),

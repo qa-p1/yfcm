@@ -85,13 +85,13 @@ class Originals extends Notifier<int> {
       await ref.read(shotsProvider.notifier).ready;
       await _goOn();
       final keep = KeepOriginals.of(ref.read(settingsProvider));
-      final todo = [
+      final still = [
         for (final s in ref.read(shotsProvider))
           if (mayGo(s, keep, now ?? DateTime.now())) s,
       ];
-      for (final (i, s) in todo.indexed) {
+      for (final (i, s) in still.indexed) {
         if (!ref.mounted || KeepOriginals.of(ref.read(settingsProvider)) != keep) break;
-        state = todo.length - i;
+        state = still.length - i;
         while (ref.mounted && ref.read(darkroomProvider).waiting > 0) {
           await Future<void>.delayed(const Duration(milliseconds: 300));
         }

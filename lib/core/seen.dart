@@ -237,27 +237,27 @@ class SeenKeeper extends Notifier<SeenState> {
 
   Future<void> _work() async {
     if (state.busy || !ref.mounted) return;
-    var todo = _missing();
-    if (todo.isEmpty) return;
+    var still = _missing();
+    if (still.isEmpty) return;
     final eyes = ref.read(systemEyesProvider);
     if (!_asked && !await eyes.charging()) return;
     if (!ref.mounted || state.busy) return;
-    state = SeenState(all: state.all, left: todo.length, busy: true);
+    state = SeenState(all: state.all, left: still.length, busy: true);
     try {
       await Rust.loaded();
-      while (todo.isNotEmpty && ref.mounted) {
+      while (still.isNotEmpty && ref.mounted) {
         if (!_asked && !await eyes.charging()) break;
         // Developing is more urgent, and both would fight for the same memory.
         if (!ref.mounted || ref.read(darkroomProvider).waiting > 0) {
           await Future<void>.delayed(const Duration(milliseconds: 500));
           continue;
         }
-        final shot = todo.removeAt(0);
+        final shot = still.removeAt(0);
         final seen = await lookAt(shot, eyes);
         if (!ref.mounted) return;
-        state = SeenState(all: {...state.all, shot.id: seen}, left: todo.length, busy: true);
+        state = SeenState(all: {...state.all, shot.id: seen}, left: still.length, busy: true);
         _save();
-        if (todo.isEmpty) todo = _missing();
+        if (still.isEmpty) still = _missing();
         // The page stays smooth on small machines.
         if (!_asked) await Future<void>.delayed(const Duration(milliseconds: 150));
       }

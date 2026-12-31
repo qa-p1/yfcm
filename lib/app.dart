@@ -25,10 +25,14 @@ import 'roll/collections_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'roll/map_page.dart';
+import 'roll/mine_page.dart';
+import 'roll/quiet_work.dart';
 import 'roll/private_page.dart';
 import 'roll/room_page.dart';
 import 'roll/same_page.dart';
 import 'roll/search_page.dart';
+import 'roll/word_page.dart';
+import 'roll/year_page.dart';
 import 'shelf/arrange.dart';
 import 'shelf/grow.dart';
 import 'shelf/one_camera.dart';
@@ -77,6 +81,9 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(path: '/same', pageBuilder: (_, s) => _over(s, const SamePage())),
       GoRoute(path: '/private', pageBuilder: (_, s) => _over(s, const PrivatePage())),
       GoRoute(path: '/places', pageBuilder: (_, s) => _over(s, const MapPage())),
+      GoRoute(path: '/year', pageBuilder: (_, s) => _over(s, const YearPage())),
+      GoRoute(path: '/mine', pageBuilder: (_, s) => _over(s, const MinePage())),
+      GoRoute(path: '/word', pageBuilder: (_, s) => _over(s, const WordPage())),
       GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(
@@ -181,13 +188,15 @@ class _YfcmAppState extends State<YfcmApp> {
     darkTheme: yfTheme(YfBrand.yfcm.dark),
     routerConfig: _router,
     scaffoldMessengerKey: _words,
-    builder: (_, child) => isDesk
-        ? DeskShell(router: _router, words: _words, child: child!)
-        : HandedDoor(
-            router: _router,
-            onPhotos: (context, ref, paths) => bringFiles(context, ref, [for (final p in paths) File(p)]),
-            child: child!,
-          ),
+    builder: (_, child) => QuietWork(
+      child: isDesk
+          ? DeskShell(router: _router, words: _words, child: child!)
+          : HandedDoor(
+              router: _router,
+              onPhotos: (context, ref, paths) => bringFiles(context, ref, [for (final p in paths) File(p)]),
+              child: child!,
+            ),
+    ),
   );
 }
 

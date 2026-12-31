@@ -11,6 +11,8 @@ import '../core/shots.dart';
 import '../core/widgets/glass.dart';
 import '../core/words_of_time.dart';
 import 'photo.dart';
+import 'word.dart';
+import 'word_page.dart' show capital;
 
 /// Photos of this day in an earlier year.
 @immutable
@@ -62,11 +64,58 @@ class MomentCards extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final memory = ref.watch(memoryProvider);
+    final words = ref.setting(wordSetting) ? ref.watch(wordsProvider).value : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (words != null) _WordCard(wordOf(DateTime.now(), words)),
         if (memory != null) _MemoryCard(memory, onAway: () => ref.remember(_awaySetting, _day(DateTime.now()))),
       ],
+    );
+  }
+}
+
+/// The word of today and the photo for it. Without a photo it does not ask for one.
+class _WordCard extends ConsumerWidget {
+  const _WordCard(this.word);
+  final String word;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.yf;
+    final now = DateTime.now();
+    final mine = ref.watch(wordShotsProvider).where((s) => sameDay(s.taken, now)).firstOrNull;
+    final says = 'Today: ${capital(word)}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Tap(
+        label: says,
+        value: mine == null ? null : 'With a photo',
+        round: 16,
+        tip: false,
+        onTap: () => unawaited(context.push('/word')),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(16)),
+          child: Row(
+            spacing: 12,
+            children: [
+              Icon(Ph.textAa, size: 20, color: p.inkSoft),
+              Expanded(
+                child: Text(says, style: YfType.strong.copyWith(color: p.ink)),
+              ),
+              if (mine != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox.square(dimension: 36, child: SmallPhoto(mine, size: 36)),
+                )
+              else
+                Icon(Ph.caretRight, size: 16, color: p.inkFaint),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

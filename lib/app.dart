@@ -19,7 +19,10 @@ import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
 import 'core/errand.dart';
+import 'core/film/job_view.dart';
 import 'core/words.dart';
+import 'edit/cut/cut_page.dart';
+import 'edit/cut/slides_page.dart';
 import 'edit/edit_page.dart';
 import 'roll/between_page.dart';
 import 'roll/bring_in.dart';
@@ -119,6 +122,14 @@ class _YfcmAppState extends State<YfcmApp> {
         pageBuilder: (_, s) => _over(s, EditPage(id: s.pathParameters['id']!)),
       ),
       GoRoute(
+        path: '/cut/:id',
+        pageBuilder: (_, s) => _over(s, CutPage(id: s.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/slides',
+        pageBuilder: (_, s) => _over(s, SlidesPage(ids: _ids(s))),
+      ),
+      GoRoute(
         path: '/steal',
         pageBuilder: (_, s) => _over(s, StealPage(photos: [...?s.uri.queryParametersAll['from']])),
       ),
@@ -174,6 +185,16 @@ class _YfcmAppState extends State<YfcmApp> {
     ],
   );
 
+  /// The camera page is seen. Nothing lies over the picture there.
+  final _shooting = ValueNotifier(true);
+  void _went() => _shooting.value = _router.routerDelegate.currentConfiguration.uri.path == '/';
+
+  @override
+  void initState() {
+    super.initState();
+    _router.routerDelegate.addListener(_went);
+  }
+
   static List<String> _ids(GoRouterState s) => [
     for (final id in (s.uri.queryParameters['ids'] ?? '').split(','))
       if (id.isNotEmpty) id,
@@ -212,6 +233,7 @@ class _YfcmAppState extends State<YfcmApp> {
   @override
   void dispose() {
     _router.dispose();
+    _shooting.dispose();
     super.dispose();
   }
 
@@ -231,14 +253,18 @@ class _YfcmAppState extends State<YfcmApp> {
     scaffoldMessengerKey: _words,
     builder: (_, child) => widget.errand.closed
         ? ErrandGuard(router: _router, child: child!)
-        : QuietWork(
-            child: isDesk
-                ? DeskShell(router: _router, words: _words, child: child!)
-                : HandedDoor(
-                    router: _router,
-                    onPhotos: (context, ref, paths) => bringFiles(context, ref, [for (final p in paths) File(p)]),
-                    child: child!,
-                  ),
+        : JobsPill(
+            sheet: () => _router.routerDelegate.navigatorKey.currentContext,
+            hidden: _shooting,
+            child: QuietWork(
+              child: isDesk
+                  ? DeskShell(router: _router, words: _words, child: child!)
+                  : HandedDoor(
+                      router: _router,
+                      onPhotos: (context, ref, paths) => bringFiles(context, ref, [for (final p in paths) File(p)]),
+                      child: child!,
+                    ),
+            ),
           ),
   );
 }

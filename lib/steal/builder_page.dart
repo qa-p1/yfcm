@@ -24,11 +24,22 @@ import 'numbers.dart';
 import 'try_on.dart';
 
 const _shapes = {
-  '': 'Any shape', '1:1': '1:1', '4:5': '4:5', '4:3': '4:3', '3:2': '3:2', '16:9': '16:9', '2.39': '2.39', //
+  '': 'Any shape',
+  '1:1': '1:1',
+  '4:5': '4:5',
+  '4:3': '4:3',
+  '3:2': '3:2',
+  '16:9': '16:9',
+  '2.39': '2.39', //
   '65:24': '65:24',
 };
 const _flashes = {
-  'none': 'No flash', 'hard': 'Hard', 'soft': 'Soft', 'screen': 'Screen', 'lamp': 'Lamp', 'colour': 'Coloured', //
+  'none': 'No flash',
+  'hard': 'Hard',
+  'soft': 'Soft',
+  'screen': 'Screen',
+  'lamp': 'Lamp',
+  'colour': 'Coloured', //
 };
 
 /// Builds a camera with every number of the engine, from nothing or from another one, and changes those that are there.

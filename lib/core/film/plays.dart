@@ -173,6 +173,11 @@ Future<FilmPlayer> _open(String path, Slow? slow) async {
 
 /// A film in the roll, and what somebody does with it.
 extension FilmShot on Shot {
+  /// It is shown by the file that was filmed. One that was cut, got another look or came from elsewhere with a look is
+  /// made anew while it plays.
+  bool get asFilmed =>
+      isFilm && rest['cut'] == null && rest['cooked'] == null && (rest['looked'] is String || camera == 'none');
+
   /// The film as it is looked at: with its look when there are two.
   String get filmPath {
     if (!isFilm && film != null) return '$folder/$film';

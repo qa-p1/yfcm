@@ -293,3 +293,36 @@ mod tests {
         assert!(measure_curve(&[0.1, 0.9], &[0.01, 0.9]).is_none());
     }
 }
+
+impl Planes {
+    /// The same for a film, whose numbers may have 16 bits (the upper ten of them count). A card that knows no textures
+    /// with 16 bits gets the upper eight.
+    pub fn feed_of(
+        &mut self,
+        gpu: &Arc<Gpu>,
+        size: (u32, u32),
+        y: Plane<'_>,
+        c: Plane<'_>,
+        mix: Mix,
+        deep: bool,
+    ) -> Result<Source, EngineError> {
+        if !deep {
+            return self.feed(gpu, size, y, c, mix);
+        }
+        if !gpu.device.features().contains(wgpu::Features::TEXTURE_FORMAT_16BIT_NORM) {
+            let upper = |p: Plane<'_>| p.data.as_chunks::<2>().0.iter().map(|b| b[1]).collect::<Vec<u8>>();
+            let (a, b) = (upper(y), upper(c));
+            return self.feed(
+                gpu,
+                size,
+                Plane { data: &a, line: y.line / 2 },
+                Plane { data: &b, line: c.line / 2 },
+                mix,
+            );
+        }
+        let half = (size.0.div_ceil(2), size.1.div_ceil(2));
+        let one = upload(gpu, size, wgpu::TextureFormat::R16Unorm, y.data, Some(y.line))?;
+        let two = upload(gpu, half, wgpu::TextureFormat::Rg16Unorm, c.data, Some(c.line))?;
+        Ok(Source::from_feed_textures(&one, &two, mix))
+    }
+}

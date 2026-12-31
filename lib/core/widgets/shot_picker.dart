@@ -9,18 +9,27 @@ import '../shots.dart';
 import 'glass.dart';
 
 /// Lets a person choose photos of the roll, in the order of their taps. Empty when they did not.
-Future<List<Shot>> pickShots(BuildContext context, {required String title, int most = 9, int least = 1}) async =>
+Future<List<Shot>> pickShots(
+  BuildContext context, {
+  required String title,
+  int most = 9,
+  int least = 1,
+  bool films = false,
+}) async =>
     await showYfSheet<List<Shot>>(
       context,
-      builder: (_) => _Picker(title: title, most: most, least: least),
+      builder: (_) => _Picker(title: title, most: most, least: least, films: films),
     ) ??
     const [];
 
 class _Picker extends ConsumerStatefulWidget {
-  const _Picker({required this.title, required this.most, required this.least});
+  const _Picker({required this.title, required this.most, required this.least, required this.films});
   final String title;
   final int most;
   final int least;
+
+  /// Films can be chosen too.
+  final bool films;
 
   @override
   ConsumerState<_Picker> createState() => _PickerState();
@@ -41,7 +50,7 @@ class _PickerState extends ConsumerState<_Picker> {
     final p = context.yf;
     final all = [
       for (final s in ref.watch(rollProvider))
-        if (s.seen > 0 && !s.isFilm) s,
+        if (s.seen > 0 && (widget.films || !s.isFilm)) s,
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -66,7 +75,7 @@ class _PickerState extends ConsumerState<_Picker> {
                 final s = all[i];
                 final at = _picked.indexOf(s);
                 return Tap(
-                  label: 'Photo ${i + 1}, ${s.camera}',
+                  label: '${s.isFilm ? 'Film' : 'Photo'} ${i + 1}, ${s.camera}',
                   selected: at >= 0,
                   round: 10,
                   tip: false,
@@ -84,6 +93,14 @@ class _PickerState extends ConsumerState<_Picker> {
                           errorBuilder: (_, _, _) => ColoredBox(color: p.raised),
                         ),
                       ),
+                      if (s.isFilm)
+                        const Align(
+                          alignment: Alignment.topLeft,
+                          child: Padding(
+                            padding: EdgeInsets.all(6),
+                            child: Icon(PhFill.filmStrip, size: 18, color: Paper.white),
+                          ),
+                        ),
                       if (at >= 0)
                         DecoratedBox(
                           decoration: BoxDecoration(

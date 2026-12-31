@@ -78,7 +78,15 @@ fn ease(t: f32) -> f32 {
 
 /// A line runs from the right end to the left and back: right of it is `b`, left of it still `a`.
 pub fn slide(a: &Picture, b: &Picture) -> Option<Show> {
-    const STEPS: usize = 14;
+    slide_in(a, b, 14, 5)
+}
+
+/// The same for a film with 25 pictures in a second.
+pub fn slide_at(a: &Picture, b: &Picture, steps: usize) -> Option<Show> {
+    slide_in(a, b, steps.max(2), 4)
+}
+
+fn slide_in(a: &Picture, b: &Picture, steps: usize, each: u16) -> Option<Show> {
     let (pa, pb) = (eight(a)?, eight(b)?);
     if (a.wide, a.high) != (b.wide, b.high) || a.wide < 8 {
         return None;
@@ -87,9 +95,9 @@ pub fn slide(a: &Picture, b: &Picture) -> Option<Show> {
     let line = (w as f32 / 260.0).max(1.0);
     let grip = (w.min(h) as f32 * 0.035).max(5.0);
     let mut frames = Vec::new();
-    for i in 0..=STEPS {
+    for i in 0..=steps {
         // From all of `a` to all of `b`.
-        let x0 = (1.0 - ease(i as f32 / STEPS as f32)) * (w as f32 + 4.0 * grip) - 2.0 * grip;
+        let x0 = (1.0 - ease(i as f32 / steps as f32)) * (w as f32 + 4.0 * grip) - 2.0 * grip;
         let mut out = pa.to_vec();
         for (y, row) in out.chunks_exact_mut(w * 4).enumerate() {
             let cut = (x0.max(0.0) as usize).min(w);
@@ -116,14 +124,22 @@ pub fn slide(a: &Picture, b: &Picture) -> Option<Show> {
         }
         frames.push(Picture { wide: a.wide, high: a.high, pixels: Pixels::Eight(out) });
     }
-    let time = |i: usize| if i == 0 || i == STEPS { 90 } else { 5 };
-    let show = (0..=STEPS).chain((1..STEPS).rev()).map(|i| (i, time(i))).collect();
+    let time = |i: usize| if i == 0 || i == steps { 90 } else { each };
+    let show = (0..=steps).chain((1..steps).rev()).map(|i| (i, time(i))).collect();
     Some((frames, show))
 }
 
 /// Each step runs over the one before with a soft edge, from the upper left. Steps that change nothing are left out.
 pub fn grow(steps: &[Picture]) -> Option<Show> {
-    const SOFT: usize = 7;
+    grow_in(steps, 7, 6)
+}
+
+/// The same for a film with 25 pictures in a second.
+pub fn grow_at(steps: &[Picture], soft: usize) -> Option<Show> {
+    grow_in(steps, soft.max(1), 4)
+}
+
+fn grow_in(steps: &[Picture], soft: usize, each: u16) -> Option<Show> {
     let mut seen: Vec<&Picture> = Vec::new();
     for s in steps {
         let v = eight(s)?;
@@ -149,10 +165,10 @@ pub fn grow(steps: &[Picture]) -> Option<Show> {
     let mut show = vec![(0, 80)];
     for two in seen.windows(2) {
         let (a, b) = (eight(two[0])?, eight(two[1])?);
-        for i in 1..=SOFT {
-            let t = ease(i as f32 / SOFT as f32) * 1.5 - 0.25;
+        for i in 1..=soft {
+            let t = ease(i as f32 / soft as f32) * 1.5 - 0.25;
             let mut out = a.to_vec();
-            if i == SOFT {
+            if i == soft {
                 out.copy_from_slice(b);
             } else {
                 for (k, (o, n)) in out.as_chunks_mut::<4>().0.iter_mut().zip(b.as_chunks::<4>().0).enumerate() {
@@ -162,7 +178,7 @@ pub fn grow(steps: &[Picture]) -> Option<Show> {
                 }
             }
             frames.push(Picture { wide: last.wide, high: last.high, pixels: Pixels::Eight(out) });
-            show.push((frames.len() - 1, if i == SOFT { 70 } else { 6 }));
+            show.push((frames.len() - 1, if i == soft { 70 } else { each }));
         }
     }
     show.last_mut()?.1 = 200;

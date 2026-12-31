@@ -1,5 +1,5 @@
 //! Pages with several photos, and paper for a printer.
-use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
+use std::{path::Path, sync::Arc, time::Instant};
 
 use yfcm_core::{
     Exif,
@@ -11,12 +11,13 @@ use yfcm_engine::{
 
 use crate::{
     api::photo::{Develop, Made, Small},
+    cutting::{export::Show as _, leaf::Leaf},
     develop::{develop_picture, file_of, photo_of, write_gif},
     rooms::hold,
 };
 
 /// A photo of a cell in the size it is needed. With a recipe it is an original and is developed.
-fn cell_photo(c: &Cell, folder: &str, which: usize, ratio: f32, wide: u32) -> Option<Shown> {
+pub(crate) fn cell_photo(c: &Cell, folder: &str, which: usize, ratio: f32, wide: u32) -> Option<Shown> {
     let name = c.files.get(which.checked_rem(c.files.len())?)?;
     let path = file_of(&format!("{folder}/page.json"), name)?;
     let (w, h) = wanted(c, ratio, wide);
@@ -101,32 +102,24 @@ pub fn page_make(
     Ok(Made { wide: out.wide, high: out.high, ms: began.elapsed().as_millis() as u32 })
 }
 
-/// A page whose photos move, one picture after the other.
-fn moments(page: &str, folder: &str, wide: u32) -> Result<Vec<Picture>, String> {
+/// At most so many pictures of a film go into a GIF. After them it begins again.
+const MOST: usize = 40;
+
+/// A page whose photos move, one picture after the other, `pace` of them in a second where a film is on it.
+fn moments(page: &str, folder: &str, wide: u32, pace: f64) -> Result<Vec<Picture>, String> {
     let p = Page::read(page)?;
+    let film = p.cells.iter().any(|c| c.film.is_some());
     let n = p.frames();
-    let mut frames = Vec::with_capacity(n);
-    // Each file is opened once, also when it is shown on the way there and back, or stands still.
-    let mut known: Vec<HashMap<&str, Option<Shown>>> = vec![HashMap::new(); p.cells.len()];
-    for i in 0..n {
-        let all: Vec<Option<Shown>> = (p.cells.iter().zip(&mut known))
-            .map(|(c, known)| {
-                let which = i.checked_rem(c.files.len())?;
-                (known.entry(c.files.get(which)?))
-                    .or_insert_with(|| cell_photo(c, folder, which, p.ratio, wide))
-                    .clone()
-            })
-            .collect();
-        frames.push(page_picture(&p, &all, wide).map_err(|e| e.to_string())?);
-    }
-    Ok(frames)
+    let mut leaf = Leaf::new(Path::new(folder), p, pace, true)?;
+    let n = if film { ((leaf.long() * pace) as usize).clamp(1, MOST) } else { n };
+    (0..n).map(|i| leaf.picture(i as f64 / pace, wide)).collect()
 }
 
 /// Writes the same as JPEG files into `to`, for a film. Returns them in their order.
 pub fn page_frames(page: String, folder: String, wide: u32, to: String) -> Result<Vec<String>, String> {
     std::fs::create_dir_all(&to).map_err(|e| e.to_string())?;
     let mut names = Vec::new();
-    for (i, f) in moments(&page, &folder, wide)?.iter().enumerate() {
+    for (i, f) in moments(&page, &folder, wide, 8.0)?.iter().enumerate() {
         let one = Path::new(&to).join(format!("page-{i:02}.jpg"));
         let data = jpeg(f, 95, &Exif::default()).map_err(|e| e.to_string())?;
         save(&one, &data).map_err(|e| e.to_string())?;
@@ -145,8 +138,9 @@ pub fn page_moving(
     pace: f32,
     round: bool,
 ) -> Result<Made, String> {
-    let frames = moments(&page, &folder, wide)?;
-    let time = (100.0 / pace.clamp(1.0, 50.0)).round() as u16;
+    let pace = pace.clamp(1.0, 30.0);
+    let frames = moments(&page, &folder, wide, pace.into())?;
+    let time = (100.0 / pace).round() as u16;
     let show: Vec<(usize, u16)> =
         yfcm_engine::join::order(frames.len(), round).into_iter().map(|i| (i, time)).collect();
     write_gif(&frames, &show, &to)

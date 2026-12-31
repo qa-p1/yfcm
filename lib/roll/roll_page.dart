@@ -127,10 +127,10 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
       YfKey.details: (_) => unawaited(act.details(shot)),
       YfKey.share: (_) => unawaited(act.share([shot])),
       YfKey.versions: (_) => unawaited(context.push('/compare/${shot.id}')),
-      if (shot.isFilm)
+      YfKey.edit: (_) => unawaited(context.push('/${shot.isFilm ? 'cut' : 'edit'}/${shot.id}')),
+      if (shot.asFilmed)
         YfKey.play: (_) => unawaited(ref.read(filmPlayProvider(shot.id).notifier).toggle())
-      else ...{
-        YfKey.edit: (_) => unawaited(context.push('/edit/${shot.id}')),
+      else if (!shot.isFilm) ...{
         YfKey.looks: (_) => unawaited(context.push('/all/${shot.id}')),
         if (shot.lives) YfKey.play: (_) => unawaited(ref.read(filmPlayProvider(shot.id).notifier).once()),
       },
@@ -285,10 +285,15 @@ class _RollPageState extends ConsumerState<RollPage> with SingleTickerProviderSt
                     ),
                   if (!shot.isFilm)
                     GlassButton(
-                      icon: Ph.slidersHorizontal,
-                      label: 'Edit',
-                      onTap: () => unawaited(context.push('/edit/${shot.id}')),
+                      icon: Ph.squaresFour,
+                      label: 'All looks on this photo',
+                      onTap: () => unawaited(context.push('/all/${shot.id}')),
                     ),
+                  GlassButton(
+                    icon: shot.isFilm ? Ph.scissors : Ph.slidersHorizontal,
+                    label: 'Edit',
+                    onTap: () => unawaited(context.push('/${shot.isFilm ? 'cut' : 'edit'}/${shot.id}')),
+                  ),
                   if (context.yfWide && !shot.isFilm)
                     GlassButton(
                       icon: Ph.columns,

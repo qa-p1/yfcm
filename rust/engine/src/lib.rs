@@ -4,6 +4,7 @@
 //! [`Engine`] owns the graphics card. A [`Source`] is light from a camera or a file, a [`Look`] is a camera ready to use,
 //! a [`Shot`] says how large and with which dice. The same steps run for a tile of a large photo and for a live frame.
 mod compose;
+pub mod cutting;
 mod draw;
 mod edit;
 mod extras;
@@ -45,7 +46,7 @@ pub use live::{Frame, GLANCE, Live, LiveSettings, Way};
 pub use look::Look;
 pub use picture::{Picture, Pixels};
 pub use plan::{Negative, Shot, View};
-pub use reel::{FileMix, Grab, Inset, Screen, StageSettings};
+pub use reel::{FileMix, Files, Grab, Inset, Screen, StageSettings};
 pub use room::{Beside, Engine};
 pub use scope::{Loupe, Marker, Marks, SCOPE_ACROSS, SCOPE_LEVELS, Scope, Scopes};
 pub use sight::{BLURRED, COLOURS, Sight, sight};

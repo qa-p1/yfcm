@@ -2,6 +2,7 @@
 mod camera;
 pub mod colour;
 mod cube;
+pub mod cut;
 mod exif;
 pub mod look;
 mod measure;

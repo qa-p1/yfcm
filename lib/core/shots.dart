@@ -97,7 +97,7 @@ class Shot {
   /// What a newer version wrote.
   final Map<String, Object?> rest;
 
-  bool get isFilm => const {'.mov', '.mp4', '.mkv', '.webm'}.contains(p.extension(original));
+  bool get isFilm => const {'.mov', '.mp4', '.m4v', '.mkv', '.webm', '.3gp', '.avi'}.contains(p.extension(original));
   String get originalPath => p.join(folder, original);
   String? get rawPath => raw == null ? null : p.join(folder, raw);
   String get viewPath => p.join(folder, 'view.jpg');

@@ -211,7 +211,7 @@ pub fn moving_frames(d: Develop, folder: String) -> Result<Vec<String>, String> 
 }
 
 /// The photo as it was without a look, and with it.
-fn both(d: &Develop) -> Result<(Picture, Picture), String> {
+pub(crate) fn both(d: &Develop) -> Result<(Picture, Picture), String> {
     let (ready, recipe) = ready(d)?;
     let with = picture_of(&ready, &recipe, d.longest, None, false)?;
     let without = picture_of(&ready, &show::bare(&recipe), d.longest, None, false)?;
@@ -225,13 +225,15 @@ pub fn before_after(d: Develop, to: String) -> Result<Made, String> {
     write_gif(&frames, &times, &to)
 }
 
+/// The photo after each step of its look.
+pub(crate) fn grown(d: &Develop) -> Result<Vec<Picture>, String> {
+    let (ready, recipe) = ready(d)?;
+    show::steps(&recipe).iter().map(|r| picture_of(&ready, r, d.longest, None, false)).collect()
+}
+
 /// The look goes onto the photo step by step.
 pub fn making_of(d: Develop, to: String) -> Result<Made, String> {
-    let (ready, recipe) = ready(&d)?;
-    let mut steps = Vec::new();
-    for r in show::steps(&recipe) {
-        steps.push(picture_of(&ready, &r, d.longest, None, false)?);
-    }
+    let steps = grown(&d)?;
     let (frames, times) = show::grow(&steps).ok_or("there is nothing to show")?;
     write_gif(&frames, &times, &to)
 }

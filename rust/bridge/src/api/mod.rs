@@ -1,4 +1,5 @@
 pub mod burst;
+pub mod cutting;
 pub mod desk;
 pub mod easel;
 pub mod export;

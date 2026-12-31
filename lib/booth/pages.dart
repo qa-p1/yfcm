@@ -9,6 +9,7 @@ import '../core/bridge/api/photo.dart' as rust;
 import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/whole.dart';
+import '../core/film/room.dart';
 import '../core/look/extras.dart' show Extras;
 import '../core/many.dart';
 import '../core/moving.dart';
@@ -42,8 +43,9 @@ class Pages {
       final moves = doc.moves;
       Map<String, Object?> rest(Map<String, Object?> old) => {
         for (final e in old.entries)
-          if (e.key != 'moves') e.key: e.value,
+          if (e.key != 'moves' && e.key != 'plays') e.key: e.value,
         'page': doc.kind.name,
+        if (doc.plays) 'plays': true,
         if (moves) ...{'moves': true, 'round': true, 'pace': doc.made['pace'] ?? 8},
       };
       if (into != null) {
@@ -92,7 +94,7 @@ class Pages {
       while (taken(next)) {
         next++;
       }
-      return {...c, ...await _copy(shot, to, 'photo-${next++}')};
+      return {...c, ...await _copy(shot, to, 'photo-${next++}', plays: d.kind != PageKind.contact)};
     }
 
     final cells = <Part>[], aside = <Part>[];
@@ -105,8 +107,30 @@ class Pages {
     return d.with_('cells', cells).make('aside', aside.isEmpty ? null : aside);
   }
 
-  Future<Part> _copy(Shot shot, Directory to, String name) async {
+  Future<Part> _copy(Shot shot, Directory to, String name, {required bool plays}) async {
     final recipe = await shot.recipe();
+    if (shot.isFilm) {
+      // A picture of it for paper, and the finished film, so that the page needs nothing of the shot any more.
+      await File(shot.viewPath).copy(p.join(to.path, '$name.jpg'));
+      final film = plays ? await _ref.read(filmRoomProvider).small(shot, p.join(to.path, '$name-film')) : null;
+      return {
+        'files': ['$name.jpg'],
+        if (film != null) 'film': p.basename(film.path),
+      };
+    }
+    if (plays && shot.film != null && !shot.moves) {
+      // A live photo moves on a page as well. When its film cannot be read, the photo is still there.
+      try {
+        final film = await _ref.read(filmRoomProvider).small(shot, p.join(to.path, '$name-film'));
+        return {...await _photo(shot, recipe, to, name), 'film': p.basename(film.path)};
+      } on YfTrouble catch (e) {
+        if (e.trouble == Trouble.diskFull || e.trouble == Trouble.exportStopped) rethrow;
+      }
+    }
+    return _photo(shot, recipe, to, name);
+  }
+
+  Future<Part> _photo(Shot shot, Recipe recipe, Directory to, String name) async {
     if (shot.moves && !shot.isPage) {
       await Rust.ready();
       final some = Directory(p.join(to.path, '$name.part'));
@@ -146,7 +170,7 @@ class Pages {
   /// Photos that were taken off the page are not kept.
   Future<void> _tidy(PageDoc d, Directory folder) async {
     final used = {
-      for (final c in [...d.cells, ...d.aside]) ...[...?(c['files'] as List?), c['view']],
+      for (final c in [...d.cells, ...d.aside]) ...[...?(c['files'] as List?), c['view'], c['film']],
     };
     for (final f in folder.listSync().whereType<File>()) {
       final n = p.basename(f.path);

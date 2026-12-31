@@ -16,7 +16,13 @@ import 'knobs.dart';
 
 /// Shapes to cut to, width to height lying down. 0 is free.
 const cropShapes = <String, double>{
-  'Free': 0, 'Original': -1, '1:1': 1, '4:5': 5 / 4, '3:4': 4 / 3, '2:3': 3 / 2, '9:16': 16 / 9, //
+  'Free': 0,
+  'Original': -1,
+  '1:1': 1,
+  '4:5': 5 / 4,
+  '3:4': 4 / 3,
+  '2:3': 3 / 2,
+  '9:16': 16 / 9, //
   '2:1': 2, '2.39': 2.39, '65:24': 65 / 24,
 };
 

@@ -26,6 +26,7 @@ import 'camera/settings.dart';
 import 'core/bridge/api/desk.dart' show isPhoto;
 import 'core/errand.dart';
 import 'core/files/places.dart';
+import 'core/film/room.dart' show filmEndings;
 import 'core/links.dart';
 import 'core/log.dart';
 import 'core/modes.dart';
@@ -38,6 +39,7 @@ import 'desk/door.dart';
 import 'desk/settings.dart';
 import 'desk/start_page.dart';
 import 'desk/watch.dart';
+import 'edit/cut/tools.dart';
 import 'roll/between.dart' show photosPurpose;
 import 'roll/settings.dart';
 import 'roll/tools.dart';
@@ -85,7 +87,7 @@ Future<void> main(List<String> words) async {
               BodyViewPage(picture: picture, onControls: onControls, covered: covered),
         ),
         modesProvider.overrideWithValue(cameraModes),
-        shotToolsProvider.overrideWith((ref) => [...rollTools(ref), ...boothTools(ref)]),
+        shotToolsProvider.overrideWith((ref) => [...rollTools(ref), ...boothTools(ref), ...filmTools(ref)]),
         partyProvider.overrideWith((ref) => !errand.closed && Party.of(ref.watch(settingsProvider)) != null),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
         yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),
@@ -107,7 +109,10 @@ Future<void> main(List<String> words) async {
           ...aroundSettings(),
         ]),
         quietSettingsProvider.overrideWithValue(cameraQuiet),
-        openersProvider.overrideWithValue({for (final e in lookEndings) e: openLook}),
+        openersProvider.overrideWithValue({
+          for (final e in lookEndings) e: openLook,
+          for (final e in filmEndings) e: openFilm,
+        }),
         if (isDesk) ...[
           shelfPanelProvider.overrideWithValue((close) => ShelfPage(onClose: close)),
           deskButtonProvider.overrideWithValue(const DeskButton()),

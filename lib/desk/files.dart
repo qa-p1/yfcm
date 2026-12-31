@@ -12,6 +12,7 @@ import '../core/bridge/api/desk.dart' as rust;
 import '../core/errors.dart';
 import '../core/files/bring.dart';
 import '../core/links.dart';
+import '../core/film/room.dart' show filmEndings;
 import '../core/log.dart';
 import '../core/rust.dart';
 import '../core/slots.dart';
@@ -119,13 +120,13 @@ class Files {
   }
 
   static const _kinds = XTypeGroup(
-    label: 'Photos',
+    label: 'Photos and films',
     extensions: [
       'jpg', 'jpeg', 'png', 'heic', 'heif', 'avif', 'webp', 'tif', 'tiff', //
-      'dng', 'arw', 'cr2', 'cr3', 'nef', 'nrw', 'orf', 'pef', 'raf', 'rw2', 'srw',
+      'dng', 'arw', 'cr2', 'cr3', 'nef', 'nrw', 'orf', 'pef', 'raf', 'rw2', 'srw', ...filmEndings,
     ],
-    mimeTypes: ['image/*'],
-    uniformTypeIdentifiers: ['public.image'],
+    mimeTypes: ['image/*', 'video/*'],
+    uniformTypeIdentifiers: ['public.image', 'public.movie'],
   );
 
   /// The window of the system for choosing photos.

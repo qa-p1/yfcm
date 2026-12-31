@@ -4,6 +4,8 @@ mod backup;
 mod batch;
 pub mod cli;
 mod cut;
+#[allow(dead_code)]
+mod cutting;
 mod develop;
 pub mod feeds;
 pub mod film;

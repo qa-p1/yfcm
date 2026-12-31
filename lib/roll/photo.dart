@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/darkroom.dart';
+import '../core/film/film_view.dart';
 import '../core/film/plays.dart';
 import '../core/moving.dart';
 import '../core/shots.dart';
@@ -162,7 +163,9 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
                 child: AnimatedSwitcher(
                   duration: pace(context, 160),
                   child: shot.isFilm
-                      ? FilmPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                      ? shot.asFilmed
+                            ? FilmPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                            : FilmView(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
                       : shot.lives && _full == null
                       ? MomentPicture(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
                       : _full == null

@@ -12,7 +12,9 @@ import 'bridge/api/sight.dart' show photoSay;
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
+import 'film/cut.dart' show CutShot;
 import 'film/plays.dart';
+import 'film/room.dart';
 import 'film/writer.dart';
 import 'log.dart';
 import 'moving.dart';
@@ -53,12 +55,7 @@ final handOverProvider = Provider<HandOver>((ref) {
       for (var n = 2; to.existsSync(); n++) {
         to = File(p.join(folder.path, '${p.withoutExtension(name)}-$n${p.extension(name)}'));
       }
-      // Films are too large to be held in memory.
-      final part = await file.copy('${to.path}.part');
-      final whole = await part.open(mode: FileMode.append);
-      await whole.flush();
-      await whole.close();
-      await part.rename(to.path);
+      await copyWhole(file, to);
     };
   }
   const door = MethodChannel('yfcm/capture');
@@ -179,11 +176,11 @@ class Darkroom extends Notifier<DarkroomState> {
         final id = (small ? _small : _full).removeAt(0);
         final shot = ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
         if (shot == null) continue;
-        if (shot.isFilm) {
-          if (!small) await _film(shot);
-          continue;
-        }
         try {
+          if (shot.isFilm) {
+            await (small ? _filmView(shot) : _filmFinish(shot));
+            continue;
+          }
           if (small && shot.isPage && shot.seen == 0) await _glance(shot);
           await readyPage(shot);
           await (small ? _view(shot) : _finish(shot));
@@ -210,7 +207,9 @@ class Darkroom extends Notifier<DarkroomState> {
 
   /// The finished photo in full size, for sharing or a close look. It stays in the cache until the system needs the room.
   Future<File> finished(Shot shot) async {
-    if (shot.isFilm) return _ready(shot);
+    if (shot.asFilmed && shot.slow != null) return _slowed(shot);
+    if (shot.isFilm) return ref.read(filmRoomProvider).finished(shot);
+    if (shot.plays) return ref.read(filmRoomProvider).page(shot);
     final out = File(
       p.join(ref.read(placesProvider).cache.path, 'ready', '${shot.seen}-${shot.rest['cooked'] ?? 0}', nameOf(shot)),
     );
@@ -231,11 +230,10 @@ class Darkroom extends Notifier<DarkroomState> {
     return File(part).rename(out.path);
   }
 
-  /// A film as it is looked at. It goes out under a name of its own, and with its slow part when it has one.
-  Future<File> _ready(Shot shot) async {
+  /// A film as it was filmed, with the slow part that was chosen afterwards.
+  Future<File> _slowed(Shot shot) async {
     final whole = File(shot.filmPath);
-    final slow = shot.slow;
-    if (slow == null) return whole;
+    final slow = shot.slow!;
     final how = [slow.from, slow.to, slow.times].map((v) => (v * 1000).round()).join('-');
     final out = File(p.join(ref.read(placesProvider).cache.path, 'ready', how, nameOf(shot)));
     if (out.existsSync()) return out;
@@ -256,17 +254,18 @@ class Darkroom extends Notifier<DarkroomState> {
     return out;
   }
 
-  /// Hands a film to the photos of the system. The picture that stands for it came with it.
-  Future<void> _film(Shot shot) async {
-    if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
+  /// A film that nothing stands for yet gets its picture.
+  Future<void> _filmView(Shot shot) async {
+    if (shot.seen == 0) await ref.read(filmRoomProvider).view(shot.id);
+  }
+
+  /// A film goes to the photos of the system as it was filmed. Making a cut one takes long, so that is up to the person.
+  Future<void> _filmFinish(Shot shot) async {
+    if (shot.saved || shot.isCut || !ref.read(settingsProvider).pick(saveFinished)) return;
     if (ref.read(waitsProvider).contains(shot.id)) return;
-    try {
-      await ref.read(handOverProvider)(await finished(shot), nameOf(shot));
-      if (ref.mounted) await ref.read(shotsProvider.notifier).change(shot.id, (s) => s.copyWith(saved: true));
-    } on Object catch (e) {
-      if (e is! YfTrouble) Log.say('hand over', e);
-      _tell(e is YfTrouble ? e.trouble : (isFull(e) ? Trouble.diskFull : Trouble.saveFailed));
-    }
+    final f = await finished(shot);
+    await ref.read(handOverProvider)(f, nameOf(shot));
+    if (ref.mounted) await ref.read(shotsProvider.notifier).change(shot.id, (s) => s.copyWith(saved: true));
   }
 
   /// A new page is seen at once, and sharp a moment later.
@@ -292,6 +291,7 @@ class Darkroom extends Notifier<DarkroomState> {
   }
 
   Future<void> _finish(Shot shot) async {
+    if (shot.plays) return _filmFinish(shot);
     if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
     // The finished picture lies beside the original. Only the photos of the system would show it too early.
     if (ref.read(waitsProvider).contains(shot.id)) return;

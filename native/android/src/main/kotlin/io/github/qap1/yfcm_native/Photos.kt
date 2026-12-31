@@ -69,7 +69,7 @@ internal class Photos(
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "pickPhotos" -> pick(call.argument<Int>("most") ?: 0, result)
+            "pickPhotos" -> pick(call.argument<Int>("most") ?: 0, call.argument<String>("kind") ?: "photos", result)
             "pastePhoto" -> paste(result)
             // Android has no way for an app to write a HEIF file by itself, and none to find a person without a library that
             // belongs to somebody.
@@ -80,11 +80,12 @@ internal class Photos(
 
     // ---- the library
 
-    private fun pick(most: Int, result: MethodChannel.Result) {
+    /** [kind] is `photos`, `films` or `any`. */
+    private fun pick(most: Int, kind: String, result: MethodChannel.Result) {
         val activity = binding?.activity
         if (activity == null || waiting != null) return result.success(emptyList<String>())
         waiting = result
-        for (wish in listOfNotNull(library(most), documents(most))) {
+        for (wish in listOfNotNull(library(most, kind), documents(most, kind))) {
             try {
                 activity.startActivityForResult(wish, PICK)
                 return
@@ -96,9 +97,11 @@ internal class Photos(
     }
 
     /** The window for photos, since Android 13. */
-    private fun library(most: Int): Intent? {
+    private fun library(most: Int, kind: String): Intent? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-        val wish = Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+        val wish = Intent(MediaStore.ACTION_PICK_IMAGES)
+        // Without a type the window shows photos and films.
+        if (kind != "any") wish.type = if (kind == "films") "video/*" else "image/*"
         val limit = MediaStore.getPickImagesMaxLimit()
         val many = if (most == 0) limit else minOf(most, limit)
         // One is the usual number, and asking for one is an error.
@@ -106,9 +109,10 @@ internal class Photos(
         return wish
     }
 
-    private fun documents(most: Int): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+    private fun documents(most: Int, kind: String): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
         .addCategory(Intent.CATEGORY_OPENABLE)
-        .setType("image/*")
+        .setType(if (kind == "films") "video/*" else if (kind == "any") "*/*" else "image/*")
+        .also { if (kind == "any") it.putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*")) }
         .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, most != 1)
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {

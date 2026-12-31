@@ -22,6 +22,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     RollDoors.open(registrar.messenger)
     Senses.start(registrar.messenger)
     FlutterMethodChannel(name: "yfcm/around", binaryMessenger: registrar.messenger).setMethodCallHandler { Around.handle($0, $1) }
+    LivePair.start(registrar.messenger)
     let desk = me.desk
     FlutterMethodChannel(name: "yfcm/desk", binaryMessenger: registrar.messenger).setMethodCallHandler { desk.handle($0, $1) }
     FlutterEventChannel(name: "yfcm/desk/events", binaryMessenger: registrar.messenger).setStreamHandler(desk)
@@ -127,7 +128,12 @@ enum Album {
     PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
       guard status == .authorized || status == .limited else { return tell("refused") }
       PHPhotoLibrary.shared().performChanges({
-        _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: URL(fileURLWithPath: path))
+        let url = URL(fileURLWithPath: path)
+        if ["mov", "mp4", "m4v"].contains(url.pathExtension.lowercased()) {
+          _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+        } else {
+          _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
+        }
       }) { ok, _ in tell(ok ? "ok" : "failed") }
     }
   }

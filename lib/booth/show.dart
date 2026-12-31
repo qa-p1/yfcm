@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,13 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/bridge/api/cutting.dart' as cut show pageExport, showExport;
 import '../core/bridge/api/many.dart' as rust;
-import '../core/bridge/api/page.dart' as rust;
 import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/places.dart';
 import '../core/files/share.dart';
 import '../core/files/whole.dart';
+import '../core/film/job_view.dart';
+import '../core/film/jobs.dart';
+import '../core/film/room.dart';
+import '../core/film/writer.dart';
 import '../core/moving.dart';
 import '../core/rust.dart';
 import '../core/shots.dart';
@@ -66,6 +71,42 @@ class _ShowState extends ConsumerState<_Show> {
   Trouble? _trouble;
   bool _kept = false;
 
+  /// As a film, or as a GIF for places that take none.
+  bool _film = true;
+  int? _job;
+
+  /// The film is written anew in a larger size: a GIF has few colours.
+  Future<void> _makeFilm() async {
+    setState(() => _trouble = null);
+    try {
+      final shot = widget.shot;
+      final d = developOf(shot, await shot.recipe(), longest: 1440);
+      final to = File(
+        p.join(
+          ref.read(placesProvider).cache.path,
+          'films',
+          '${DateTime.now().millisecondsSinceEpoch}',
+          'yfcm-${shot.id}-${widget.kind.file}.${await FilmWriter.ending()}',
+        ),
+      );
+      final job = await ref
+          .read(filmJobsProvider.notifier)
+          .start(
+            'Film',
+            to,
+            (path) => cut.showExport(
+              kind: widget.kind.name,
+              d: d,
+              to: path,
+              pack: cutPack(taken: shot.taken, camera: shot.camera),
+            ),
+          );
+      if (mounted) setState(() => _job = job.id);
+    } on YfTrouble catch (e) {
+      if (mounted) setState(() => _trouble = e.trouble);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +136,7 @@ class _ShowState extends ConsumerState<_Show> {
 
   @override
   Widget build(BuildContext context) {
+    if (_job case final id?) return JobView(id);
     final c = context.yf;
     final f = _file;
     final ratio = widget.shot.ratio;
@@ -132,52 +174,81 @@ class _ShowState extends ConsumerState<_Show> {
             textAlign: TextAlign.center,
             style: YfType.body.copyWith(color: c.inkSoft),
           ),
-        YfPrimaryButton(
-          label: 'Share',
-          icon: Ph.export,
-          onTap: f == null ? null : () => unawaited(_do((f) => shareFiles([f.path]))),
+        YfSegmented<bool>(
+          values: const [true, false],
+          labels: const ['Film', 'GIF'],
+          value: _film,
+          onChanged: (v) => setState(() => _film = v),
         ),
-        YfQuietButton(
-          label: _kept ? 'It is with your photos' : 'Put it with your photos',
-          onTap: f == null || _kept
-              ? null
-              : () => unawaited(
-                  _do((f) async {
-                    await ref.read(handOverProvider)(f, p.basename(f.path));
-                    if (mounted) setState(() => _kept = true);
-                  }),
-                ),
-        ),
+        if (_film)
+          YfPrimaryButton(label: 'Make the film', icon: Ph.filmStrip, onTap: () => unawaited(_makeFilm()))
+        else ...[
+          YfPrimaryButton(
+            label: 'Share',
+            icon: Ph.export,
+            onTap: f == null ? null : () => unawaited(_do((f) => shareFiles([f.path]))),
+          ),
+          YfQuietButton(
+            label: _kept ? 'It is with your photos' : 'Put it with your photos',
+            onTap: f == null || _kept
+                ? null
+                : () => unawaited(
+                    _do((f) async {
+                      await ref.read(handOverProvider)(f, p.basename(f.path));
+                      if (mounted) setState(() => _kept = true);
+                    }),
+                  ),
+          ),
+        ],
       ],
     );
   }
 }
 
-/// A wiggle or a page that moves as a film, where this device can write one.
-Future<void> shareFilm(BuildContext context, WidgetRef ref, Shot shot, WriteFilm write) async {
+/// A wiggle or a page that moves as a film. How far it is stands in a sheet, and it goes on without it.
+Future<void> shareFilm(BuildContext context, WidgetRef ref, Shot shot) async {
   final cache = ref.read(placesProvider).cache.path;
-  final some = Directory(p.join(cache, 'film-${shot.id}'));
+  final folder = p.join(cache, 'films', '${DateTime.now().millisecondsSinceEpoch}');
   try {
-    await Rust.ready();
-    final pace = ((shot.rest['pace'] as num?) ?? 8).toDouble();
-    final frames = shot.isPage
-        ? await rust.pageFrames(
-            page: await shot.pageFile.readAsString(),
-            folder: shot.folder,
-            wide: shot.ratio >= 1 ? 1920 : (1920 * shot.ratio).round(),
-            to: some.path,
-          )
-        : await rust.movingFrames(d: developOf(shot, await shot.recipe(), longest: 1920), folder: some.path);
-    // A film that is over in a second goes round a few times.
-    final often = (3 * pace / frames.length).ceil().clamp(1, 20);
-    final to = p.join(cache, 'shows', 'yfcm-${shot.id}.mp4');
-    await Directory(p.dirname(to)).create(recursive: true);
-    final film = await write([for (var i = 0; i < often; i++) ...frames], pace: pace, to: to);
-    await shareFiles([film.path]);
+    final room = ref.read(filmRoomProvider), jobs = ref.read(filmJobsProvider.notifier);
+    final to = File(p.join(folder, 'yfcm-${shot.id}.${await FilmWriter.ending()}'));
+    final FilmJob job;
+    if (shot.isPage) {
+      job = await jobs.start('Film', to, (to) => room.exportPage(shot, to));
+    } else {
+      await Rust.ready();
+      final some = Directory(p.join(folder, 'views'));
+      final frames = await rust.movingFrames(d: developOf(shot, await shot.recipe(), longest: 1920), folder: some.path);
+      // A page with one window, in which the views are shown there and back.
+      final page = jsonEncode({
+        'ratio': shot.ratio,
+        'ground': {'paper': 0.0},
+        'cells': [
+          {
+            'files': [for (final f in frames) p.basename(f)],
+          },
+        ],
+      });
+      job = await jobs.start(
+        'Film',
+        to,
+        (to) => cut.pageExport(
+          page: page,
+          folder: some.path,
+          to: to,
+          pace: ((shot.rest['pace'] as num?) ?? 8).toDouble(),
+          round: true,
+          pack: cutPack(longest: 1920, taken: shot.taken, camera: shot.camera),
+        ),
+        finish: (film) async {
+          await some.delete(recursive: true);
+          return (film, null);
+        },
+      );
+    }
+    if (context.mounted) await showJob(context, job.id);
   } on Object catch (e) {
-    final t = e is YfTrouble ? e.trouble : YfTrouble(Trouble.shareFailed, e).trouble;
+    final t = e is YfTrouble ? e.trouble : YfTrouble(Trouble.exportFailed, e).trouble;
     if (context.mounted) showYfToast(context, '${t.what} ${t.out}');
-  } finally {
-    if (some.existsSync()) await some.delete(recursive: true).then((_) {}, onError: (Object _) {});
   }
 }

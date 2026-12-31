@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/burst.dart';
+import 'api/cutting.dart';
 import 'api/desk.dart';
 import 'api/easel.dart';
 import 'api/export.dart';
@@ -74,6 +75,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Code dco_decode_box_autoadd_code(dynamic raw);
 
   @protected
+  CutNow dco_decode_box_autoadd_cut_now(dynamic raw);
+
+  @protected
+  CutPack dco_decode_box_autoadd_cut_pack(dynamic raw);
+
+  @protected
+  CutSeen dco_decode_box_autoadd_cut_seen(dynamic raw);
+
+  @protected
   Develop dco_decode_box_autoadd_develop(dynamic raw);
 
   @protected
@@ -84,6 +94,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExportAs dco_decode_box_autoadd_export_as(dynamic raw);
+
+  @protected
+  ExportNow dco_decode_box_autoadd_export_now(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_32(dynamic raw);
@@ -164,6 +177,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CubeFile dco_decode_cube_file(dynamic raw);
 
   @protected
+  CutLine dco_decode_cut_line(dynamic raw);
+
+  @protected
+  CutNow dco_decode_cut_now(dynamic raw);
+
+  @protected
+  CutPack dco_decode_cut_pack(dynamic raw);
+
+  @protected
+  CutSeen dco_decode_cut_seen(dynamic raw);
+
+  @protected
+  CutSize dco_decode_cut_size(dynamic raw);
+
+  @protected
+  CutSpan dco_decode_cut_span(dynamic raw);
+
+  @protected
   Develop dco_decode_develop(dynamic raw);
 
   @protected
@@ -177,6 +208,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExportAs dco_decode_export_as(dynamic raw);
+
+  @protected
+  ExportNow dco_decode_export_now(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
@@ -206,7 +240,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FilmRamp dco_decode_film_ramp(dynamic raw);
 
   @protected
+  FilmSaid dco_decode_film_said(dynamic raw);
+
+  @protected
   FilmStage dco_decode_film_stage(dynamic raw);
+
+  @protected
+  FrameOf dco_decode_frame_of(dynamic raw);
 
   @protected
   FrameShape dco_decode_frame_shape(dynamic raw);
@@ -222,6 +262,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CubeFile> dco_decode_list_cube_file(dynamic raw);
+
+  @protected
+  List<CutSpan> dco_decode_list_cut_span(dynamic raw);
 
   @protected
   List<Hole> dco_decode_list_hole(dynamic raw);
@@ -287,6 +330,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Code? dco_decode_opt_box_autoadd_code(dynamic raw);
 
   @protected
+  CutNow? dco_decode_opt_box_autoadd_cut_now(dynamic raw);
+
+  @protected
+  CutSeen? dco_decode_opt_box_autoadd_cut_seen(dynamic raw);
+
+  @protected
   Develop? dco_decode_opt_box_autoadd_develop(dynamic raw);
 
   @protected
@@ -294,6 +343,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EaselShape? dco_decode_opt_box_autoadd_easel_shape(dynamic raw);
+
+  @protected
+  ExportNow? dco_decode_opt_box_autoadd_export_now(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
@@ -467,6 +519,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Code sse_decode_box_autoadd_code(SseDeserializer deserializer);
 
   @protected
+  CutNow sse_decode_box_autoadd_cut_now(SseDeserializer deserializer);
+
+  @protected
+  CutPack sse_decode_box_autoadd_cut_pack(SseDeserializer deserializer);
+
+  @protected
+  CutSeen sse_decode_box_autoadd_cut_seen(SseDeserializer deserializer);
+
+  @protected
   Develop sse_decode_box_autoadd_develop(SseDeserializer deserializer);
 
   @protected
@@ -477,6 +538,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExportAs sse_decode_box_autoadd_export_as(SseDeserializer deserializer);
+
+  @protected
+  ExportNow sse_decode_box_autoadd_export_now(SseDeserializer deserializer);
 
   @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
@@ -557,6 +621,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CubeFile sse_decode_cube_file(SseDeserializer deserializer);
 
   @protected
+  CutLine sse_decode_cut_line(SseDeserializer deserializer);
+
+  @protected
+  CutNow sse_decode_cut_now(SseDeserializer deserializer);
+
+  @protected
+  CutPack sse_decode_cut_pack(SseDeserializer deserializer);
+
+  @protected
+  CutSeen sse_decode_cut_seen(SseDeserializer deserializer);
+
+  @protected
+  CutSize sse_decode_cut_size(SseDeserializer deserializer);
+
+  @protected
+  CutSpan sse_decode_cut_span(SseDeserializer deserializer);
+
+  @protected
   Develop sse_decode_develop(SseDeserializer deserializer);
 
   @protected
@@ -570,6 +652,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExportAs sse_decode_export_as(SseDeserializer deserializer);
+
+  @protected
+  ExportNow sse_decode_export_now(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -599,7 +684,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FilmRamp sse_decode_film_ramp(SseDeserializer deserializer);
 
   @protected
+  FilmSaid sse_decode_film_said(SseDeserializer deserializer);
+
+  @protected
   FilmStage sse_decode_film_stage(SseDeserializer deserializer);
+
+  @protected
+  FrameOf sse_decode_frame_of(SseDeserializer deserializer);
 
   @protected
   FrameShape sse_decode_frame_shape(SseDeserializer deserializer);
@@ -615,6 +706,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CubeFile> sse_decode_list_cube_file(SseDeserializer deserializer);
+
+  @protected
+  List<CutSpan> sse_decode_list_cut_span(SseDeserializer deserializer);
 
   @protected
   List<Hole> sse_decode_list_hole(SseDeserializer deserializer);
@@ -680,6 +774,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Code? sse_decode_opt_box_autoadd_code(SseDeserializer deserializer);
 
   @protected
+  CutNow? sse_decode_opt_box_autoadd_cut_now(SseDeserializer deserializer);
+
+  @protected
+  CutSeen? sse_decode_opt_box_autoadd_cut_seen(SseDeserializer deserializer);
+
+  @protected
   Develop? sse_decode_opt_box_autoadd_develop(SseDeserializer deserializer);
 
   @protected
@@ -687,6 +787,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EaselShape? sse_decode_opt_box_autoadd_easel_shape(SseDeserializer deserializer);
+
+  @protected
+  ExportNow? sse_decode_opt_box_autoadd_export_now(SseDeserializer deserializer);
 
   @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
@@ -863,6 +966,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_code(Code self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_cut_now(CutNow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cut_pack(CutPack self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cut_seen(CutSeen self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_develop(Develop self, SseSerializer serializer);
 
   @protected
@@ -873,6 +985,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_export_as(ExportAs self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_export_now(ExportNow self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
@@ -953,6 +1068,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_cube_file(CubeFile self, SseSerializer serializer);
 
   @protected
+  void sse_encode_cut_line(CutLine self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cut_now(CutNow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cut_pack(CutPack self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cut_seen(CutSeen self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cut_size(CutSize self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cut_span(CutSpan self, SseSerializer serializer);
+
+  @protected
   void sse_encode_develop(Develop self, SseSerializer serializer);
 
   @protected
@@ -966,6 +1099,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_export_as(ExportAs self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_now(ExportNow self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
@@ -995,7 +1131,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_film_ramp(FilmRamp self, SseSerializer serializer);
 
   @protected
+  void sse_encode_film_said(FilmSaid self, SseSerializer serializer);
+
+  @protected
   void sse_encode_film_stage(FilmStage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_frame_of(FrameOf self, SseSerializer serializer);
 
   @protected
   void sse_encode_frame_shape(FrameShape self, SseSerializer serializer);
@@ -1011,6 +1153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_cube_file(List<CubeFile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_cut_span(List<CutSpan> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_hole(List<Hole> self, SseSerializer serializer);
@@ -1076,6 +1221,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_code(Code? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_cut_now(CutNow? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_cut_seen(CutSeen? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_develop(Develop? self, SseSerializer serializer);
 
   @protected
@@ -1083,6 +1234,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_easel_shape(EaselShape? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_export_now(ExportNow? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);

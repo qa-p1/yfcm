@@ -11,7 +11,8 @@ enum KeyPlace {
   burst('Photos of one moment'),
   photos('All photos'),
   compare('Side by side'),
-  batch('Many photos');
+  batch('Many photos'),
+  cut('Cutting a film');
 
   const KeyPlace(this.words);
   final String words;
@@ -98,7 +99,19 @@ enum YfKey {
   backFromCompare(KeyPlace.compare, 'Back', [LogicalKeyboardKey.escape]),
 
   go(KeyPlace.batch, 'Start, pause, go on', [LogicalKeyboardKey.space]),
-  backFromBatch(KeyPlace.batch, 'Back', [LogicalKeyboardKey.escape]);
+  backFromBatch(KeyPlace.batch, 'Back', [LogicalKeyboardKey.escape]),
+
+  playFilm(KeyPlace.cut, 'Play, stand still', [LogicalKeyboardKey.space]),
+  frameNext(KeyPlace.cut, 'Next picture', [LogicalKeyboardKey.arrowRight]),
+  frameBefore(KeyPlace.cut, 'Picture before', [LogicalKeyboardKey.arrowLeft]),
+  splitFilm(KeyPlace.cut, 'Split here', [LogicalKeyboardKey.keyS]),
+  beginHere(KeyPlace.cut, 'The piece begins here', [LogicalKeyboardKey.keyI]),
+  endHere(KeyPlace.cut, 'The piece ends here', [LogicalKeyboardKey.keyO]),
+  pieceAway(KeyPlace.cut, 'Take the piece away', [LogicalKeyboardKey.delete, LogicalKeyboardKey.backspace]),
+  filmPhoto(KeyPlace.cut, 'Photo of this picture', [LogicalKeyboardKey.keyP]),
+  lineWider(KeyPlace.cut, 'Wider line', [LogicalKeyboardKey.equal]),
+  lineNarrower(KeyPlace.cut, 'Narrower line', [LogicalKeyboardKey.minus]),
+  backFromCut(KeyPlace.cut, 'Back', [LogicalKeyboardKey.escape]);
 
   const YfKey(this.place, this.words, this.any, {this.command = false, this.shift = false, this.character, this.says});
 

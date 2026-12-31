@@ -10,13 +10,29 @@ import 'knobs.dart';
 
 /// The ten typefaces, by their names in the recipe.
 const typefaces = {
-  'sans': 'Plain', 'serif': 'Serif', 'round': 'Round', 'tall': 'Tall', 'script': 'Script', 'hand': 'Hand', //
-  'typewriter': 'Typewriter', 'mono': 'Recorder', 'groove': 'Groove', 'pixel': 'Pixel',
+  'sans': 'Plain',
+  'serif': 'Serif',
+  'round': 'Round',
+  'tall': 'Tall',
+  'script': 'Script',
+  'hand': 'Hand', //
+  'typewriter': 'Typewriter',
+  'mono': 'Recorder',
+  'groove': 'Groove',
+  'pixel': 'Pixel',
 };
 
 const _inks = {
-  '#ffffff': 'White', '#17161a': 'Black', '#f3ead6': 'Cream', '#ff4a3a': 'Red', '#ff9a3c': 'Orange', //
-  '#ffd84a': 'Yellow', '#4fc07a': 'Green', '#4a9dff': 'Blue', '#c98aff': 'Violet', '#ff8fc0': 'Pink',
+  '#ffffff': 'White',
+  '#17161a': 'Black',
+  '#f3ead6': 'Cream',
+  '#ff4a3a': 'Red',
+  '#ff9a3c': 'Orange', //
+  '#ffd84a': 'Yellow',
+  '#4fc07a': 'Green',
+  '#4a9dff': 'Blue',
+  '#c98aff': 'Violet',
+  '#ff8fc0': 'Pink',
 };
 
 /// Own words on the picture or its paper. They stand in the frame part of a recipe, and a finger moves them.

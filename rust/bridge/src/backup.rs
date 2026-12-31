@@ -199,7 +199,7 @@ fn everything(home: &Path) -> io::Result<Vec<(String, PathBuf, u64, u32)>> {
                 && !(top
                     && matches!(
                         name.as_str(),
-                        "cache" | "pictures" | "index.json" | "window.ini" | "watch.json" | ABOUT
+                        "cache" | "pictures" | "coming" | "index.json" | "window.ini" | "watch.json" | ABOUT
                     ));
             if !ours || kind.is_symlink() {
                 continue;
@@ -575,6 +575,8 @@ mod tests {
         h.put("settings.json", b"{\"camera\":\"ruby\"}");
         h.put("index.json", b"{}");
         h.put("cache/x", b"x");
+        // Photos of another device that had not arrived.
+        h.put("coming/x", b"x");
         h
     }
     fn go(_: &Step) -> bool {
@@ -594,7 +596,7 @@ mod tests {
         for name in ["shots/2026/12/a/original.jpg", "shots/2026/12/b/original.dng", "frames/f\u{fc}r mich.png"] {
             assert_eq!(h.get(name), other.get(name), "{name}");
         }
-        assert_eq!(other.get("cache/x").or(other.get("index.json")).or(other.get("settings.json")), None);
+        assert_eq!(other.get("cache/x").or(other.get("coming/x")).or(other.get("index.json")).or(other.get("settings.json")), None);
         assert_eq!(settings(&zip).unwrap().as_deref(), Some("{\"camera\":\"ruby\"}"));
     }
 

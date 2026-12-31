@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -36,6 +37,16 @@ class TestDoor extends PrivateDoor {
   Future<Uint8List?> give() async => yes ? Uint8List.fromList(kept!) : null;
   @override
   Future<void> drop() async => kept = null;
+
+  /// What the system was asked to take out of its photos, one list for each question, and how many it lets go.
+  final forgot = <List<String>>[];
+  int lets = 1;
+  @override
+  Future<int> forget(List<Shot> shots) async {
+    forgot.add([for (final s in shots) s.id]);
+    return min(lets, shots.length);
+  }
+
   @override
   Future<void> curtain(bool on) async => curtains.add(on);
 }
@@ -112,6 +123,20 @@ void main() {
     expect(back.recipeFile.existsSync(), isTrue);
     expect(places.data.listSync().where((f) => f.path.endsWith('private')).length, 1);
     expect(Directory('${places.data.path}/private').listSync().length, 1, reason: 'only the book is left');
+  });
+
+  test('the system is asked once for all finished copies, and yfcm knows how many stay', () async {
+    places = Places(data: places.data, cache: places.cache);
+    final c = open();
+    await c.read(shotsProvider.notifier).ready;
+    final album = c.read(privateProvider.notifier);
+    await album.make('4711');
+    final shots = c.read(shotsProvider);
+    expect(await album.moveIn(shots), 3);
+    expect(door.forgot, [
+      [for (final s in shots) s.id],
+    ]);
+    expect(album.copies, (left: 2, gone: 1));
   });
 
   test('a wrong code opens nothing, many wrong ones have to wait, and a lock forgets everything', () async {

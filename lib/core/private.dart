@@ -259,7 +259,12 @@ class PrivateAlbum extends Notifier<PrivateState> {
     out.sort((a, b) => b.shot.taken.compareTo(a.shot.taken));
     // The app ended after packing and before the photo left the roll. It is packed and compared, so now it leaves.
     final roll = ref.read(shotsProvider.notifier);
-    await _leave([for (final s in out) ?roll.now(s.shot.id)]);
+    final late = [for (final s in out) ?roll.now(s.shot.id)];
+    await _leave(late);
+    await _forget([
+      for (final s in late)
+        if (s.saved) s,
+    ]);
     if (ref.mounted) state = PrivateState(made: true, open: rust.vaultIsOpen(), shots: out, lost: lost);
   }
 
@@ -277,6 +282,7 @@ class PrivateAlbum extends Notifier<PrivateState> {
   /// Takes photos out of the roll and packs them. Each is packed, read again and compared before its folder is deleted.
   Future<int> moveIn(List<Shot> shots) async {
     var done = 0;
+    final copies = <Shot>[];
     for (final (i, s) in shots.indexed) {
       if (!state.open) break;
       _left(shots.length - i);
@@ -295,16 +301,30 @@ class PrivateAlbum extends Notifier<PrivateState> {
         await fresh.rename(folder.path);
         final inside = await _read(folder.path);
         await _leave([s]);
+        if (s.saved) copies.add(s);
         done++;
         _set([inside, ...state.shots]);
       } on Object catch (e) {
         _left(0);
+        await _forget(copies);
         await fresh.delete(recursive: true).then((_) {}, onError: (Object _) {});
         throw YfTrouble('$e' == 'full' || isFull(e) ? Trouble.diskFull : Trouble.saveFailed, 'private: $e');
       }
     }
     _left(0);
+    await _forget(copies);
     return done;
+  }
+
+  /// Finished copies that are still among the photos of the system, because it does not let yfcm take them out, and those
+  /// that it did take out. The system keeps deleted photos for a while.
+  ({int left, int gone}) copies = (left: 0, gone: 0);
+
+  /// All at once, because the system may ask the person each time.
+  Future<void> _forget(List<Shot> saved) async {
+    final phone = ref.read(placesProvider).pictures == null;
+    final gone = phone && saved.isNotEmpty ? await ref.read(privateDoorProvider).forget(saved) : 0;
+    copies = phone ? (left: max(0, saved.length - gone), gone: gone) : (left: 0, gone: 0);
   }
 
   /// What yfcm and the system know of these photos goes, except what is packed.
@@ -333,11 +353,6 @@ class PrivateAlbum extends Notifier<PrivateState> {
         final f = File(p.join(folder.path, nameOf(s)));
         if (f.existsSync()) await f.delete().then((_) {}, onError: (Object _) {});
       }
-    } else {
-      await ref.read(privateDoorProvider).forget([
-        for (final s in shots)
-          if (s.saved) s,
-      ]);
     }
   }
 

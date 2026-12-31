@@ -849,7 +849,17 @@ Future<bool> hidePhotos(BuildContext context, WidgetRef ref, List<Shot> shots) a
   }
   try {
     final n = await album.moveIn(shots);
-    if (context.mounted) showYfToast(context, '${counted(n, 'photo')} in the private album.');
+    if (!context.mounted) return n > 0;
+    final copies = album.copies, apple = Platform.isIOS || Platform.isMacOS;
+    final more = copies.left > 0
+        ? ' ${copies.left == 1 ? 'A finished copy is' : '${copies.left} finished copies are'} still in your photo library. Delete them there too.'
+        : (copies.gone > 0 && apple ? ' Photos keeps finished copies in Recently Deleted. Empty that too.' : '');
+    showYfToast(
+      context,
+      '${counted(n, 'photo')} in the private album.$more',
+      // With a button it stays long enough to be read.
+      action: more.isEmpty ? null : 'All right',
+    );
     return n > 0;
   } on YfTrouble catch (e) {
     if (context.mounted) showYfToast(context, '${e.trouble.what} ${e.trouble.out}');

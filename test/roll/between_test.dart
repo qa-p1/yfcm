@@ -104,7 +104,7 @@ void main() {
     expect(second.folder, startsWith(home.data.path));
     expect(File('${got[shots[0].id]!.folder}/depth.png').readAsBytesSync(), large.readAsBytesSync());
     expect(second.recipeFile.readAsStringSync(), contains('ruby'));
-    expect(Directory('${home.data.path}/coming').existsSync(), isFalse);
+    await until(() => !Directory('${home.data.path}/coming').existsSync());
 
     // Once more: they are there already.
     there.choose(phone.read(shotsProvider));

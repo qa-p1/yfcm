@@ -233,6 +233,8 @@ class PhotoLine extends Notifier<LineState> {
     if (_host != null) return;
     final turn = ++_turn;
     try {
+      // What was on its way when the app ended.
+      if (_coming.existsSync()) await _coming.delete(recursive: true);
       final h = await NearHost.open(purpose: photosPurpose, name: ownName(), only: ref.read(nearOnlyProvider));
       if (turn != _turn || !ref.mounted) return await h.close();
       _host = h;

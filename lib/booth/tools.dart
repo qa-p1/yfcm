@@ -64,7 +64,7 @@ List<ShotTool> boothTools(Ref ref) {
     ),
     ShotTool(
       name: 'The look goes on',
-      says: 'From plain to finished in three seconds, as a GIF',
+      says: 'From plain to finished, as a GIF',
       icon: Ph.sparkle,
       can: _oneLook,
       run: (context, ref, s) => openShow(context, s.single, ShowKind.grow),

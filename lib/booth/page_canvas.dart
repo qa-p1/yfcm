@@ -11,6 +11,7 @@ import 'package:yf_kit/yf_kit.dart';
 import '../core/bridge/api/page.dart' as rust;
 import '../core/log.dart';
 import '../core/look/paper_view.dart' show imageOf;
+import '../core/moving.dart';
 import '../core/paper.dart';
 import '../core/rust.dart';
 import '../core/shots.dart';
@@ -35,7 +36,9 @@ class PagePhotos extends ChangeNotifier {
       final name = v is List ? (v.isEmpty ? null : v.first) : v;
       if (name is String && folder != null) return p.join(folder!, name);
     }
-    return _shots[cell['shot']]?.viewPath;
+    final shot = _shots[cell['shot']];
+    // Of a shot that moves, the part that all its views have.
+    return shot == null ? null : (shot.moves && shot.seen > 0 ? shot.movingPath : shot.viewPath);
   }
 
   ui.Image? of(Part cell) => _made[pathOf(cell)];

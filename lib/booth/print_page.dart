@@ -344,11 +344,13 @@ class _PrintPageState extends ConsumerState<PrintPage> {
                   runSpacing: 6,
                   children: [
                     SwitchChip('Fill its place', on: ref.setting(printFill), onTap: (o) => ref.remember(printFill, o)),
-                    SwitchChip(
-                      'Lines to cut along',
-                      on: ref.setting(printCuts),
-                      onTap: (o) => ref.remember(printCuts, o),
-                    ),
+                    // Whole papers have nothing to cut.
+                    if (_now != PrintSize.whole)
+                      SwitchChip(
+                        'Lines to cut along',
+                        on: ref.setting(printCuts),
+                        onTap: (o) => ref.remember(printCuts, o),
+                      ),
                   ],
                 ),
               ],

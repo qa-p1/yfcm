@@ -172,7 +172,7 @@ class _Photo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
-    label: 'Photo with ${shot.camera}',
+    label: 'Photo with {name}'.fill({'name': shot.camera}),
     child: shot.seen == 0
         ? Center(child: CircularProgressIndicator(color: context.yf.inkSoft))
         : InteractiveViewer(

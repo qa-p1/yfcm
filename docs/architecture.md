@@ -16,7 +16,7 @@ lib/        main.dart app.dart
   booth/    booth, collage, wiggle, moving pictures
   steal/    stealing, own cameras, sharing looks
   desk/     computer layout, batches, keys
-  around/   settings, links, widgets, the remote
+  around/   settings, links, widgets, the remote, over the lock, smile and word
 rust/
   core/     cameras, recipes, colour tables, stealing, .cube, no graphics, no files
   engine/   wgpu, shaders, live, develop, film, thumbnails

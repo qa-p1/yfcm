@@ -69,7 +69,8 @@ class IntervalRun extends Notifier<IntervalNow> {
   Map<String, Object?> get _settings => ref.read(settingsProvider);
   Duration get _every => Duration(milliseconds: (_settings.pick(intervalEvery) * 1000).round().clamp(1000, 3600000));
 
-  void begin({DateTime? at}) {
+  /// With `ticks` false nothing but [beat] moves it, for tests.
+  void begin({DateTime? at, bool ticks = true}) {
     final now = at ?? DateTime.now();
     final start = _settings.pick(intervalStart).toInt();
     final first = _first = start < 0 ? now : nextClock(start, now);
@@ -77,7 +78,7 @@ class IntervalRun extends Notifier<IntervalNow> {
     state = IntervalNow(next: first, began: first);
     unawaited(stayAwake(on: true));
     _tick?.cancel();
-    _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => beat(DateTime.now()));
+    if (ticks) _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => beat(DateTime.now()));
     _show(now);
     beat(now);
   }

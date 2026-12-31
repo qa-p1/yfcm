@@ -322,7 +322,7 @@ class _OpenWheel extends ConsumerWidget {
                 ).createShader(r),
                 child: Wheel(
                   key: ValueKey(kind),
-                  label: kind.words,
+                  label: '${kind.words} wheel',
                   steps: steps,
                   value: held ?? kind.now(s),
                   held: hand,
@@ -448,7 +448,7 @@ class _WhitesState extends ConsumerState<_Whites> {
               Expanded(
                 child: Wheel(
                   key: const ValueKey('tint'),
-                  label: 'Tint',
+                  label: 'Tint wheel',
                   steps: _tints,
                   value: ask.tint,
                   says: (v) => v == 0 ? '0' : '${v < 0 ? 'G' : 'M'} ${v.abs().round()}',

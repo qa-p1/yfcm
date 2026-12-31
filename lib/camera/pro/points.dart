@@ -5,7 +5,6 @@ import 'package:yf_kit/yf_kit.dart';
 
 import '../../core/capture/capture.dart';
 import '../../core/pro/by_hand.dart';
-import '../../core/settings.dart';
 import '../../core/shooter.dart';
 import '../../core/widgets/glass.dart';
 import '../colours.dart';

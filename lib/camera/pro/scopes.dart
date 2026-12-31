@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../../core/bridge/api/scope.dart' as rust;
-import '../../core/capture/capture.dart';
 import '../../core/pro/by_hand.dart';
 import '../../core/pro/scope.dart';
 import '../../core/settings.dart';
@@ -264,7 +263,15 @@ class _Chart extends ConsumerWidget {
             const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [end('black', now?.drowned ?? 0), end('white', now?.blown ?? 0)],
+              children: [
+                Flexible(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: end('black', now?.drowned ?? 0)),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: end('white', now?.blown ?? 0)),
+                ),
+              ],
             ),
           ],
         ),

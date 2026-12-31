@@ -13,21 +13,24 @@ import '../../core/widgets/glass.dart';
 import '../more_tools.dart';
 import '../tools.dart';
 import 'scopes.dart';
-import 'wheels.dart';
+
+const byHandGroup = 'By hand';
 
 /// The controls for people who know what they want. A phone that cannot do one does not show it.
 final proTools = <Tool>[
   Tool(
     id: 'wheels',
     name: 'By hand',
+    group: byHandGroup,
     setting: wheelsSetting,
     icon: (_) => Ph.faders,
-    choices: const {false: 'Off', true: 'On'},
+    choices: const {false: 'Off', true: 'By hand'},
     here: (s) => s.can.wheels,
   ),
   Tool(
     id: 'kind',
     name: 'Capture',
+    group: byHandGroup,
     setting: kindSetting,
     icon: (v) => switch (v) {
       'natural' => Ph.leaf,
@@ -42,6 +45,7 @@ final proTools = <Tool>[
   Tool(
     id: 'format',
     name: 'File',
+    group: byHandGroup,
     setting: formatSetting,
     icon: (_) => Ph.fileImage,
     choices: const {'usual': 'Usual', 'jpeg': 'JPEG', 'heif10': 'HEIF, 10 bit', 'both': 'RAW and photo', 'raw': 'RAW'},
@@ -52,12 +56,13 @@ final proTools = <Tool>[
   Tool(
     id: 'meter',
     name: 'Measure',
+    group: byHandGroup,
     setting: meterSetting,
     icon: (v) => switch (v) {
       'spot' => Ph.crosshair,
       'centre' => Ph.target,
-      'highlights' => Ph.sunDim,
-      _ => Ph.frameCorners,
+      'highlights' => Ph.shieldCheck,
+      _ => Ph.gauge,
     },
     choices: const {'whole': 'All of it', 'centre': 'Centre', 'spot': 'Spot', 'highlights': 'Keep white'},
     // White is kept by yfcm itself, wherever the light can be changed.
@@ -67,6 +72,7 @@ final proTools = <Tool>[
   PanelTool(
     id: 'scopes',
     name: 'Scopes',
+    group: byHandGroup,
     icon: (_) => Ph.waveform,
     setting: chartSetting,
     on: (s) =>
@@ -80,14 +86,16 @@ final proTools = <Tool>[
   Tool(
     id: 'points',
     name: 'Focus, light',
+    group: byHandGroup,
     setting: apartSetting,
     icon: (_) => Ph.selectionPlus,
-    choices: const {false: 'Together', true: 'Two places'},
+    choices: const {false: 'Together', true: 'Apart'},
     here: (s) => s.here.any((l) => l.focus),
   ),
   Tool(
     id: 'closeUp',
     name: 'Close up',
+    group: byHandGroup,
     setting: closeUpSetting,
     icon: (_) => Ph.flowerTulip,
     choices: const {'auto': 'By itself', 'on': 'On', 'off': 'Off'},
@@ -96,22 +104,25 @@ final proTools = <Tool>[
   Tool(
     id: 'oneLens',
     name: 'Lens',
+    group: byHandGroup,
     setting: oneLensSetting,
     icon: (_) => Ph.circlesThree,
-    choices: const {false: 'Changes by itself', true: 'Stays the same'},
+    choices: const {false: 'Changes', true: 'Fixed'},
     here: (s) => s.side != Side.outside && s.here.length > 1,
   ),
   Tool(
     id: 'steady',
     name: 'Steady',
+    group: byHandGroup,
     setting: steadySetting,
     icon: (_) => Ph.handPalm,
-    choices: const {false: 'Off', true: 'Waits for a calm hand'},
+    choices: const {false: 'Off', true: 'On'},
     here: (s) => s.canTilt,
   ),
   PanelTool(
     id: 'sets',
     name: 'Sets',
+    group: byHandGroup,
     icon: (_) => Ph.bookmarksSimple,
     setting: setsSetting,
     on: (_) => false,
@@ -137,6 +148,7 @@ String? proWords(Tool t, Map<String, Object?> settings) => switch (t.id) {
   },
   'meter' when settings.pick(meterSetting) == 'highlights' => 'The picture gets darker when white would be lost.',
   'meter' when settings.pick(meterSetting) == 'spot' => 'Tap where the light is measured.',
+  'oneLens' when settings.pick(oneLensSetting) => 'The lens stays the same, also close by and in the dark.',
   'points' when settings.pick(apartSetting) => 'The square is the focus, the circle the light. Pull each to its place.',
   'steady' when settings.pick(steadySetting) =>
     'After the press it waits for the calmest moment, a second and a half at most.',
@@ -151,6 +163,7 @@ class SizeTool extends Tool {
     : super(
         id: 'size',
         name: 'Size',
+        group: byHandGroup,
         setting: sizeSetting,
         icon: (_) => Ph.resize,
         choices: const {0: 'Usual'},
@@ -177,38 +190,41 @@ class OwnShape extends ConsumerWidget {
     final p = context.yf;
     final [w, h] = [for (final n in ref.setting(ownShape)) n is num ? n.toInt() : 1];
     void put(int a, int b) => ref.remember(ownShape, [a.clamp(1, 99), b.clamp(1, 99)]);
-    Widget number(String name, int v, ValueChanged<int> on) => Expanded(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Tap(
-            label: 'Less $name',
-            onTap: v > 1 ? () => on(v - 1) : null,
-            child: Icon(Ph.minus, size: 18, color: p.ink),
-          ),
-          Semantics(
-            label: '$name $v',
-            excludeSemantics: true,
-            child: SizedBox(
-              width: 34 + MediaQuery.textScalerOf(context).scale(6),
+    Widget number(String name, int v, ValueChanged<int> on) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tap(
+          label: 'Less $name',
+          onTap: v > 1 ? () => on(v - 1) : null,
+          child: Icon(Ph.minus, size: 18, color: p.ink),
+        ),
+        Semantics(
+          label: '$name $v',
+          excludeSemantics: true,
+          child: SizedBox(
+            width: 32,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
                 '$v',
-                textAlign: TextAlign.center,
                 style: YfType.title.copyWith(color: p.ink, fontFeatures: const [FontFeature.tabularFigures()]),
               ),
             ),
           ),
-          Tap(
-            label: 'More $name',
-            onTap: v < 99 ? () => on(v + 1) : null,
-            child: Icon(Ph.plus, size: 18, color: p.ink),
-          ),
-        ],
-      ),
+        ),
+        Tap(
+          label: 'More $name',
+          onTap: v < 99 ? () => on(v + 1) : null,
+          child: Icon(Ph.plus, size: 18, color: p.ink),
+        ),
+      ],
     );
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
           number('width', w, (v) => put(v, h)),
           Tap(

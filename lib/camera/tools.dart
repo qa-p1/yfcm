@@ -27,6 +27,7 @@ class Tool {
     this.here = _always,
     this.only,
     this.more,
+    this.group = 'Picture',
   });
 
   final String id;
@@ -48,6 +49,9 @@ class Tool {
 
   /// What stands under the choices, for one that needs numbers of its own.
   final Widget Function()? more;
+
+  /// The heading that it stands under in the controls.
+  final String group;
 
   static bool _always(Shooting _) => true;
 

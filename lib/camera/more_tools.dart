@@ -27,6 +27,7 @@ class PanelTool extends Tool {
     required this.on,
     required this.panel,
     super.here,
+    super.group,
   }) : super(choices: const {'off': 'Off', 'on': 'On'});
 
   /// Whether it does something now.
@@ -46,6 +47,7 @@ final moreTools = <Tool>[
   PanelTool(
     id: 'second',
     name: 'Two cameras',
+    group: 'Play and compare',
     icon: (_) => Ph.intersect,
     setting: secondSetting,
     on: (s) => s.pick(secondSetting)['camera'] != null,
@@ -54,6 +56,7 @@ final moreTools = <Tool>[
   PanelTool(
     id: 'beside',
     name: 'Compare',
+    group: 'Play and compare',
     icon: (_) => Ph.squareSplitHorizontal,
     setting: const Setting('beside', ''),
     on: (_) => false,
@@ -62,6 +65,7 @@ final moreTools = <Tool>[
   Tool(
     id: 'luck',
     name: 'Luck',
+    group: 'Play and compare',
     setting: luckSetting,
     icon: (_) => Ph.diceFive,
     choices: const {false: 'Off', true: 'Another for each shot'},
@@ -69,6 +73,7 @@ final moreTools = <Tool>[
   PanelTool(
     id: 'lines',
     name: 'Same again',
+    group: 'Play and compare',
     icon: (_) => Ph.footprints,
     setting: linesSetting,
     on: (s) => s.pick(linesSetting)['shot'] != null,
@@ -77,6 +82,7 @@ final moreTools = <Tool>[
   Tool(
     id: 'ghost',
     name: 'Last photo',
+    group: 'Play and compare',
     setting: ghostSetting,
     icon: (_) => Ph.ghost,
     choices: const {'off': 'Off', 'small': 'Small', 'whole': 'Over the picture'},
@@ -84,6 +90,7 @@ final moreTools = <Tool>[
   Tool(
     id: 'film',
     name: 'Roll of film',
+    group: 'Play and compare',
     setting: filmSetting,
     icon: (_) => Ph.filmStrip,
     choices: const {0: 'No limit', 12: '12', 24: '24', 36: '36'},
@@ -91,6 +98,7 @@ final moreTools = <Tool>[
   Tool(
     id: 'wait',
     name: 'Develop',
+    group: 'Play and compare',
     setting: waitSetting,
     icon: (_) => Ph.hourglassMedium,
     choices: const {'off': 'At once', 'hour': 'In an hour', 'tonight': 'Tonight', 'tomorrow': 'Tomorrow at 9'},
@@ -98,6 +106,7 @@ final moreTools = <Tool>[
   Tool(
     id: 'fade',
     name: 'Instant',
+    group: 'Play and compare',
     setting: fadeSetting,
     icon: (_) => Ph.vibrate,
     choices: const {false: 'Finished at once', true: 'Fades in'},
@@ -105,6 +114,7 @@ final moreTools = <Tool>[
   Tool(
     id: 'body',
     name: 'Body view',
+    group: 'Play and compare',
     setting: bodyViewSetting,
     icon: (_) => Ph.camera,
     choices: const {false: 'Off', true: 'On'},

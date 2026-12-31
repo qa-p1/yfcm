@@ -215,6 +215,9 @@ class Shooting {
   );
 }
 
+/// What a mode reads with when the shutter goes. The one of the shooter would not do, because a provider may not read itself.
+final _pressRef = Provider<Ref>((ref) => ref);
+
 /// The camera at work: it keeps the feed, the look and the settings together, and turns presses into shots.
 class Shooter extends Notifier<Shooting> {
   Capture get _capture => ref.read(captureProvider);
@@ -601,7 +604,7 @@ class Shooter extends Notifier<Shooting> {
   void _now(int row) {
     final own = ref.read(modeProvider).press;
     if (own != null) {
-      unawaited(own(ref).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+      unawaited(own(ref.read(_pressRef)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
     } else {
       unawaited(row > 1 ? _row(row) : shoot());
     }

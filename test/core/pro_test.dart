@@ -1,12 +1,10 @@
 // Light, focus and white by hand: what the camera is told, and what watches over it.
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yfcm/core/bridge/api/scope.dart';
 import 'package:yfcm/core/cameras.dart';
 import 'package:yfcm/core/capture/capture.dart';
 import 'package:yfcm/core/files/places.dart';
@@ -19,6 +17,7 @@ import 'package:yfcm/core/shooter.dart';
 
 import '../help/app.dart';
 import '../help/camera.dart';
+import '../help/pro.dart';
 
 class _ByHand extends TestCamera {
   @override
@@ -45,17 +44,6 @@ class _ByHand extends TestCamera {
     Lens(id: 'front', side: Side.front, factor: 1),
   ];
 }
-
-ScopeNow counted({double blown = 0}) => ScopeNow(
-  red: Uint32List(256),
-  green: Uint32List(256),
-  blue: Uint32List(256),
-  bright: Uint32List(256),
-  wave: Uint32List(128 * 64),
-  blown: blown,
-  drowned: 0,
-  middle: Float32List.fromList([0.2, 0.2, 0.2]),
-);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

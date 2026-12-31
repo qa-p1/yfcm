@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/capture/capture.dart';
-import '../../core/closet.dart';
 import '../../core/looks.dart';
 import '../../core/pro/scope.dart';
 import '../../core/shooter.dart';
@@ -23,14 +22,13 @@ class _ShutterButtonsState extends ConsumerState<ShutterButtons> {
   StreamSubscription<ButtonTurn>? _turns;
   bool? _on;
 
-  ProCapture? get _capture => switch (ref.read(captureProvider)) {
-    final ProCapture c => c,
-    _ => null,
-  };
+  late final ProCapture? _capture;
 
   @override
   void initState() {
     super.initState();
+    final c = ref.read(captureProvider);
+    _capture = c is ProCapture ? c as ProCapture : null;
     _turns = _capture?.turns.listen(_turned);
     // The list on the camera button has the favourites, and the camera in use when it is none of them.
     ref

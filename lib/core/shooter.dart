@@ -517,14 +517,15 @@ class Shooter extends Notifier<Shooting> {
 
   // ---- the shutter
 
-  /// The shutter button. With a timer it counts first, and a second press stops the counting.
-  void press() {
+  /// The shutter button. With a timer it counts first, and a second press stops the counting. `after` counts that many seconds,
+  /// whatever the timer says, for a smile or a raised hand.
+  void press({int? after}) {
     if (state.countdown > 0) return cancelTimer();
     if (!state.capture.runs) return;
     // What is on its way in a mode ends at once.
     if (ref.read(runProvider).busy) return _go(1);
-    final wait = _settings.pick(timerSetting).toInt();
-    final row = _settings.pick(rowSetting).toInt().clamp(1, 10);
+    final wait = after ?? _settings.pick(timerSetting).toInt();
+    final row = after != null ? 1 : _settings.pick(rowSetting).toInt().clamp(1, 10);
     if (wait == 0) return _go(1);
     state = state.copyWith(countdown: wait);
     _count = Timer.periodic(const Duration(seconds: 1), (t) {

@@ -153,6 +153,10 @@ impl Recorder {
             // The stage picked the pictures already. One that is a little early gets the next place.
             slot.max(self.last + 1)
         };
+        // Places that no picture came for are missing in the film, whoever was too slow.
+        if self.lapse == 1.0 {
+            self.lost += u32::try_from(next - self.last - 1).unwrap_or(0);
+        }
         let time = next as f64 / self.fps;
         let mut lost = false;
         let mut took = Ok(());

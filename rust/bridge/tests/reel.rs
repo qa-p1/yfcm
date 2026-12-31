@@ -148,6 +148,8 @@ fn a_film_has_its_look_its_original_and_its_sound() {
     }
     // It was not too much for this machine, and if it was, it is said.
     println!("lost {} of {}", made.lost, looked.frames);
+    let places = (looked.seconds * 15.0).round() as u32;
+    assert_eq!(places, looked.frames + made.lost, "every place without a picture is counted");
 }
 
 #[test]

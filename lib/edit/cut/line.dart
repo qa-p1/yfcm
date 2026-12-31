@@ -682,7 +682,9 @@ class _Ruler extends CustomPainter {
         text: TextSpan(
           text: t >= 60
               ? '${t ~/ 60}:${(t % 60).round().toString().padLeft(2, '0')}'
-              : short(double.parse(t.toStringAsFixed(1))),
+              : t == t.roundToDouble()
+              ? '${t.round()}'
+              : t.toStringAsFixed(1),
           style: YfType.small.copyWith(color: ink),
         ),
         textDirection: TextDirection.ltr,

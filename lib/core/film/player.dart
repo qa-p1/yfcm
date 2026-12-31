@@ -148,7 +148,8 @@ class CutPlayer extends ChangeNotifier {
     _quiet = 0;
     _watch ??= Timer.periodic(const Duration(milliseconds: 33), (_) {
       _look();
-      if (!playing && ++_quiet > 30) {
+      // A slow card takes a while for the first picture, and nothing is known before it.
+      if (!playing && ++_quiet > 90 && (long > 0 || trouble != null || _quiet > 1800)) {
         _watch?.cancel();
         _watch = null;
       }

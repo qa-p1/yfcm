@@ -86,10 +86,7 @@ class FilmRoom {
   Future<File> finished(Shot shot) async {
     final recipe = await shot.recipe();
     if (!shot.isCut) {
-      if (shot.rest['looked'] case final String name when shot.rest['cooked'] == null) {
-        final own = File(p.join(shot.folder, name));
-        if (own.existsSync()) return own;
-      }
+      if (_looked(shot) case final own?) return own;
       final cut = await cutOf(shot);
       final plain = CutShot.isBaked(recipe) || (recipe.camera == 'none' && recipe.rest['edit'] == null);
       if (plain && cut.isAll) return File(shot.originalPath);
@@ -109,6 +106,26 @@ class FilmRoom {
     if (done == null) throw YfTrouble(Trouble.exportStopped);
     if (done.trouble case final t?) throw YfTrouble(t, 'export');
     return done.file;
+  }
+
+  /// What plays in the roll: the cut and how it is developed. The file that was filmed with its look costs less than
+  /// developing it again.
+  Future<(Cut, Recipe)> playing(Shot shot) async {
+    final recipe = await shot.recipe();
+    if (_looked(shot) case final own?) {
+      final said = await rust.filmSaid(path: own.path);
+      return (Cut.whole(own.path, said.seconds), Recipe(camera: 'none', p: const {}, seed: recipe.seed, strength: 0));
+    }
+    return (await cutOf(shot), filmBase(recipe));
+  }
+
+  /// The file that was filmed together with its look, as long as nothing was changed since.
+  File? _looked(Shot shot) {
+    if (shot.isCut || shot.rest['cooked'] != null) return null;
+    final name = shot.rest['looked'];
+    if (name is! String) return null;
+    final own = File(p.join(shot.folder, name));
+    return own.existsSync() ? own : null;
   }
 
   /// Begins to write the film of a shot, and gives the number of the export.

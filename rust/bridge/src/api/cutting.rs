@@ -77,9 +77,10 @@ pub fn film_said(path: String) -> Result<FilmSaid, String> {
     Ok(FilmSaid::of(film.facts()))
 }
 
-/// Closes the films that were only looked at.
+/// Closes the films and shows that were only looked at.
 pub fn film_rest() {
     hold(&LOOKED).clear();
+    *hold(&TRAY) = None;
 }
 
 /// How far a composer for small pictures is shared.
@@ -482,12 +483,21 @@ pub fn slides_export(folder: String, doc: String, to: String, pack: CutPack) -> 
     Export::start(make, to.into(), pack.pack()).map(begun)
 }
 
-/// One moment of a show of slides for the screen, with the slide in its place.
+/// The show that was looked at last, with the slides that lie in its tray.
+static TRAY: Mutex<Option<(String, SlideShow)>> = Mutex::new(None);
+
+/// One moment of a show of slides for the screen, with the slide in its place. The show stays ready for the next moment
+/// until [`film_rest`].
 pub fn slides_look(folder: String, doc: String, t: f64, longest: u32) -> Result<Small, String> {
     use crate::cutting::export::Show as _;
     let slides: Slides = serde_json::from_str(&doc).map_err(|e| e.to_string())?;
     let size = slides.size(longest);
-    let mut show = SlideShow::new(Path::new(&folder), slides)?;
+    let key = format!("{folder}\n{doc}");
+    let mut tray = hold(&TRAY);
+    if tray.as_ref().is_none_or(|(k, _)| *k != key) {
+        *tray = Some((key, SlideShow::new(Path::new(&folder), slides)?));
+    }
+    let Some((_, show)) = tray.as_mut() else { return Err("the tray is empty".into()) };
     let texture = show.draw(t, size)?;
     let mut f = Frame::default();
     show.read(&texture, &mut f)?;

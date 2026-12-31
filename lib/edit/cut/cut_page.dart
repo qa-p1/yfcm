@@ -738,7 +738,7 @@ class _CutPageState extends ConsumerState<CutPage> {
             line,
             // Always the same room, or the film would jump with each tool.
             SizedBox(
-              height: (box.maxHeight * 0.27).clamp(112, 260),
+              height: (box.maxHeight * (box.maxHeight < 640 ? 0.21 : 0.27)).clamp(112, 260),
               child: Align(alignment: Alignment.topCenter, child: panel),
             ),
             _tools(context, s),

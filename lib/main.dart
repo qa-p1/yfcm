@@ -26,6 +26,7 @@ import 'desk/desk_button.dart';
 import 'desk/door.dart';
 import 'desk/start_page.dart';
 import 'desk/watch.dart';
+import 'edit/cut/tools.dart';
 import 'shelf/frames_page.dart';
 import 'shelf/shelf_page.dart';
 import 'steal/door.dart';
@@ -65,7 +66,7 @@ Future<void> main(List<String> words) async {
               BodyViewPage(picture: picture, onControls: onControls, covered: covered),
         ),
         modesProvider.overrideWithValue(cameraModes),
-        shotToolsProvider.overrideWith(boothTools),
+        shotToolsProvider.overrideWith((ref) => [...boothTools(ref), ...filmTools(ref)]),
         partyProvider.overrideWith((ref) => Party.of(ref.watch(settingsProvider)) != null),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
         yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),

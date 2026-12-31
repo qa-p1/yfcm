@@ -22,8 +22,11 @@ String bytesWords(num bytes) => bytes >= 1e9
 
 /// How far a film is, a way to stop it, and where it goes when it is ready.
 class JobView extends ConsumerStatefulWidget {
-  const JobView(this.id, {super.key});
+  const JobView(this.id, {super.key, this.says});
   final int id;
+
+  /// One more sentence for when it is ready.
+  final String? says;
 
   /// How many of these are on the screen. Nothing has to say the same twice.
   static final seen = ValueNotifier(0);
@@ -136,6 +139,7 @@ class _JobViewState extends ConsumerState<JobView> {
           ),
         const SizedBox(height: 10),
         Text(words, style: YfType.body.copyWith(color: c.inkSoft)),
+        if (job.ready && widget.says != null) Text(widget.says!, style: YfType.body.copyWith(color: c.inkSoft)),
         const SizedBox(height: 16),
         if (job.ready) ...[
           YfPrimaryButton(

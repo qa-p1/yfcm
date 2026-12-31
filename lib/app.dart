@@ -15,6 +15,7 @@ import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
 import 'core/film/job_view.dart';
 import 'edit/cut/cut_page.dart';
+import 'edit/cut/slides_page.dart';
 import 'edit/edit_page.dart';
 import 'roll/bring_in.dart';
 import 'desk/backup_page.dart';
@@ -64,6 +65,10 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(
         path: '/cut/:id',
         pageBuilder: (_, s) => _over(s, CutPage(id: s.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/slides',
+        pageBuilder: (_, s) => _over(s, SlidesPage(ids: _ids(s))),
       ),
       GoRoute(
         path: '/steal',

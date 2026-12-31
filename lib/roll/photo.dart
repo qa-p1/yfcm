@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/darkroom.dart';
+import '../core/film/film_view.dart';
 import '../core/moving.dart';
 import '../core/shots.dart';
 import '../core/widgets/glass.dart';
@@ -86,7 +87,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
     if (close == _close) return;
     _close = close;
     widget.onZoom(close);
-    if (close && _full == null && !widget.shot.moves) _develop();
+    if (close && _full == null && !widget.shot.moves && !widget.shot.isFilm) _develop();
   }
 
   Future<void> _develop() async {
@@ -121,7 +122,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
     final shot = widget.shot;
     return Semantics(
       image: true,
-      label: 'Photo with ${shot.camera}',
+      label: '${shot.isFilm ? 'Film' : 'Photo'} with ${shot.camera}',
       child: GestureDetector(
         onTap: widget.onTap,
         onDoubleTapDown: (d) => _tap = d.localPosition,
@@ -144,7 +145,9 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
                 tag: 'shot-${shot.id}',
                 child: AnimatedSwitcher(
                   duration: pace(context, 160),
-                  child: _full == null
+                  child: shot.isFilm
+                      ? FilmView(shot, still: SmallPhoto(shot, size: 720, fit: BoxFit.contain))
+                      : _full == null
                       ? (shot.moves && shot.seen > 0 ? _Moving(shot) : SmallPhoto(shot, size: 720, fit: BoxFit.contain))
                       : Image.file(
                           _full!,

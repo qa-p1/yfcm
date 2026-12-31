@@ -7,13 +7,25 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'body/pen.dart' show Stuff;
 import 'body/picture.dart';
+import 'body/shapes.dart';
 import 'core/files/places.dart';
 import 'core/log.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
-import 'core/slots.dart' show bodyPictureProvider, framesPageProvider;
+import 'core/slots.dart'
+    show
+        bodyPartsProvider,
+        bodyPictureProvider,
+        framesPageProvider,
+        openersProvider,
+        stealFromProvider,
+        yoursPageProvider;
 import 'shelf/frames_page.dart';
+import 'steal/door.dart';
+import 'steal/receive.dart';
+import 'steal/yours_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +52,13 @@ Future<void> main() async {
         settingsProvider.overrideWith(() => Settings(settings)),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
+        yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),
+        bodyPartsProvider.overrideWithValue((
+          shapes: bodyShapes.keys.toList(),
+          stuff: [for (final s in Stuff.values) s.name],
+        )),
+        stealFromProvider.overrideWithValue(stealFrom),
+        openersProvider.overrideWithValue({for (final e in lookEndings) e: openLook}),
       ],
       child: const YfcmApp(),
     ),

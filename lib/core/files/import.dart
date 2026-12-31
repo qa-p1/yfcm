@@ -161,11 +161,11 @@ class Importer {
 
 final importerProvider = Provider<Importer>(Importer.new);
 
-/// Photos that another app handed over with "open in", and later ones. Empty on systems without it.
-final handedInProvider = StreamProvider<List<File>>((ref) async* {
+/// What another app handed over with "open in", a share or a link: names of files, and links that begin with `yfcm:`.
+/// Files are copies in the cache. Empty on systems without it.
+final handedInProvider = StreamProvider<List<String>>((ref) async* {
   if (!Platform.isIOS && !Platform.isAndroid) return;
-  const states = EventChannel('yfcm/handed');
-  await for (final e in states.receiveBroadcastStream()) {
-    if (e is List && e.isNotEmpty) yield [for (final f in e) File(f as String)];
+  await for (final e in const EventChannel('yfcm/handed').receiveBroadcastStream()) {
+    if (e is List && e.isNotEmpty) yield e.cast<String>();
   }
 });

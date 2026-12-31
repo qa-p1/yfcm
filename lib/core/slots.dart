@@ -36,3 +36,18 @@ typedef SheetPage = Widget Function(ScrollController? scroll);
 
 /// All frames, for the second page of the shelf. Null while there is none.
 final framesPageProvider = Provider<SheetPage?>((ref) => null);
+
+/// Cameras that the person made, stole or received, for the third page of the shelf. Null while there is none.
+final yoursPageProvider = Provider<SheetPage?>((ref) => null);
+
+/// What a body can be made of: names of shapes and of materials, as `body` in the camera file has them.
+typedef BodyParts = ({List<String> shapes, List<String> stuff});
+final bodyPartsProvider = Provider<BodyParts>((ref) => (shapes: const ['compact'], stuff: const ['gloss']));
+
+/// Takes the look of a picture, for a part of the screen. Null while nothing can.
+final stealFromProvider = Provider<Future<void> Function(BuildContext context, String path)?>((ref) => null);
+
+/// What opens files that are no photos, by their endings without a dot: looks, recipes, films.
+final openersProvider = Provider<Map<String, Future<void> Function(BuildContext context, String path)>>(
+  (ref) => const {},
+);

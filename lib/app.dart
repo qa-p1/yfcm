@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
@@ -5,9 +8,14 @@ import 'package:yf_kit/yf_kit.dart';
 import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
 import 'edit/edit_page.dart';
+import 'roll/bring_in.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/shelf_page.dart';
+import 'steal/builder_page.dart';
+import 'steal/door.dart';
+import 'steal/scan_page.dart';
+import 'steal/steal_page.dart';
 
 /// The whole app. The camera page is the first page and always dark; the rest follows the system.
 class YfcmApp extends StatefulWidget {
@@ -18,7 +26,9 @@ class YfcmApp extends StatefulWidget {
 }
 
 class _YfcmAppState extends State<YfcmApp> {
-  final _router = GoRouter(
+  late final _router = GoRouter(
+    // Pictures of a page are taken without a finger that goes there.
+    initialLocation: kDebugMode ? Platform.environment['YFCM_PAGE'] ?? '/' : '/',
     routes: [
       GoRoute(path: '/', builder: (_, _) => const CameraPage()),
       GoRoute(path: '/numbers', builder: (_, _) => const NumbersPage()),
@@ -31,6 +41,18 @@ class _YfcmAppState extends State<YfcmApp> {
         path: '/edit/:id',
         pageBuilder: (_, s) => _over(s, EditPage(id: s.pathParameters['id']!)),
       ),
+      GoRoute(
+        path: '/steal',
+        pageBuilder: (_, s) => _over(s, StealPage(photos: [...?s.uri.queryParametersAll['from']])),
+      ),
+      GoRoute(
+        path: '/build',
+        pageBuilder: (_, s) => _over(s, BuilderPage(own: s.uri.queryParameters['own'] ?? '')),
+      ),
+      GoRoute(
+        path: '/yours',
+        builder: (_, _) => const Scaffold(body: SafeArea(child: YoursPage())),
+      GoRoute(path: '/scan', pageBuilder: (_, s) => _over(s, const ScanPage())),
       GoRoute(path: '/shelf', pageBuilder: (_, s) => _sheet(s, const ShelfPage())),
     ],
   );
@@ -77,5 +99,10 @@ class _YfcmAppState extends State<YfcmApp> {
     theme: yfTheme(YfBrand.yfcm.light),
     darkTheme: yfTheme(YfBrand.yfcm.dark),
     routerConfig: _router,
+    builder: (_, child) => HandedDoor(
+      router: _router,
+      onPhotos: (context, ref, paths) => bringFiles(context, ref, [for (final p in paths) File(p)]),
+      child: child!,
+    ),
   );
 }

@@ -27,6 +27,28 @@ abstract final class Paper {
     '#8fa6b8': 'Blue cloth',
   };
 
+  /// Colours for the bodies of own cameras.
+  static const bodies = {
+    '#d8543a': 'Coral',
+    '#b3262a': 'Red',
+    '#e8a33a': 'Amber',
+    '#f0d35a': 'Yellow',
+    '#5f9a5a': 'Green',
+    '#2f6f68': 'Teal',
+    '#4f86c6': 'Blue',
+    '#27365f': 'Navy',
+    '#8a6bc0': 'Violet',
+    '#e59ab8': 'Rose',
+    '#8a5a3c': 'Brown',
+    '#ece6da': 'Cream',
+    '#c9ccd1': 'Silver',
+    '#6b6f76': 'Grey',
+    '#2a2a2e': 'Black',
+  };
+
+  /// The colours of one evening, dark to light, for the page that takes looks.
+  static const evening = ['#2f3a40', '#5f7f7c', '#c9704a', '#e2a35c', '#efcf9c', '#f7ecd8'];
+
   /// The five pens.
   static const inks = {'#1c2236': 'Black', '#2456c4': 'Blue', '#c8322c': 'Red', '#f7f4ec': 'White', '#c99a34': 'Gold'};
   static const glasses = {
@@ -105,6 +127,9 @@ abstract final class Paper {
     final h = to[i] + (to[i + 1] - to[i]) * (d - at[i]) / (at[i + 1] - at[i]);
     return HSLColor.fromAHSL(1, h % 360, 0.72, 0.58).toColor();
   }
+
+  /// The other way round, as a recipe writes it.
+  static String write(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   /// A colour that is written `#rrggbb`.
   static Color read(String hex) => Color(0xFF000000 | (int.tryParse(hex.substring(1), radix: 16) ?? 0));

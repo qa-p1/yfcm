@@ -12,6 +12,7 @@ import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
 import 'log.dart';
+import 'look/extras.dart';
 
 /// A camera of the person: stolen from a photo, built, made of an edit or received. One small JSON file each in the folder
 /// `cameras`, with the words of a recipe and of a line of `assets/cameras.jsonl`.
@@ -22,7 +23,7 @@ class Own {
   final String id;
   final Map<String, Object?> json;
 
-  String get name => (json['name'] as String?)?.trim() ?? '';
+  String get name => json['name'] is String ? (json['name']! as String).trim() : '';
 
   /// Its colours stand in a table, which is too large for a code.
   bool get hasTable => json['table'] != null;
@@ -38,21 +39,46 @@ class Own {
       // It came from somebody else, and its colours are no colours.
       Log.say('body', e);
     }
+    // Everything is asked for its kind, because a file can come from anybody.
+    T? get<T extends Object>(String k) => switch (json[k]) {
+      final T v => v,
+      _ => null,
+    };
     return Camera(
       id: id,
       name: name.isEmpty ? 'Unnamed' : name,
       group: Camera.ownGroup,
-      year: (json['made'] as String?)?.length == 10 ? int.tryParse((json['made']! as String).substring(0, 4)) ?? 0 : 0,
-      note: (json['note'] as String?) ?? 'Your own camera.',
+      year: int.tryParse(get<String>('made')?.split('-').first ?? '') ?? 0,
+      note: get<String>('note') ?? 'Your own camera.',
       body: look ?? BodyLook.read(usualBody),
-      p: (json['p'] as Map<String, dynamic>?) ?? const {},
-      flash: (json['flash'] as String?) ?? 'none',
-      aspect: json['aspect'] as String?,
+      p: get<Map<String, dynamic>>('p') ?? const {},
+      flash: get<String>('flash') ?? 'none',
+      aspect: RegExp(r'^[1-9]\d*(\.\d+)?(:[1-9]\d*(\.\d+)?)?$').hasMatch(get<String>('aspect') ?? '')
+          ? get<String>('aspect')
+          : null,
       more: {
-        for (final k in const ['look', 'table', 'strength', 'edit', 'glass', 'texture', 'stamp', 'frame']) k: ?json[k],
+        for (final k in const ['look', 'edit', 'glass', 'texture', 'stamp', 'frame']) k: ?get<Map<String, Object?>>(k),
+        'table': ?get<String>('table'),
+        'strength': ?get<num>('strength'),
       },
     );
   }
+
+  /// A camera as the beginning of an own one, with the date, paper and glass that belong to it.
+  static Map<String, Object?> from(Camera c) => {
+    'name': c.own ? c.name : 'My ${c.name}',
+    'note': c.own ? c.note : 'Made from ${c.name}.',
+    'body': c.body.write(),
+    'p': c.p,
+    'flash': c.flash,
+    'aspect': ?c.aspect,
+    'strength': ?c.more['strength'],
+    for (final k in const ['look', 'table', 'edit']) k: ?c.more[k],
+    for (final e in Extra.values)
+      if (e != Extra.flash) e.name: ?Usual.of(c, e),
+  };
+
+  String write() => jsonEncode(json);
 
   Own copyWith(Map<String, Object?> changes) => Own(id, {
     for (final e in json.entries)

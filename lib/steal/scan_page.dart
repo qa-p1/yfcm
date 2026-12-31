@@ -59,7 +59,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
   }
 
   Future<void> _show(Own o) async {
-    final kept = await receiveCamera(context, ref, o);
+    final kept = await receiveCamera(context, o);
     if (kept && mounted) return context.pop();
     // The same code may be looked at once more.
     _last = '';

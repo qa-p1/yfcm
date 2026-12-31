@@ -7,23 +7,31 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'around/follow.dart';
+import 'around/settings.dart';
+import 'around/speaking.dart';
 import 'body/layout.dart';
 import 'body/pen.dart' show Stuff;
 import 'body/picture.dart';
 import 'body/shapes.dart';
 import 'body/view.dart';
+import 'booth/settings.dart';
 import 'booth/stand.dart' show Party;
 import 'booth/tools.dart';
 import 'camera/modes.dart';
+import 'camera/settings.dart';
 import 'core/bridge/api/desk.dart' show isPhoto;
 import 'core/files/places.dart';
+import 'core/links.dart';
 import 'core/log.dart';
 import 'core/modes.dart';
 import 'core/rust.dart';
 import 'core/settings.dart';
+import 'core/settings_list.dart';
 import 'core/slots.dart' hide BodyPicture;
 import 'desk/desk_button.dart';
 import 'desk/door.dart';
+import 'desk/settings.dart';
 import 'desk/start_page.dart';
 import 'desk/watch.dart';
 import 'shelf/frames_page.dart';
@@ -50,6 +58,7 @@ Future<void> main(List<String> words) async {
   final places = await Places.find();
   Rust.home = places.data.path;
   final settings = await Settings.read(places);
+  await speakFirst(settings);
   runApp(
     ProviderScope(
       overrides: [
@@ -74,6 +83,15 @@ Future<void> main(List<String> words) async {
           stuff: [for (final s in Stuff.values) s.name],
         )),
         stealFromProvider.overrideWithValue(stealFrom),
+        followLinkProvider.overrideWith(followLink),
+        openLinkProvider.overrideWithValue(openLookLink),
+        settingEntriesProvider.overrideWithValue([
+          ...cameraSettings(),
+          ...boothSettings(),
+          ...deskSettings(),
+          ...aroundSettings(),
+        ]),
+        quietSettingsProvider.overrideWithValue(cameraQuiet),
         openersProvider.overrideWithValue({for (final e in lookEndings) e: openLook}),
         if (isDesk) ...[
           shelfPanelProvider.overrideWithValue((close) => ShelfPage(onClose: close)),
@@ -83,7 +101,7 @@ Future<void> main(List<String> words) async {
           // Files behind the name of the program. The words of a Mac are none.
           startFilesProvider.overrideWithValue([
             for (final w in words)
-              if (!w.startsWith('-')) File(w).absolute.path,
+              if (w.startsWith('yfcm:')) w else if (!w.startsWith('-')) File(w).absolute.path,
           ]),
         ],
       ],

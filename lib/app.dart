@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import 'around/about_page.dart';
+import 'around/settings_page.dart';
+import 'around/speaking.dart';
 import 'booth/booth_page.dart';
 import 'booth/page_doc.dart' show PageKind;
 import 'booth/page_editor.dart';
@@ -13,6 +16,7 @@ import 'booth/print_page.dart';
 import 'camera/camera_page.dart';
 import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
+import 'core/words.dart';
 import 'edit/edit_page.dart';
 import 'roll/bring_in.dart';
 import 'desk/backup_page.dart';
@@ -103,6 +107,10 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(path: '/batch', pageBuilder: (_, s) => _over(s, const BatchPage())),
       GoRoute(path: '/compare/:id', pageBuilder: (_, s) => _over(s, ComparePage(s.pathParameters['id']!))),
       GoRoute(path: '/keys', pageBuilder: (_, s) => _over(s, const KeysPage())),
+      GoRoute(path: '/settings', pageBuilder: (_, s) => _over(s, const SettingsPage())),
+      GoRoute(path: '/about', pageBuilder: (_, s) => _over(s, const AboutPage())),
+      GoRoute(path: '/licences', pageBuilder: (_, s) => _over(s, const LicencesPage())),
+      GoRoute(path: '/log', pageBuilder: (_, s) => _over(s, const LogPage())),
       GoRoute(path: '/backup', pageBuilder: (_, s) => _over(s, const BackupPage())),
     ],
   );
@@ -149,8 +157,13 @@ class _YfcmAppState extends State<YfcmApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
+  Widget build(BuildContext context) => Speaking(builder: _app);
+
+  Widget _app(BuildContext context, Locale locale) => MaterialApp.router(
     title: 'yfcm',
+    locale: locale,
+    supportedLocales: [for (final l in languages.keys) Locale(l)],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     debugShowCheckedModeBanner: false,
     scrollBehavior: const _Pulled(),
     theme: yfTheme(YfBrand.yfcm.light),

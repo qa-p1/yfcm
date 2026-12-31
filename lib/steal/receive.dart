@@ -132,7 +132,8 @@ Future<void> receiveFiles(BuildContext context, List<String> paths) async {
 }
 
 /// Shows a camera that came from somebody, and asks before it is kept. True when it was.
-Future<bool> receiveCamera(BuildContext context, WidgetRef ref, Own o) async {
+Future<bool> receiveCamera(BuildContext context, Own o) async {
+  final ref = ProviderScope.containerOf(context, listen: false);
   unawaited(HapticFeedback.mediumImpact());
   final use = await showYfSheet<bool>(
     context,

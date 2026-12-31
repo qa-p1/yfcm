@@ -76,6 +76,9 @@ final openersProvider = Provider<Map<String, Future<void> Function(BuildContext 
   (ref) => const {},
 );
 
+/// Takes a camera out of a link and asks whether to keep it. False when there is none in it.
+final openLinkProvider = Provider<Future<bool> Function(BuildContext context, String link)?>((ref) => null);
+
 /// Something that can be made of one shot or of several: a collage, a strip, a picture that moves, paper.
 class ShotTool {
   const ShotTool({required this.name, required this.says, required this.icon, required this.can, required this.run});

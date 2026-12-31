@@ -163,7 +163,8 @@ static gboolean my_application_local_command_line(GApplication* application,
   for (gchar** a = *arguments + 1; *a != nullptr; a++) {
     if ((*a)[0] == '-') continue;
     GFile* file = g_file_new_for_commandline_arg(*a);
-    gchar* path = g_file_get_path(file);
+    // A link of yfcm has no path and goes on as it is.
+    gchar* path = g_str_has_prefix(*a, "yfcm:") ? g_strdup(*a) : g_file_get_path(file);
     g_ptr_array_add(files, file);
     if (path != nullptr) g_ptr_array_add(paths, path);
   }

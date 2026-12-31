@@ -79,7 +79,13 @@ void on_open(GApplication*, GFile** files, gint count, const gchar*, gpointer) {
   std::vector<std::string> paths;
   for (gint i = 0; i < count; i++) {
     g_autofree gchar* path = g_file_get_path(files[i]);
-    if (path != nullptr) paths.push_back(path);
+    if (path != nullptr) {
+      paths.push_back(path);
+      continue;
+    }
+    // A link of yfcm, from a browser or from the menu of the icon.
+    g_autofree gchar* link = g_file_get_uri(files[i]);
+    if (link != nullptr && g_str_has_prefix(link, "yfcm:")) paths.push_back(link);
   }
   Files(paths);
 }

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
@@ -14,6 +17,7 @@ import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import '../core/widgets/rail.dart';
+import '../core/words.dart';
 import 'colours.dart';
 import 'more_tools.dart';
 import 'tools.dart';
@@ -70,10 +74,23 @@ class _ControlsState extends ConsumerState<Controls> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Tap(
-                  label: 'Close the controls',
-                  onTap: widget.onClose,
-                  child: Icon(Ph.caretDown, size: 20, color: p.inkSoft),
+                // The way to all other settings stands beside the one that closes this.
+                Row(
+                  children: [
+                    const SizedBox(width: 44),
+                    Expanded(
+                      child: Tap(
+                        label: 'Close the controls',
+                        onTap: widget.onClose,
+                        child: Icon(Ph.caretDown, size: 20, color: p.inkSoft),
+                      ),
+                    ),
+                    Tap(
+                      label: 'Settings'.t,
+                      onTap: () => unawaited(context.push('/settings')),
+                      child: Icon(Ph.gearSix, size: 22, color: p.inkSoft),
+                    ),
+                  ],
                 ),
                 if (open is PartTool)
                   PartPanel(open)

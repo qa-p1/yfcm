@@ -87,6 +87,7 @@ class _DeskShellState extends ConsumerState<DeskShell> {
         YfKey.open: (_) => unawaited(_files.ask()),
         YfKey.openFolder: (_) => unawaited(_files.askFolder()),
         YfKey.batch: (_) => _to('/batch'),
+        YfKey.settings: (_) => _to('/settings'),
         YfKey.full: (_) => unawaited(_door.full()),
       },
       child: Stack(
@@ -120,6 +121,7 @@ class _DeskShellState extends ConsumerState<DeskShell> {
         label: 'yfcm',
         menus: [
           PlatformMenuItemGroup(members: [own(PlatformProvidedMenuItemType.about)]),
+          PlatformMenuItemGroup(members: [item('Settings…', () => _to('/settings'), YfKey.settings)]),
           PlatformMenuItemGroup(members: [own(PlatformProvidedMenuItemType.servicesSubmenu)]),
           PlatformMenuItemGroup(
             members: [

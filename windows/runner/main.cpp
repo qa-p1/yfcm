@@ -30,6 +30,11 @@ bool HandOver() {
   wchar_t** words = ::CommandLineToArgvW(::GetCommandLineW(), &count);
   for (int i = 1; words != nullptr && i < count; i++) {
     if (words[i][0] == L'-') continue;
+    // A link of yfcm goes on as it is.
+    if (::_wcsnicmp(words[i], L"yfcm:", 5) == 0) {
+      files += std::wstring(words[i]) + L"\n";
+      continue;
+    }
     // Seen from the folder of this start.
     const DWORD need = ::GetFullPathNameW(words[i], 0, nullptr, nullptr);
     std::wstring path(need, L'\0');

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yfcm/around/glance.dart';
 import 'package:yfcm/core/files/places.dart';
+import 'package:yfcm/core/links.dart';
 import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/shots.dart';
 import 'package:yfcm/core/slots.dart';
@@ -49,6 +50,14 @@ void main() {
     ], now);
     expect(g.last!.id, 'old');
     expect(g.cameras, hasLength(4));
+  });
+
+  test('the menu of a computer holds links that yfcm knows', () {
+    final menu = GlanceKeeper.menu(Glance.of(testCameras, const [], now));
+    expect(menu.take(4).map((e) => e.first), testCameras.take(4).map((c) => c.name));
+    for (final e in menu) {
+      expect(YfLink.read(e.last), isNotNull, reason: e.last);
+    }
   });
 
   test('a memory is from the same day of another year, over the end of the year, and one with a heart wins', () {

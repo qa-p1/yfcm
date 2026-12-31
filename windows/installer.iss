@@ -62,6 +62,11 @@ Root: HKCU; Subkey: "Software\Classes\yfcm.photo"; ValueType: string; ValueData:
 Root: HKCU; Subkey: "Software\Classes\yfcm.photo\DefaultIcon"; ValueType: string; ValueData: "{app}\yfcm.exe,0"
 Root: HKCU; Subkey: "Software\Classes\yfcm.photo\shell\open\command"; ValueType: string; ValueData: """{app}\yfcm.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\Applications\yfcm.exe\shell\open\command"; ValueType: string; ValueData: """{app}\yfcm.exe"" ""%1"""; Flags: uninsdeletekey
+; Links like yfcm://camera/ruby. around.cpp writes the same for a yfcm that was only unpacked.
+Root: HKCU; Subkey: "Software\Classes\yfcm"; ValueType: string; ValueData: "URL:yfcm"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\yfcm"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\yfcm\DefaultIcon"; ValueType: string; ValueData: "{app}\yfcm.exe,0"
+Root: HKCU; Subkey: "Software\Classes\yfcm\shell\open\command"; ValueType: string; ValueData: """{app}\yfcm.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\yfcm"; ValueType: string; ValueData: "Open with yfcm"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\yfcm"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\yfcm.exe,0"
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\yfcm\command"; ValueType: string; ValueData: """{app}\yfcm.exe"" ""%1"""

@@ -90,8 +90,9 @@ Future<void> endRolls(Shots shots, List<Shot> all, int of) async {
       s.id,
       (x) => x.copyWith(
         rest: {
-          ...x.rest,
-          'waits': Wait(until: w.until).write(),
+          for (final e in x.rest.entries)
+            if (e.key != 'waits') e.key: e.value,
+          if (w.until != null) 'waits': Wait(until: w.until).write(),
         },
       ),
     );

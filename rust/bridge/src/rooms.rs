@@ -10,6 +10,9 @@ use std::{
 
 use yfcm_engine::{Curve, EngineError, Frame, Gpu, Live, LiveSettings, Look, Picture, Planes, Source};
 
+/// Where a finished still goes.
+pub type StillTo = Sender<Result<Picture, EngineError>>;
+
 /// A lock that goes on after a panic in another thread. What it holds is only pictures.
 pub fn hold<T: ?Sized>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -67,7 +70,7 @@ pub struct Room {
     pub look_now: AtomicBool,
     pub seen: Mutex<Option<Vec<f32>>>,
     /// Somebody waits for the next frame as a photo without a look, with this longer side.
-    pub still: Mutex<Option<(u32, Sender<Result<Picture, EngineError>>)>>,
+    pub still: Mutex<Option<(u32, StillTo)>>,
     #[cfg(target_os = "android")]
     pub screen: Mutex<Option<crate::screen::Screen>>,
     /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.

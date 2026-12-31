@@ -78,7 +78,7 @@ final modesHereProvider = Provider<List<ShootMode>>((ref) {
 /// What a mode is doing: how many pictures it has, how many it wants, and whether the shutter would stop it.
 @immutable
 class ModeRun {
-  const ModeRun({this.busy = false, this.have = 0, this.want = 0, this.done = 0});
+  const ModeRun({this.busy = false, this.have = 0, this.want = 0, this.done = 0, this.ends = true});
   final bool busy;
   final int have;
   final int want;
@@ -86,14 +86,22 @@ class ModeRun {
   /// 0 to 1, for what goes on by itself.
   final double done;
 
+  /// A press brings it to an end. A row of pictures is over by itself in a moment, and cannot be stopped.
+  final bool ends;
+
   /// It has begun and waits for the next press, or goes on by itself.
   bool get on => busy || have > 0;
 
   @override
   bool operator ==(Object other) =>
-      other is ModeRun && other.busy == busy && other.have == have && other.want == want && other.done == done;
+      other is ModeRun &&
+      other.busy == busy &&
+      other.have == have &&
+      other.want == want &&
+      other.done == done &&
+      other.ends == ends;
   @override
-  int get hashCode => Object.hash(busy, have, want, done);
+  int get hashCode => Object.hash(busy, have, want, done, ends);
 }
 
 class ModeRuns extends Notifier<ModeRun> {

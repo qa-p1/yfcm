@@ -61,12 +61,12 @@ Future<void> _take(Ref ref, List<RowStep> steps, {required bool focus, required 
   final at = DateTime.now();
   final recipe = shooter.recipeNow(at: at);
   if (recipe == null) return;
-  run.put(ModeRun(busy: true, want: steps.length));
+  run.put(ModeRun(busy: true, want: steps.length, ends: false));
   Directory? folder;
   try {
     folder = shots.folder(at: at);
     final all = await shooter.takeMany(folder.path, steps, (have) {
-      if (ref.mounted) run.put(ModeRun(busy: true, have: have, want: steps.length));
+      if (ref.mounted) run.put(ModeRun(busy: true, have: have, want: steps.length, ends: false));
     });
     if (all.isEmpty) throw YfTrouble(Trouble.photoFailed, 'no picture came');
     Recipe turned(Taken t) {

@@ -10,8 +10,9 @@ import 'capture.dart';
 /// A camera for machines that have none, with `YFCM_FAKE=1`. It plays the scenes of `test/scenes`, or of `YFCM_SCENES`.
 /// `YFCM_SCENE` picks one: 0 day, 1 night, 2 sea.
 class FakeCapture implements Capture, ProCapture {
-  FakeCapture({String? scenes, this.scene = 0})
-    : folder = scenes ?? Platform.environment['YFCM_SCENES'] ?? 'test/scenes';
+  FakeCapture({String? scenes, int? scene})
+    : folder = scenes ?? Platform.environment['YFCM_SCENES'] ?? 'test/scenes',
+      scene = scene ?? int.tryParse(Platform.environment['YFCM_SCENE'] ?? '') ?? 0;
 
   final String folder;
   final int scene;

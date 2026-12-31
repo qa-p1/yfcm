@@ -274,6 +274,17 @@ void main() {
     await rest(t);
   });
 
+  testWidgets('a row that is on its way shows no button to stop it, because it cannot', (t) async {
+    await open(t);
+    ref.read(runProvider.notifier).put(const ModeRun(busy: true, want: 3, ends: false));
+    await t.pump();
+    expect(find.bySemanticsLabel('Hold still'), findsOneWidget);
+    ref.read(runProvider.notifier).end();
+    await t.pump();
+    expect(find.bySemanticsLabel('Take a photo'), findsOneWidget);
+    await rest(t);
+  });
+
   testWidgets('where the phone joins by itself, night is one photo of it', (t) async {
     await open(t, settings: const {'photoKind': 'night'});
     await t.tap(find.bySemanticsLabel('Take a photo'));

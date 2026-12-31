@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 
@@ -69,7 +70,8 @@ class NativeCapture implements Capture, ProCapture {
   Map<String, Object?> _args(CaptureSettings s) => {
     'side': _lens!.side.name,
     'lens': _lens!.id,
-    'fixed': s.natural || s.pro.oneLens || s.pro.kind == PhotoKind.natural,
+    // Nobody says which lens a RAW came from when the device joins several, and 10 bits are made of a RAW.
+    'fixed': s.natural || s.pro.oneLens || s.pro.wantsRaw || s.pro.format == PhotoFormat.heif10,
     'zoom': s.zoom,
     'ev': s.ev,
     'flash': s.flash.name,
@@ -109,13 +111,7 @@ class NativeCapture implements Capture, ProCapture {
     await _door.invokeMethod<void>('set', said);
   }
 
-  /// Natural leaves the dark to the device, which joins several there. A RAW that was asked for by name comes always.
-  bool get _raw {
-    final s = _last;
-    if (s == null || !_now.raw) return false;
-    final named = s.pro.format == PhotoFormat.raw || s.pro.format == PhotoFormat.both;
-    return named || ((s.natural || s.pro.kind == PhotoKind.natural) && !_now.dark);
-  }
+  bool get _raw => _now.raw && (_last?.pro.wantsRaw ?? false);
 
   Taken _taken(Map<Object?, Object?> m) =>
       Taken(m['path']! as String, raw: m['raw'] as String?, quarters: (m['quarters'] as int?) ?? 0);
@@ -172,7 +168,11 @@ class NativeCapture implements Capture, ProCapture {
   Future<Taken> take(String folder) async {
     try {
       final m = await _door.invokeMapMethod<String, Object?>('take', {'folder': folder, 'raw': _raw});
-      return _taken(m!);
+      final t = _taken(m!);
+      final raw = t.raw;
+      if (raw == null || raw == t.path || !_last!.pro.onlyRaw) return t;
+      await File(t.path).delete();
+      return Taken(raw, quarters: t.quarters);
     } on PlatformException catch (e) {
       throw YfTrouble(e.code == 'full' ? Trouble.diskFull : Trouble.photoFailed, e);
     }

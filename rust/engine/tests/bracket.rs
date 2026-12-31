@@ -101,6 +101,30 @@ fn the_same_light_three_times_changes_nothing() {
     assert!(off < 6.0, "{off}");
 }
 
+/// Night: six pictures with noise, each a little moved, are one with much less of it.
+#[test]
+fn six_pictures_of_the_night_have_less_noise_than_one() {
+    let world = scene("sea");
+    let mut dice = 7u32;
+    let mut noisy = |by: [f32; 2]| {
+        let mut p = taken(&world, 0.6, by, |_, _| None).as_light().to_vec();
+        for c in p.as_chunks_mut::<4>().0 {
+            for v in &mut c[..3] {
+                dice = dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let n = (dice >> 16) as f32 / 65535.0 - 0.5;
+                *v = f16::from_f32((v.to_f32() + n * 0.12).max(0.0));
+            }
+        }
+        Photo::screen(W, H, Photo::light(W, H, p).as_screen())
+    };
+    let shots: Vec<_> = (0..6).map(|i| noisy([i as f32 * 1.7 - 4.0, 3.0 - i as f32 * 1.1])).collect();
+    let all = bracket(6, &mut |i| shots.get(i).cloned(), &[1.0; 6]).unwrap();
+    // Sky, where nothing but the noise can have lines.
+    let sky = [120, 40, 420, 160];
+    println!("{} {}", detail(&shots[0], sky), detail(&all, sky));
+    assert!(detail(&all, sky) < detail(&shots[0], sky) * 0.55, "{} {}", detail(&all, sky), detail(&shots[0], sky));
+}
+
 #[test]
 fn somebody_who_walks_on_is_there_once() {
     let world = scene("day");

@@ -250,6 +250,27 @@ void main() {
     await rest(t);
   });
 
+  testWidgets('night joins several pictures where the phone does not', (t) async {
+    await open(t, settings: const {'photoKind': 'night'}, with_: ProCamera(joinsNight: true));
+    await t.tap(find.bySemanticsLabel('Take a photo'));
+    await onDisk(t);
+    expect(camera.steps.length, 6);
+    expect(camera.steps.every((s) => s.ev == 0 && s.focus == null), true);
+    final shot = ref.read(shotsProvider).single;
+    final recipe = await t.runAsync(shot.recipe);
+    final layers = recipe!.rest['layers'] as Map<String, Object?>;
+    expect((layers['kind'], (layers['pictures']! as List).length), ('bracket', 5));
+    await rest(t);
+  });
+
+  testWidgets('where the phone joins by itself, night is one photo of it', (t) async {
+    await open(t, settings: const {'photoKind': 'night'});
+    await t.tap(find.bySemanticsLabel('Take a photo'));
+    await onDisk(t);
+    expect((camera.steps.length, camera.taken), (0, 1));
+    await rest(t);
+  });
+
   testWidgets('a row of distances kept apart is one shot for each, also with a camera that takes them singly', (
     t,
   ) async {

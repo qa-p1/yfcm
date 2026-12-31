@@ -39,6 +39,7 @@ class ProCan {
     this.formats = const {},
     this.sizes = const [],
     this.closeUp = false,
+    this.joinsNight = false,
   });
 
   factory ProCan.read(Object? m) => m is! Map
@@ -56,6 +57,7 @@ class ProCan {
           formats: _some(PhotoFormat.values, m['formats']),
           sizes: [for (final s in (m['sizes'] as List?) ?? const []) (s as num).toInt()],
           closeUp: m['closeUp'] == true,
+          joinsNight: m['joinsNight'] == true,
         );
 
   final (double, double)? iso;
@@ -78,6 +80,9 @@ class ProCan {
   /// Megapixels, the smallest first.
   final List<int> sizes;
   final bool closeUp;
+
+  /// The device joins nothing in the dark by itself, so yfcm takes several pictures and joins them.
+  final bool joinsNight;
 
   bool get aperture => apertures.length > 1;
 
@@ -125,6 +130,9 @@ class ProAsk {
   final bool oneLens;
 
   bool get wantsRaw => kind == PhotoKind.natural || format == PhotoFormat.raw || format == PhotoFormat.both;
+
+  /// The RAW is the photo, and nothing is kept beside it.
+  bool get onlyRaw => format != PhotoFormat.both && wantsRaw;
 
   /// Both are held, so the light does not change by itself any more.
   bool get heldLight => iso != null && shutter != null;

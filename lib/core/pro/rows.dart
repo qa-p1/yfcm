@@ -45,13 +45,18 @@ List<RowStep> stepsOf(Map<String, Object?> settings) {
 }
 
 /// Takes a row of pictures, and makes one shot of them or one of each.
-Future<void> takeRow(Ref ref) async {
+Future<void> takeRow(Ref ref) {
+  final settings = ref.read(settingsProvider);
+  return _take(ref, stepsOf(settings), focus: settings.pick(rowWhat) == 'focus', joins: settings.pick(rowJoins));
+}
+
+/// The same picture several times, so that its noise goes away when they are joined.
+Future<void> takeNight(Ref ref) => _take(ref, List.filled(6, const RowStep()), focus: false, joins: true);
+
+Future<void> _take(Ref ref, List<RowStep> steps, {required bool focus, required bool joins}) async {
   final run = ref.read(runProvider.notifier);
   if (ref.read(runProvider).busy) return;
-  final settings = ref.read(settingsProvider);
   final shooter = ref.read(shooterProvider.notifier);
-  final steps = stepsOf(settings);
-  final focus = settings.pick(rowWhat) == 'focus', joins = settings.pick(rowJoins);
   final many = ManyShots(ref), shots = ref.read(shotsProvider.notifier);
   final at = DateTime.now();
   final recipe = shooter.recipeNow(at: at);

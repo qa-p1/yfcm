@@ -107,16 +107,25 @@ internal class Lenses(private val cams: List<Cam>) {
 internal object Sizes {
     /**
      * Sizes for photos, the best first: four to three, and the largest up to 17 megapixels. Larger ones have no more
-     * detail in most phones, but take long and do not merge well in the dark.
+     * detail in most phones, but take long and do not merge well in the dark. With [want] megapixels that size is first.
      */
-    fun photo(sizes: List<Pair<Int, Int>>): List<Pair<Int, Int>> =
+    fun photo(sizes: List<Pair<Int, Int>>, want: Int = 0): List<Pair<Int, Int>> =
         sizes.sortedWith(
             compareBy(
+                { if (want > 0 && fourThirds(it) && large(it) == want) 0 else 1 },
                 { (w, h) -> if (abs(max(w, h).toDouble() / min(w, h) - 4.0 / 3) < 0.02) 0 else 1 },
                 { (w, h) -> if (w.toLong() * h <= 17_000_000L) 0 else 1 },
                 { (w, h) -> (w.toLong() * h).let { if (it <= 17_000_000L) -it else it } },
             ),
         )
+
+    private fun large(s: Pair<Int, Int>): Int = (s.first.toLong() * s.second / 1_000_000).toInt()
+    private fun fourThirds(s: Pair<Int, Int>) =
+        abs(max(s.first, s.second).toDouble() / max(1, min(s.first, s.second)) - 4.0 / 3) < 0.02
+
+    /** The sizes that a person can choose between, the smallest first. */
+    fun megapixels(sizes: List<Pair<Int, Int>>): List<Int> =
+        sizes.filter(::fourThirds).map(::large).filter { it >= 5 }.distinct().sorted()
 
     /**
      * How many pictures a second to ask for: 60 when the phone is [quick] enough and 30 else, and as slow as 15 when it is

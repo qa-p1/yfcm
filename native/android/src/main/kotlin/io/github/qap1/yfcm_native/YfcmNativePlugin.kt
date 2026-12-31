@@ -36,6 +36,7 @@ class YfcmNativePlugin :
     private lateinit var states: EventChannel
     private lateinit var tilt: EventChannel
     private lateinit var shake: EventChannel
+    private lateinit var sway: EventChannel
     private lateinit var cameras: Cameras
     private lateinit var camera: CameraSession
     private lateinit var photos: Photos
@@ -72,6 +73,7 @@ class YfcmNativePlugin :
         states = EventChannel(binding.binaryMessenger, "yfcm/states").also { it.setStreamHandler(this) }
         tilt = EventChannel(binding.binaryMessenger, "yfcm/tilt").also { it.setStreamHandler(Tilt(context)) }
         shake = EventChannel(binding.binaryMessenger, "yfcm/shake").also { it.setStreamHandler(Shake(context)) }
+        sway = EventChannel(binding.binaryMessenger, "yfcm/steady").also { it.setStreamHandler(Sway(context)) }
         photos = Photos(context, binding.binaryMessenger, work, main)
         // Both save time for the first picture.
         work.execute { cameras.lenses }
@@ -89,6 +91,7 @@ class YfcmNativePlugin :
         states.setStreamHandler(null)
         tilt.setStreamHandler(null)
         shake.setStreamHandler(null)
+        sway.setStreamHandler(null)
         sink = null
         work.shutdown()
     }
@@ -145,6 +148,14 @@ class YfcmNativePlugin :
             "take" -> camera.photo(call.argument<String>("folder") ?: "", call.argument<Boolean>("raw") ?: false) { files, why ->
                 if (files != null) result.success(files) else result.error(why ?: "failed", null, null)
             }
+            "row" -> camera.row(call.argument<String>("folder") ?: "", call.argument<List<Map<String, Any?>>>("steps") ?: emptyList()) { all, why ->
+                if (all != null) result.success(all) else result.error(why ?: "failed", null, null)
+            }
+            "grey" -> result.success(camera.grey(call.arguments as? List<*> ?: emptyList<Any>()))
+            "keys" -> {
+                Keys.on = call.arguments as? Boolean ?: true
+                result.success(null)
+            }
             "close" -> camera.close { result.success(null) }
             "facts" -> {
                 val now = camera.facts()
@@ -182,8 +193,9 @@ class YfcmNativePlugin :
         main.post { said.fold({ result.success(it) }, { result.error("failed", it.message, null) }) }
     }
 
-    private fun lenses(): List<Map<String, Any>> {
+    private fun lenses(): List<Map<String, Any?>> {
         val all = cameras.lenses
+        val near = cameras.near()
         return all.all.map {
             mapOf(
                 "id" to it.id,
@@ -195,6 +207,10 @@ class YfcmNativePlugin :
                 "raw" to Choice(it.cam, it.ratio, 1.0).raw,
                 "maxZoom" to all.most(it.cam.side),
                 "name" to "",
+                "pro" to cameras.hands(it.cam.id)?.words(
+                    closeUp = it.cam.side == Lenses.BACK && near != null,
+                    rawHere = Choice(it.cam, it.ratio, 1.0).raw,
+                ),
             )
         }
     }

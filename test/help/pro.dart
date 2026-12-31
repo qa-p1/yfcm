@@ -10,11 +10,14 @@ import 'camera.dart';
 
 /// A camera for tests that can do everything by hand, and writes down what it was asked.
 class ProCamera extends TestCamera implements ProCapture {
-  ProCamera({this.rows = true, this.quarters = 0});
+  ProCamera({this.rows = true, this.quarters = 0, this.joinsNight = false});
 
   /// It takes several pictures with one press.
   final bool rows;
   final int quarters;
+
+  /// Night needs help from yfcm.
+  final bool joinsNight;
   final keysOn = <bool>[];
   final offered = <(List<String>, int)>[];
   final steps = <RowStep>[];
@@ -36,10 +39,18 @@ class ProCamera extends TestCamera implements ProCapture {
   );
 
   @override
-  Future<List<Lens>> lenses() async => const [
-    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, raw: true, maxZoom: 15, pro: can),
-    Lens(id: 'ultra', side: Side.back, factor: 0.5, pro: can),
-    Lens(id: 'front', side: Side.front, factor: 1),
+  Future<List<Lens>> lenses() async => [
+    Lens(
+      id: 'wide',
+      side: Side.back,
+      factor: 1,
+      flash: true,
+      raw: true,
+      maxZoom: 15,
+      pro: joinsNight ? const ProCan(kinds: {...PhotoKind.values}, joinsNight: true) : can,
+    ),
+    const Lens(id: 'ultra', side: Side.back, factor: 0.5, pro: can),
+    const Lens(id: 'front', side: Side.front, factor: 1),
   ];
 
   @override

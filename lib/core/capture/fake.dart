@@ -61,6 +61,7 @@ class FakeCapture implements Capture, ProCapture {
     formats: {PhotoFormat.usual},
     sizes: [3, 12],
     closeUp: true,
+    joinsNight: true,
   );
 
   FakeShape _shaped({bool? flash, double? ev, double? near}) {

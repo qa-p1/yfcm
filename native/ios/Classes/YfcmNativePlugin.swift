@@ -12,6 +12,8 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private let camera = CameraSession()
   private var sink: FlutterEventSink?
   private var buttons: Any?
+  /// The buttons belong to the shutter while the camera page is in front.
+  private var keys = true
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     Opener.start()
@@ -23,6 +25,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     FlutterEventChannel(name: "yfcm/states", binaryMessenger: registrar.messenger()).setStreamHandler(me)
     FlutterEventChannel(name: "yfcm/tilt", binaryMessenger: registrar.messenger()).setStreamHandler(Tilt())
     FlutterEventChannel(name: "yfcm/shake", binaryMessenger: registrar.messenger()).setStreamHandler(Shake())
+    FlutterEventChannel(name: "yfcm/steady", binaryMessenger: registrar.messenger()).setStreamHandler(Sway())
   }
 
   private init(_ registrar: FlutterPluginRegistrar) {
@@ -65,6 +68,18 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       camera.photo(args["folder"] as? String ?? "", raw: args["raw"] as? Bool ?? false) { files, why in
         result(files ?? FlutterError(code: why ?? "failed", message: nil, details: nil))
       }
+    case "row":
+      camera.row(args["folder"] as? String ?? "", args["steps"] as? [[String: Any]] ?? []) { all, why in
+        result(all ?? FlutterError(code: why ?? "failed", message: nil, details: nil))
+      }
+    case "grey": camera.grey(call.arguments as? [Double] ?? []) { result($0) }
+    case "keys":
+      keys = call.arguments as? Bool ?? true
+      if #available(iOS 17.2, *) { (buttons as? AVCaptureEventInteraction)?.isEnabled = keys }
+      result(nil)
+    case "offer":
+      camera.offer(args["names"] as? [String] ?? [], now: args["now"] as? Int ?? 0)
+      result(nil)
     case "close": camera.close { DispatchQueue.main.async { result(nil) } }
     case "facts": camera.facts { result($0) }
     case "memory": result(Self.memory())
@@ -94,6 +109,7 @@ public class YfcmNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       default: self?.sink?(["button": "cancel"])
       }
     }
+    press.isEnabled = keys
     view.addInteraction(press)
     buttons = press
   }

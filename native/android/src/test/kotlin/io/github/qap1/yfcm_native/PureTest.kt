@@ -6,6 +6,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.ByteBuffer
 
 class TurnsTest {
     @Test
@@ -172,5 +173,113 @@ class SizesTest {
         assertTrue(much!! in 0.3..1.0)
         // Walking is not strong enough.
         assertNull(s.push(3f, -4f, 0f, 9_300_000_000L))
+    }
+}
+
+class WhiteTest {
+    // A sensor that sees like the eye with a little of its neighbours, once under a lamp and once by day.
+    private val lamp = Measured(2856.0, doubleArrayOf(1.1, -0.3, -0.1, -0.4, 1.3, 0.1, -0.05, 0.2, 0.55), D50)
+    private val day = Measured(6504.0, doubleArrayOf(1.0, -0.35, -0.1, -0.45, 1.35, 0.1, -0.1, 0.25, 0.6), D50)
+    private val white = White(day, lamp)
+
+    @Test
+    fun `a warm lamp needs more blue and a blue sky more red`() {
+        val warm = white.gains(2800.0, 0.0)
+        val cold = white.gains(8000.0, 0.0)
+        assertTrue(warm.blue > cold.blue)
+        assertTrue(cold.red > warm.red)
+        // A light with green in it gets less green, which is more of the two others.
+        val green = white.gains(5000.0, 60.0)
+        val plain = white.gains(5000.0, 0.0)
+        assertTrue(green.red > plain.red && green.blue > plain.blue)
+    }
+
+    @Test
+    fun `daylight stands where the books say`() {
+        val (x, y, z) = White.light(6504.0, 0.0).toList()
+        assertEquals(0.3135, x / (x + y + z), 0.002)
+        assertEquals(0.3237, y / (x + y + z), 0.002)
+    }
+
+    @Test
+    fun `gains lead back to their light`() {
+        for (kelvin in listOf(2300.0, 3200.0, 5500.0, 9000.0)) for (tint in listOf(-50.0, 0.0, 30.0)) {
+            val (k, t) = white.find(white.gains(kelvin, tint))
+            assertEquals("$kelvin $tint", 1e6 / kelvin, 1e6 / k, 2.0)
+            assertEquals("$kelvin $tint", tint, t, 4.0)
+        }
+    }
+
+    @Test
+    fun `a grey card becomes grey`() {
+        val now = white.gains(6500.0, 0.0)
+        val table = white.colours(6500.0)!!
+        // What a card under a lamp of 3000 K looks like with the white of daylight.
+        val card = White.light(3000.0, 10.0)
+        val seen = White.times(day.sensor.indices.map { i -> lamp.sensor[i] * 0.93 + day.sensor[i] * 0.07 }.toDoubleArray(), card)
+        val balanced = doubleArrayOf(seen[0] * now.red * 0.2, seen[1] * 0.2, seen[2] * now.blue * 0.2)
+        val (k, _) = white.grey(White.times(table, balanced), now, table)!!
+        assertEquals(1e6 / 3000, 1e6 / k, 12.0)
+        assertNull("in the dark", white.grey(doubleArrayOf(0.001, 0.001, 0.001), now, table))
+        assertNull("burnt out", white.grey(doubleArrayOf(1.0, 1.0, 1.0), now, table))
+    }
+
+    @Test
+    fun `tables turn around`() {
+        val m = lamp.sensor
+        val one = White.times9(m, White.turned(m)!!)
+        for (i in 0..8) assertEquals(if (i % 4 == 0) 1.0 else 0.0, one[i], 1e-9)
+        assertNull(White.turned(DoubleArray(9) { 1.0 }))
+    }
+
+    private companion object {
+        val D50 = doubleArrayOf(0.60, 0.25, 0.11, 0.25, 0.70, 0.05, 0.02, 0.10, 0.70)
+    }
+}
+
+class BrightTest {
+    @Test
+    fun `only the wanted part counts`() {
+        val y = ByteBuffer.allocate(100 * 80)
+        for (i in 0 until 80) for (k in 0 until 100) y.put(i * 100 + k, if (k < 50) 0 else -1)
+        assertEquals(0.5, Bright.of(y, 100, 100, 80, doubleArrayOf(0.0, 0.0, 1.0, 1.0)), 0.02)
+        assertEquals(1.0, Bright.of(y, 100, 100, 80, doubleArrayOf(0.6, 0.4, 0.9, 0.6)), 0.001)
+        assertEquals(0.0, Bright.of(y, 100, 100, 80, doubleArrayOf(0.1, 0.4, 0.4, 0.6)), 0.001)
+    }
+}
+
+class SplitTest {
+    private val time = 1e-4..0.1
+    private val iso = 50.0..3200.0
+
+    @Test
+    fun `light goes into the time first and then into the iso`() {
+        assertEquals(1 / 50.0 to 100.0, Exposure.lit(1 / 100.0, 100.0, 1.0, time, iso))
+        val (t, i) = Exposure.lit(1 / 20.0, 100.0, 2.0, time, iso)
+        assertEquals(0.1, t, 1e-9)
+        assertEquals(200.0, i, 1e-6)
+        val (dark, low) = Exposure.lit(1.5e-4, 200.0, -2.0, time, iso)
+        assertEquals(1e-4, dark, 1e-12)
+        assertEquals(75.0, low, 1e-6)
+    }
+
+    @Test
+    fun `the screen gets a long exposure as a short one with more iso`() {
+        assertEquals(1 / 60.0 to 400.0, Exposure.shown(1 / 60.0, 400.0, iso))
+        val (t, i) = Exposure.shown(2.0, 50.0, iso)
+        assertEquals(0.2, t, 1e-9)
+        assertEquals(500.0, i, 1e-6)
+    }
+}
+
+class MegapixelTest {
+    private val all = listOf(4000 to 3000, 8000 to 6000, 4096 to 3072, 1920 to 1080, 2048 to 1536, 12000 to 9000)
+
+    @Test
+    fun `sizes are said once, and the wanted one comes first`() {
+        assertEquals(listOf(12, 48, 108), Sizes.megapixels(all))
+        assertEquals(4096 to 3072, Sizes.photo(all).first())
+        assertEquals(8000 to 6000, Sizes.photo(all, 48).first())
+        assertEquals("one that is not there", 4096 to 3072, Sizes.photo(all, 50).first())
     }
 }

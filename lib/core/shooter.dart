@@ -23,6 +23,7 @@ import 'looks.dart';
 import 'modes.dart';
 import 'noted.dart';
 import 'pro/by_hand.dart';
+import 'pro/rows.dart' show takeNight;
 import 'pro/steady.dart';
 import 'recipe.dart';
 import 'settings.dart';
@@ -607,6 +608,8 @@ class Shooter extends Notifier<Shooting> {
     final own = ref.read(modeProvider).press;
     if (own != null) {
       unawaited(own(ref.read(_pressRef)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+    } else if (row <= 1 && state.can.joinsNight && ref.read(askProvider).kind == PhotoKind.night) {
+      unawaited(takeNight(ref.read(_pressRef)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
     } else {
       unawaited(row > 1 ? _row(row) : shoot());
     }
@@ -675,7 +678,9 @@ class Shooter extends Notifier<Shooting> {
             pro: s.focus == null ? null : usual.pro.copyWith(focus: () => s.focus),
           ),
         );
-        if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 450));
+        if (i > 0 && (s.ev != steps[i - 1].ev || s.focus != steps[i - 1].focus)) {
+          await Future<void>.delayed(const Duration(milliseconds: 450));
+        }
         final into = i == 0 ? folder : p.join(folder, 'next-$i');
         await Directory(into).create(recursive: true);
         var t = await capture.take(into);

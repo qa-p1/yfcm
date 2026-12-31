@@ -5,6 +5,7 @@
 //! free of trouble. The codecs of the other systems stand behind the same trait in the bridge.
 mod ears;
 mod jpegs;
+mod motion;
 mod mp4;
 mod nal;
 mod packed;
@@ -16,6 +17,7 @@ mod voice;
 
 pub use ears::{Ears, Fit, Hearing, Levels};
 pub use jpegs::{Jpegs, frame_jpeg, jpeg_frame};
+pub use motion::motion_photo;
 pub use mp4::{Mp4, Sample, Track, TrackKind};
 pub use nal::{avcc, hvcc, lengths};
 pub use packed::Packed;

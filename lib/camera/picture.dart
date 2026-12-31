@@ -136,6 +136,7 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                   const HelpLayer(),
                   if (grid != 'off') IgnorePointer(child: CustomPaint(painter: GridPainter(grid))),
                   if (level && runs) const IgnorePointer(child: _Level()),
+                  const IgnorePointer(child: BurstCount()),
                   // A film that came out of a held shutter, in a mode that takes photos.
                   if (!ref.watch(modeProvider).films && ref.watch(filmingProvider))
                     const IgnorePointer(child: FilmOver()),

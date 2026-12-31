@@ -42,6 +42,10 @@ Future<FilmMade> filmSlowed({
   required FilmRamp ramp,
 }) => RustLib.instance.api.crateApiPlayFilmSlowed(from: from, to: to, plan: plan, ramp: ramp);
 
+/// Puts the film of its moment (an MP4) behind a finished JPEG, so that phones with Android show both in one file.
+Future<void> motionPhoto({required String photo, required String film, required String to, required double moment}) =>
+    RustLib.instance.api.crateApiPlayMotionPhoto(photo: photo, film: film, to: to, moment: moment);
+
 /// What a film is, out of its file.
 class FilmFacts {
   final int wide;

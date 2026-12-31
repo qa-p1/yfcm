@@ -8,7 +8,7 @@ use std::{
 
 use yfcm_engine::{FileMix, Grab, Live, Source};
 use yfcm_film::{
-    FilmError, Mix, Nv12, Planes, Spec, Voice, Voicing, Written, frame_jpeg, from_rgba, jpeg_frame, to_rgba,
+    FilmError, LiveMark, Mix, Nv12, Planes, Spec, Voice, Voicing, Written, frame_jpeg, from_rgba, jpeg_frame, to_rgba,
 };
 
 use super::{Order, mic};
@@ -209,6 +209,7 @@ fn write(memory: &Mutex<Memory>, s: &Save, fps: f64) -> Result<Saved, FilmError>
             heard.push(usize::try_from(at + c).ok().and_then(|i| sound.get(i)).copied().unwrap_or(0.0));
         }
     }
+    let moment = step(s.at.as_secs_f64()).clamp(0.0, step(last));
     let film = |order: &Order, looked: bool| -> Result<Written, FilmError> {
         let mut film = None;
         let mut last = -1.0;
@@ -221,7 +222,9 @@ fn write(memory: &Mutex<Memory>, s: &Save, fps: f64) -> Result<Saved, FilmError>
             last = time;
             let p = jpeg_frame(data)?;
             if film.is_none() {
-                let spec = Spec { wide: p.wide, high: p.high, fps, ..order.spec.clone() };
+                // A live photo says which second of its film the photo is.
+                let live = order.spec.live.clone().map(|l| LiveMark { still: moment, ..l });
+                let spec = Spec { wide: p.wide, high: p.high, fps, live, ..order.spec.clone() };
                 let mut f = open_writer(&order.path, &spec)?;
                 if let Some(s_) = spec.sound {
                     let mut x = heard.clone();
@@ -240,7 +243,7 @@ fn write(memory: &Mutex<Memory>, s: &Save, fps: f64) -> Result<Saved, FilmError>
     };
     let looked = s.looked.as_ref().map(|o| film(o, true)).transpose()?;
     let plain = s.plain.as_ref().map(|o| film(o, false)).transpose()?;
-    Ok(Saved { looked, plain, moment: step(s.at.as_secs_f64()).clamp(0.0, step(last)) })
+    Ok(Saved { looked, plain, moment })
 }
 
 /// From the colours of a photo to those of a film, when the codec wants them.

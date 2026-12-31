@@ -121,6 +121,7 @@ class Shot {
   Shot copyWith({
     String? camera,
     String? original,
+    String? film,
     double? ratio,
     bool? heart,
     List<String>? albums,
@@ -134,7 +135,7 @@ class Shot {
     taken: taken,
     original: original ?? this.original,
     raw: raw,
-    film: film,
+    film: film ?? this.film,
     camera: camera ?? this.camera,
     ratio: ratio ?? this.ratio,
     heart: heart ?? this.heart,
@@ -154,6 +155,8 @@ class Shot {
       other.heart == heart &&
       other.gone == gone &&
       other.camera == camera &&
+      other.film == film &&
+      other.original == original &&
       other.ratio == ratio &&
       listEquals(other.albums, albums) &&
       mapEquals(other.rest, rest);
@@ -281,6 +284,7 @@ class Shots extends Notifier<List<Shot>> {
       original: photo.first,
       raw: photo.first.endsWith('.dng') ? null : photo.where((n) => n.endsWith('.dng')).firstOrNull,
       camera: camera,
+      film: names.where((n) => n == 'live.mov' || n == 'live.mp4').firstOrNull,
       ratio: ratio,
       rest: {
         if (page) 'page': camera,

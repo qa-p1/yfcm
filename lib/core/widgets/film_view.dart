@@ -110,7 +110,7 @@ class FilmBar extends ConsumerWidget {
               Text(clockWords(now.now.at), style: style),
               const SizedBox(width: 8),
               Expanded(
-                child: _Line(
+                child: FilmLine(
                   part: part,
                   says: (v) => '${clockWords(v * long)} of ${clockWords(long)}',
                   onChanged: (v) => unawaited(play.seek(v)),
@@ -147,8 +147,8 @@ class _Icon extends StatelessWidget {
 }
 
 /// Where the film stands. A finger pulls it, and arrows do too.
-class _Line extends StatelessWidget {
-  const _Line({required this.part, required this.says, required this.onChanged});
+class FilmLine extends StatelessWidget {
+  const FilmLine({super.key, required this.part, required this.says, required this.onChanged});
   final double part;
   final String Function(double) says;
   final ValueChanged<double> onChanged;
@@ -368,4 +368,26 @@ class _SlowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SlowPainter old) => old.part != part || old.times != times || old.ink != ink;
+}
+
+/// A photo with the moment around it: it moves as long as a finger rests on it, and once when its button is pressed.
+class MomentPicture extends ConsumerWidget {
+  const MomentPicture(this.shot, {super.key, required this.still});
+  final Shot shot;
+  final Widget still;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(filmPlayProvider(shot.id));
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        still,
+        if (now.player case final player?)
+          IgnorePointer(
+            child: AnimatedOpacity(duration: pace(context, 180), opacity: now.now.on ? 1 : 0, child: player.view),
+          ),
+      ],
+    );
+  }
 }

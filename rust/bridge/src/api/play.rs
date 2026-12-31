@@ -120,3 +120,10 @@ pub fn film_slowed(from: String, to: String, plan: FilmPlan, ramp: FilmRamp) -> 
         .map(FilmMade::from)
         .map_err(|e| e.to_string())
 }
+
+/// Puts the film of its moment (an MP4) behind a finished JPEG, so that phones with Android show both in one file.
+pub fn motion_photo(photo: String, film: String, to: String, moment: f64) -> Result<(), String> {
+    let read = |p: &str| std::fs::read(p).map_err(|e| e.to_string());
+    let both = yfcm_film::motion_photo(&read(&photo)?, &read(&film)?, moment).map_err(|e| e.to_string())?;
+    yfcm_engine::save(Path::new(&to), &both).map_err(|e| e.to_string())
+}

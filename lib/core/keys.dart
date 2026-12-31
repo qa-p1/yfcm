@@ -56,7 +56,7 @@ enum YfKey {
 
   nextPhoto(KeyPlace.photo, 'Next', [LogicalKeyboardKey.arrowRight]),
   photoBefore(KeyPlace.photo, 'Before', [LogicalKeyboardKey.arrowLeft]),
-  play(KeyPlace.photo, 'Play a film, or stop it', [LogicalKeyboardKey.space]),
+  play(KeyPlace.photo, 'Play a film or a live photo', [LogicalKeyboardKey.space]),
   heart(KeyPlace.photo, 'Heart', [LogicalKeyboardKey.keyH]),
   details(KeyPlace.photo, 'Details', [LogicalKeyboardKey.keyI]),
   edit(KeyPlace.photo, 'Edit', [LogicalKeyboardKey.keyE]),

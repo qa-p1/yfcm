@@ -15,6 +15,7 @@ import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/errors.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/film/films.dart';
+import 'package:yfcm/core/film/plays.dart';
 import 'package:yfcm/core/film/reel.dart';
 import 'package:yfcm/core/live.dart';
 import 'package:yfcm/core/modes.dart';
@@ -258,6 +259,29 @@ void main() {
     await t.tap(find.bySemanticsLabel('End the time lapse'));
     await wait(t, 300);
     expect(roll().single.rest['lapse'], 60);
+    await rest(t);
+  });
+
+  testWidgets('a live photo is in the roll at once, and its moment comes after it', (t) async {
+    await open(t, settings: {'live': true});
+    expect(reel.staged, isNotNull);
+    expect(reel.staged!.high / reel.staged!.wide, closeTo(4 / 3, 0.01));
+    expect(reel.rings.last, 1.5);
+    await t.tapAt(t.getCenter(find.byType(Shutter)));
+    await wait(t, 300);
+    final shot = roll().single;
+    expect((shot.original, shot.film), ('original.jpg', 'live.mp4'));
+    expect(shot.lives, isTrue);
+    expect(shot.moment, 2);
+    expect(shot.rest['living'], isNull);
+    expect(reel.saves.single.order.plan.liveId, matches(RegExp(r'^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB]')));
+    // With another camera the look of the film would be wrong, so the photo stands still.
+    expect(shot.copyWith(camera: 'frost').lives, isFalse);
+    // A mode that makes one picture out of several keeps no moment.
+    ref.read(modeProvider.notifier).use(cameraModes.firstWhere((m) => m.id == 'double'));
+    await wait(t);
+    expect(reel.rings.last, 0);
+    expect(reel.staged, isNull);
     await rest(t);
   });
 

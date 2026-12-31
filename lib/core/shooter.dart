@@ -187,6 +187,13 @@ class Shooting {
   );
 }
 
+/// Makes the film around a photo, while its shot is already in the roll. What it says goes to the shot.
+typedef KeepMoment = Future<({String film, Map<String, Object?> facts})?> Function(
+  Directory folder,
+  Recipe recipe,
+  DateTime at,
+);
+
 /// The camera at work: it keeps the feed, the look and the settings together, and turns presses into shots.
 class Shooter extends Notifier<Shooting> {
   Capture get _capture => ref.read(captureProvider);
@@ -599,7 +606,12 @@ class Shooter extends Notifier<Shooting> {
 
   /// One more original for a shot that has some already, as a file in `folder`.
   Future<Taken> takeMore(String folder) async {
-    state = state.copyWith(presses: state.presses + 1, taking: state.taking + 1, trouble: () => null);
+    // Many photos in a second would make the picture flicker, and a burst shows its number.
+    state = state.copyWith(
+      presses: _quick ? state.presses : state.presses + 1,
+      taking: state.taking + 1,
+      trouble: () => null,
+    );
     try {
       await Directory(folder).create(recursive: true);
       return await _capture.take(folder);
@@ -609,6 +621,29 @@ class Shooter extends Notifier<Shooting> {
   }
 
   void say(Object? e, Trouble or) => _trouble(e, or);
+
+  /// Set while photos keep their moment.
+  KeepMoment? moment;
+
+  /// The film of a photo is there, or there is none. Only then the photo is handed to the photos of the system.
+  Future<void> _lives(String id, Future<({String film, Map<String, Object?> facts})?> keeping) async {
+    final made = await keeping;
+    if (!ref.mounted) return;
+    await ref
+        .read(shotsProvider.notifier)
+        .change(
+          id,
+          (s) => s.copyWith(
+            film: made?.film,
+            rest: {
+              for (final e in s.rest.entries)
+                if (e.key != 'living') e.key: e.value,
+              ...?made?.facts,
+            },
+          ),
+        );
+    if (ref.mounted) ref.read(darkroomProvider.notifier).finish(id);
+  }
 
   /// Takes one photo now, also while others are on their way. `more` goes into its recipe. One that `grows` gets more
   /// originals, so it is not handed to the photos of the system yet.
@@ -626,6 +661,7 @@ class Shooter extends Notifier<Shooting> {
     try {
       final folder = made = shots.folder(at: at);
       final taking = _capture.take(folder.path);
+      final keeping = grows ? null : moment?.call(folder, recipe, at);
       _nextSeed();
       final (taken, _) = await (taking, shots.noteDown(folder, recipe)).wait;
       final turned = taken.quarters.isOdd && ratio != 1;
@@ -643,12 +679,14 @@ class Shooter extends Notifier<Shooting> {
         camera: c.id,
         albums: [?ref.read(albumProvider)?.name],
         ratio: turned ? 1 / ratio : ratio,
-        rest: waitsFor(_settings, ref.read(shotsProvider), at),
+        rest: {...waitsFor(_settings, ref.read(shotsProvider), at), if (keeping != null) 'living': true},
         saved: grows,
       );
       await shots.add(shot);
+      if (keeping != null) unawaited(_lives(shot.id, keeping));
       if (ref.mounted) await endRolls(shots, ref.read(shotsProvider), _settings.pick(filmSetting).toInt());
-      if (ref.mounted && shot.rest.isEmpty && fades(c, _settings)) ref.read(fadingProvider.notifier).begin(shot.id);
+      if (ref.mounted && !shot.rest.containsKey('waits') && fades(c, _settings))
+        ref.read(fadingProvider.notifier).begin(shot.id);
       if (ref.mounted) ref.read(darkroomProvider.notifier).develop(shot.id);
       return shot;
     } on ParallelWaitError catch (e) {

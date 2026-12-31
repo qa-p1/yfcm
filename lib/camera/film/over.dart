@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../../core/burst.dart';
 import '../../core/film/choices.dart';
 import '../../core/film/films.dart';
 import '../../core/looks.dart';
@@ -58,6 +59,38 @@ class FilmOver extends ConsumerWidget {
             child: _Small(codeWords(code + (now.seconds * fpsOf(c, settings)).round(), fpsOf(c, settings))),
           ),
       ],
+    );
+  }
+}
+
+/// How many photos a burst has. It stands where the time of a film does.
+class BurstCount extends ConsumerWidget {
+  const BurstCount({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(burstProvider);
+    if (n == null) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Semantics(
+          liveRegion: true,
+          label: '$n photos',
+          excludeSemantics: true,
+          child: Turned(
+            quarters: ref.watch(shooterProvider.select((s) => s.capture.turned)),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: CameraColours.shade, borderRadius: BorderRadius.circular(999)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text('$n', style: YfType.numberSmall.copyWith(color: CameraColours.lamp, fontSize: 22)),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

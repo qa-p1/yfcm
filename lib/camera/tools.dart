@@ -7,11 +7,12 @@ import '../core/look/pieces.dart';
 import '../core/looks.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
+import 'film/tools.dart';
 import 'grid.dart';
 import 'more_tools.dart';
 
 /// The names of the tools in the top bar.
-const topBarSetting = Setting<List<Object?>>('topBar', ['flash', 'timer']);
+const topBarSetting = Setting<List<Object?>>('topBar', ['flash', 'live']);
 
 /// One thing that can be set on the camera page. The top bar and the controls show the same ones.
 class Tool {
@@ -222,6 +223,7 @@ final tools = <Tool>[
     choices: const {false: 'Off', true: 'On'},
     here: (s) => s.canNatural,
   ),
+  ...filmTools,
   ...moreTools,
 ];
 

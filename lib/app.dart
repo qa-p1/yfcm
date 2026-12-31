@@ -23,6 +23,7 @@ import 'desk/door.dart';
 import 'desk/keys_page.dart';
 import 'desk/shell.dart';
 import 'roll/grid_page.dart';
+import 'roll/moment_page.dart';
 import 'roll/roll_page.dart';
 import 'shelf/arrange.dart';
 import 'shelf/grow.dart';
@@ -58,6 +59,10 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(
         path: '/burst/:id',
         pageBuilder: (_, s) => _over(s, BurstPage(id: s.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/moment/:id',
+        pageBuilder: (_, s) => _over(s, MomentPage(id: s.pathParameters['id']!)),
       ),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(

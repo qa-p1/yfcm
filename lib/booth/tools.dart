@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/film/plays.dart';
+import '../core/files/share.dart';
 import '../core/moving.dart';
 import '../core/shots.dart';
 import '../core/slots.dart';
@@ -26,6 +28,13 @@ List<ShotTool> boothTools(Ref ref) {
       icon: Ph.pencilSimple,
       can: (s) => s.length == 1 && s.single.isPage,
       run: (context, ref, s) async => await context.push('/page?open=${s.single.id}'),
+    ),
+    ShotTool(
+      name: 'Only the film',
+      says: 'The moment around a live photo',
+      icon: Ph.filmStrip,
+      can: (s) => s.length == 1 && s.single.lives,
+      run: (context, ref, s) async => await shareFiles([s.single.filmPath]),
     ),
     ShotTool(
       name: 'Collage',

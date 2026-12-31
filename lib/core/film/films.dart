@@ -152,9 +152,11 @@ class Films extends Notifier<FilmNow> {
       ..listen(settingsProvider, (a, b) {
         const mine = <Setting<Object>>[
           filmSize, filmSpeed, filmTape, filmVoice, filmSteady, filmTone, filmGain, filmWind, filmEar, filmListen, //
-          holdUp, filmPack, filmRate, filmDisk,
+          holdUp, filmPack, filmRate, filmDisk, liveSetting,
         ];
         if (a == null || mine.any((s) => a.pick(s) != b.pick(s))) _again();
+        // Turning it on is the first real use of the microphone, so that is when the system may ask.
+        if (a != null && !a.pick(liveSetting) && b.pick(liveSetting)) unawaited(_hear(ask: true));
       });
     Future.microtask(_again);
     return const FilmNow();
@@ -175,6 +177,8 @@ class Films extends Notifier<FilmNow> {
   Future<void> _stage() async {
     final live = _s.live?.id;
     if (live == null) return;
+    if (_lives) return _stageMoment(live);
+    _shooter.moment = null;
     if (!ref.read(finderProvider).film) {
       if (!_staged || state.on || state.closing) return;
       _staged = false;
@@ -203,6 +207,97 @@ class Films extends Notifier<FilmNow> {
     await _reel.ring(live, seconds: keep, fps: min(30, fpsOf(c, _settings)), plainLongest: _size.long);
     if (_settings.pick(filmVoice) != 'none') await _hear(ask: false);
     _tick();
+  }
+
+  /// Photos keep the moment around them. Modes that make one picture out of several do not.
+  bool get _lives {
+    final mode = ref.read(modeProvider);
+    return _settings.pick(liveSetting) && !ref.read(finderProvider).film && !mode.films && mode.press == null;
+  }
+
+  static const _momentShort = 1080;
+
+  /// The live picture in the size of the small film around a photo, and its last seconds in memory.
+  Future<void> _stageMoment(int live) async {
+    if (state.on || state.closing || ref.read(chosenProvider) == null) return;
+    if (_feed != null) {
+      _feed = null;
+      await _hands.ready(null);
+    }
+    _staged = true;
+    final size = FilmSize.of(_s.ratio, _momentShort, turned: _s.capture.turned);
+    final stage = FilmStage(wide: size.wide, high: size.high, turned: _s.capture.turned, front: _s.isFront);
+    _reel.words(live);
+    await _reel.stage(live, stage, _shooter.recipeNow());
+    await _reel.ring(live, seconds: liveBefore, plainLongest: size.long);
+    if (!ref.mounted) return;
+    _hearing();
+    await _hear(ask: false);
+    if (ref.mounted) _shooter.moment = _lives ? moment : null;
+  }
+
+  /// The film around a photo that is taken now, with its look and without.
+  Future<({String film, Map<String, Object?> facts})?> moment(Directory folder, Recipe recipe, DateTime at) async {
+    final live = _s.live?.id;
+    if (live == null) return null;
+    try {
+      final kinds = await _reel.kinds();
+      final kind = kinds.first;
+      final ending = await _reel.ending(kind);
+      final mark = _mark();
+      final size = FilmSize.of(_s.ratio, _momentShort, turned: _s.capture.turned);
+      final looked = 'live.$ending', plain = 'live-plain.$ending';
+      final made = await _reel.save(
+        live,
+        ReelOrder(
+          looked: p.join(folder.path, looked),
+          plain: p.join(folder.path, plain),
+          plan: filmPlan(
+            wide: size.wide,
+            high: size.high,
+            kind: kind,
+            rate: state.hears ? 48000 : 0,
+            channels: 2,
+            taken: at,
+            camera: recipe.camera,
+            liveId: mark,
+          ),
+          plainLongest: size.long,
+          lapse: 1,
+          voice: 'clean',
+          hold: 0,
+        ),
+        before: liveBefore,
+        after: liveAfter,
+      );
+      final whole = made.looked;
+      if (whole == null || whole.frames < 2) return null;
+      return (
+        film: looked,
+        facts: <String, Object?>{
+          'mark': mark,
+          'moment': _short3(made.moment),
+          'seconds': _short3(whole.seconds),
+          'plain': plain,
+          'liveOf': recipe.camera,
+        },
+      );
+    } on Object catch (e) {
+      // The photo is safe. It is only a still one.
+      Log.say('moment', e);
+      return null;
+    }
+  }
+
+  final _dice = Random();
+
+  /// The name that ties a photo and its film together, a UUID as phones want it.
+  String _mark() {
+    final b = [for (var i = 0; i < 16; i++) _dice.nextInt(256)];
+    b[6] = b[6] & 0x0f | 0x40;
+    b[8] = b[8] & 0x3f | 0x80;
+    final x = [for (final v in b) v.toRadixString(16).padLeft(2, '0')].join().toUpperCase();
+    return [x.substring(0, 8), x.substring(8, 12), x.substring(12, 16), x.substring(16, 20), x.substring(20)].join('-');
   }
 
   FilmSize get _size => FilmSize.of(_s.ratio, _short, turned: _s.capture.turned);

@@ -66,6 +66,38 @@ final handOverProvider = Provider<HandOver>((ref) {
   };
 });
 
+/// Hands over a photo with the film of its moment, tied together the way the system knows it.
+typedef HandLive = Future<void> Function(File photo, String name, Shot shot);
+
+final handLiveProvider = Provider<HandLive>((ref) {
+  final over = ref.watch(handOverProvider);
+  return (photo, name, shot) async {
+    final film = File(shot.filmPath);
+    if (Platform.isIOS) {
+      final said = await const MethodChannel('yfcm/film')
+          .invokeMethod<String>('addLive', {'photo': photo.path, 'film': film.path, 'mark': shot.rest['mark']});
+      if (said == 'ok') return;
+      if (said == 'refused') throw YfTrouble(Trouble.photosRefused);
+      // Then at least the photo.
+      return over(photo, name);
+    }
+    if (p.extension(film.path) == '.mp4') {
+      await Rust.ready();
+      final both = File('${photo.path}.both');
+      try {
+        await play.motionPhoto(photo: photo.path, film: film.path, to: both.path, moment: shot.moment);
+        await over(both, '${p.withoutExtension(name)}_MP.jpg');
+      } finally {
+        if (both.existsSync()) await both.delete();
+      }
+      return;
+    }
+    // A computer has no word for it. The two lie side by side and have one name.
+    await over(photo, name);
+    await over(film, '${p.withoutExtension(name)}${p.extension(film.path)}');
+  };
+});
+
 /// What the darkroom is busy with, and the last thing that went wrong.
 class DarkroomState {
   const DarkroomState({this.waiting = 0, this.trouble});
@@ -98,6 +130,11 @@ class Darkroom extends Notifier<DarkroomState> {
       for (final s in ref.read(shotsProvider))
         if (s.gone?.isBefore(old) ?? false) s,
     ]);
+    // Nobody makes the film of these any more. What is whole is taken along.
+    for (final s in ref.read(shotsProvider).where((s) => s.rest['living'] == true).toList()) {
+      final film = ['live.mov', 'live.mp4'].where((n) => File(p.join(s.folder, n)).existsSync()).firstOrNull;
+      await shots.change(s.id, (s) => s.copyWith(film: film, rest: {...s.rest}..remove('living')));
+    }
     for (final s in ref.read(shotsProvider)) {
       if (s.gone == null && (s.seen == 0 || !s.saved)) develop(s.id);
     }
@@ -148,6 +185,8 @@ class Darkroom extends Notifier<DarkroomState> {
           await readyPage(shot);
           await (small ? _view(shot) : _finish(shot));
         } on Object catch (e) {
+          // It was thrown away while it was made.
+          if (ref.mounted && !ref.read(shotsProvider).any((s) => s.id == id)) continue;
           final t = e is YfTrouble ? e.trouble : (isFull(e) ? Trouble.diskFull : Trouble.saveFailed);
           if (e is! YfTrouble) Log.say('develop', e);
           final tries = _tried[id] = (_tried[id] ?? 0) + 1;
@@ -253,6 +292,8 @@ class Darkroom extends Notifier<DarkroomState> {
     if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
     // The finished picture lies beside the original. Only the photos of the system would show it too early.
     if (ref.read(waitsProvider).contains(shot.id)) return;
+    // The film of its moment is still being made.
+    if (shot.rest['living'] == true) return;
     await Rust.ready();
     final name = nameOf(shot);
     final out = File(p.join(ref.read(placesProvider).cache.path, 'out', name));
@@ -267,7 +308,8 @@ class Darkroom extends Notifier<DarkroomState> {
               to: out.path,
               quality: ref.read(settingsProvider).pick(quality).toInt(),
             );
-      await ref.read(handOverProvider)(out, name);
+      final live = shot.lives && !shot.moves && File(shot.filmPath).existsSync();
+      await (live ? ref.read(handLiveProvider)(out, name, shot) : ref.read(handOverProvider)(out, name));
       // It was changed while this was made: the next one in the line makes it again.
       if (ref.mounted) {
         await ref

@@ -143,6 +143,18 @@ class SystemPlayer implements FilmPlayer {
   Future<void> close() => _ask<void>('close');
 }
 
+/// Writes the picture of a film at one of its seconds as a JPEG.
+typedef StillOf = Future<void> Function(String film, double at, String to);
+
+final stillOfProvider = Provider<StillOf>(
+  (_) => (film, at, to) async {
+    await Rust.ready();
+    final facts = await rust.filmFacts(path: film);
+    if (facts.codec == 'jpeg') return rust.filmStill(path: film, seconds: at, to: to);
+    await const MethodChannel('yfcm/player').invokeMethod<void>('still', {'path': film, 'at': at, 'to': to});
+  },
+);
+
 typedef OpenFilm = Future<FilmPlayer> Function(String path, Slow? slow);
 
 /// Opens a film with what this system has. Tests put one here that only listens.
@@ -163,9 +175,16 @@ Future<FilmPlayer> _open(String path, Slow? slow) async {
 extension FilmShot on Shot {
   /// The film as it is looked at: with its look when there are two.
   String get filmPath {
+    if (!isFilm && film != null) return '$folder/$film';
     final looked = rest['looked'] as String?;
     return looked == null ? originalPath : (File(looked).isAbsolute ? looked : '$folder/$looked');
   }
+
+  /// The moment around a photo, while its look is still the one that was on it.
+  bool get lives => !isFilm && film != null && (rest['liveOf'] ?? camera) == camera;
+
+  /// The second of its film that the photo shows.
+  double get moment => (rest['moment'] as num?)?.toDouble() ?? 0;
 
   double get filmSeconds => (rest['seconds'] as num?)?.toDouble() ?? 0;
 
@@ -323,6 +342,22 @@ class FilmPlay extends Notifier<PlayNow> {
 
   Future<void> stop() async {
     if (state.now.on) await toggle();
+  }
+
+  /// From the start to the end, once.
+  Future<void> once() async {
+    if (state.now.on) return;
+    if (state.player != null) await seek(0);
+    await toggle();
+  }
+
+  /// Goes to a second and stays there.
+  Future<void> showAt(double seconds) async {
+    final player = await _ready();
+    if (player == null || _gone) return;
+    if (state.now.on) await player.play(on: false);
+    _set(on: false, at: seconds);
+    await player.seek(seconds);
   }
 }
 

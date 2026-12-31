@@ -60,6 +60,12 @@ const lapseTimes = Setting<num>('lapseTimes', 10);
 /// Seconds that each picture of a time lapse gathers light. 0 is as usual.
 const lapseLong = Setting<num>('lapseLong', 0);
 
+/// Each photo keeps a moment before and after it.
+const liveSetting = Setting('live', false);
+
+/// Seconds before the photo and after it.
+const liveBefore = 1.5, liveAfter = 1.5;
+
 /// Seconds that are kept before the press. 0 is none.
 const holdUp = Setting<num>('holdUp', 0);
 

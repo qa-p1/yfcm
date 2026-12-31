@@ -19,6 +19,7 @@ mod look;
 mod picture;
 mod plan;
 mod room;
+mod scope;
 pub mod show;
 mod source;
 
@@ -28,7 +29,7 @@ pub use draw::{
     shown, sticker_picture, wanted,
 };
 pub use edit::Grey;
-pub use fake::{Fake, FakeSettings};
+pub use fake::{FAKE_ISO, FAKE_SHUTTER, Fake, FakeSettings, Hand, Metered};
 pub use files::{
     JpegPlane, Opened, Paper, Printed, Raw, Space, gif, in_space, jpeg, jpeg_exif, jpeg_in, jpeg_planes, jpeg_size,
     open_photo, open_raw, pdf, photo_size, png, save, tiff,
@@ -43,5 +44,6 @@ pub use look::Look;
 pub use picture::{Picture, Pixels};
 pub use plan::{Negative, Shot, View};
 pub use room::{Beside, Engine};
+pub use scope::{Loupe, Marker, Marks, SCOPE_ACROSS, SCOPE_LEVELS, Scope, Scopes};
 pub use source::{Curve, Matrix, Mix, Plane, Planes, Source, measure_curve};
 pub use wgpu;

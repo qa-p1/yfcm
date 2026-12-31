@@ -1,8 +1,37 @@
 use std::sync::Arc;
 
-use yfcm_core::{Params, Table};
+use yfcm_core::{Params, Recipe, Table};
 
-use crate::{Engine, EngineError, Gpu, Light, Look, Picture, Shot, Source, View};
+use crate::{Engine, EngineError, Gpu, Light, Look, Picture, Shot, Source, View, extras::extras, gpu::extra_buffer};
+
+/// What a person set by hand on the camera that is not there. What is not set stays automatic.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Hand {
+    pub iso: Option<f32>,
+    /// Seconds.
+    pub shutter: Option<f32>,
+    /// Where the lens stands: 0 is as far as it goes, 1 as near.
+    pub near: Option<f32>,
+    pub kelvin: Option<f32>,
+    /// To green below 0, to magenta above, up to 100.
+    pub tint: f32,
+}
+
+/// What the camera uses, after it measured.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Metered {
+    pub iso: f32,
+    pub shutter: f32,
+    /// Steps away from what it would have chosen by itself.
+    pub off: f32,
+}
+
+/// The lamp of each scene, and what the white of a photo does when the camera is told another one.
+const LAMPS: [f32; 3] = [5500.0, 3200.0, 6500.0];
+/// `temp` for twice the kelvin.
+const WARM: f32 = 118.0;
+pub const FAKE_ISO: [f32; 2] = [50.0, 6400.0];
+pub const FAKE_SHUTTER: [f32; 2] = [1.0 / 8000.0, 1.0];
 
 /// How the camera that is not there is set.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,10 +48,11 @@ pub struct FakeSettings {
     pub pan: [f32; 2],
     /// Somebody stands in the scene, this far from its left side. They are four times as close as the rest.
     pub person: Option<f32>,
+    pub hand: Hand,
 }
 impl Default for FakeSettings {
     fn default() -> Self {
-        Self { scene: 0, lens: 1.0, focus: 1.0, ev: 0.0, flash: false, pan: [0.0; 2], person: None }
+        Self { scene: 0, lens: 1.0, focus: 1.0, ev: 0.0, flash: false, pan: [0.0; 2], person: None, hand: Hand::default() }
     }
 }
 
@@ -55,19 +85,63 @@ impl Fake {
         Ok(Self { engine: Engine::with(gpu), scenes, plain: Table::plain(2), feed: None })
     }
 
-    /// Noise as from a sensor that had to make `dark` steps of light out of nothing.
+    /// How many steps of light a scene lacks for a usual picture.
+    fn missing(&self, s: &FakeSettings) -> f32 {
+        (0.16 / self.scenes[s.scene % self.scenes.len()].1).log2().clamp(-3.0, 3.0)
+    }
+
+    /// The light that the camera uses. What was not set by hand makes up for what was.
+    pub fn meter(&self, s: &FakeSettings) -> Metered {
+        // A usual picture of a scene needs this much of ISO times seconds.
+        let need = 0.25 * 2f32.powf(self.missing(s) * 2.5 + s.ev - if s.flash { 2.0 } else { 0.0 });
+        let iso = |v: f32| v.clamp(FAKE_ISO[0], FAKE_ISO[1]);
+        let shutter = |v: f32| v.clamp(FAKE_SHUTTER[0], FAKE_SHUTTER[1]);
+        let (i, t) = match (s.hand.iso.map(iso), s.hand.shutter.map(shutter)) {
+            (Some(i), Some(t)) => (i, t),
+            (Some(i), None) => (i, shutter(need / i)),
+            (None, Some(t)) => (iso(need / t), t),
+            (None, None) => {
+                // A hand can hold a thirtieth. Then the sensor has to help.
+                let t = shutter((need / 100.0).min(1.0 / 30.0));
+                (iso(need / t), t)
+            }
+        };
+        Metered { iso: i, shutter: t, off: (i * t / need).log2() }
+    }
+
+    /// Noise as from a sensor that had to make light out of nothing, blur of a lens and of a hand, and another white.
     fn look(&self, s: &FakeSettings) -> (Source, Look) {
-        let (mut source, grey) = self.scenes[s.scene % self.scenes.len()].clone();
+        let at = s.scene % self.scenes.len();
+        let mut source = self.scenes[at].0.clone();
         // The meter of the camera: a dark place is made lighter, but not as light as the day.
-        let missing = (0.16 / grey).log2().clamp(-3.0, 3.0);
-        source.ev = missing * 0.55 + s.ev + if s.flash { 0.7 } else { 0.0 };
+        let missing = self.missing(s);
+        let m = self.meter(s);
+        source.ev = missing * 0.55 + s.ev + m.off + if s.flash { 0.7 } else { 0.0 };
+        let gpu = &self.engine.gpu;
+        let shaken = (m.shutter * 40.0).log2().max(0.0) * 14.0;
         let p = Params {
-            cn: (missing.max(0.0) * 9.0).min(40.0),
-            soft: (1.0 - s.focus.clamp(0.0, 1.0)) * 120.0,
+            cn: ((m.iso / 100.0).log2().max(0.0) * 7.5).min(60.0),
+            soft: (1.0 - s.focus.clamp(0.0, 1.0)) * 120.0 + shaken,
             vig: if s.flash { 45.0 } else { 0.0 },
+            temp: s.hand.kelvin.map_or(0.0, |k| (k / LAMPS[at % LAMPS.len()]).log2() * WARM),
+            tint: s.hand.tint,
             ..Params::default()
         };
-        (source, Look::with(&self.engine.gpu, &p, &self.plain, 0.0))
+        let mut look = Look::with(gpu, &p, &self.plain, 0.0);
+        if let Some(near) = s.hand.near {
+            // The ground comes closer towards the lower edge, so another distance is another line.
+            let y = 0.34 + near.clamp(0.0, 1.0) * 0.62;
+            let tilt = format!(
+                r#"{{"version":2,"camera":"none","seed":1,"p":{{}},"glass":{{"tilt":{{"kind":"line","y":{y},"wide":0.09,"much":0.9}}}}}}"#
+            );
+            if let Ok(r) = Recipe::read(&tilt) {
+                let (numbers, needs) = extras(&r);
+                look.extra = extra_buffer(&gpu.device, &numbers);
+                look.needs = needs;
+                let _ = gpu.warm(&needs.passes());
+            }
+        }
+        (source, look)
     }
 
     fn view(s: &FakeSettings, seconds: f32) -> View {

@@ -1,6 +1,8 @@
 use std::{sync::Arc, time::Duration};
 
-use crate::{Beside, Engine, EngineError, Gpu, Look, Negative, Picture, Shot, Source, View, gpu::Pass, join::Under};
+use crate::{
+    Beside, Engine, EngineError, Gpu, Look, Marker, Marks, Negative, Picture, Shot, Source, View, gpu::Pass, join::Under,
+};
 
 /// What the live picture shows. The look is set apart, because making one takes a moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,6 +29,23 @@ impl Default for LiveSettings {
 /// Grain of a live photo changes this often. Every frame would flicker, never would look like dirt on the glass.
 const GRAIN_FPS: f32 = 12.0;
 
+/// What a frame of `size` shows with these settings. A front lens that pressed the picture together did it along the long
+/// side of the sensor, by `k`.
+pub(crate) fn shot_of(s: &LiveSettings, size: (u32, u32), k: f32) -> Shot {
+    let turned = View::turned(s.quarters, s.mirror);
+    let (w, h) = (size.0 as f32, size.1 as f32);
+    let (w, h) = if w >= h { (w * k, h) } else { (w, h * k) };
+    let upright = if s.quarters % 2 == 1 { (h, w) } else { (w, h) };
+    let shape = View::middle(upright, s.size.0 as f32 / s.size.1 as f32);
+    let (part, off) = (1.0 / s.zoom.max(1.0), 0.5 - 0.5 / s.zoom.max(1.0));
+    Shot {
+        size: s.size,
+        negative: Negative::new(turned, upright),
+        view: turned.of(shape).of(View::part(off, off, part, part)),
+        ..Shot::new(1, 1, s.seed)
+    }
+}
+
 /// A finished live picture in memory, four bytes for each pixel.
 #[derive(Clone, Debug, Default)]
 pub struct Frame {
@@ -45,6 +64,8 @@ pub struct Live {
     leaves: Option<Leaves>,
     /// Another look on the right of a line, for comparing.
     beside: Option<(Look, f32)>,
+    /// What a photographer wants to see on top of it.
+    marks: Option<(Marks, Marker)>,
 }
 
 /// How a new look comes over the live picture.
@@ -82,7 +103,7 @@ struct Out {
 
 impl Live {
     pub fn new(gpu: Arc<Gpu>, look: Look, settings: LiveSettings) -> Self {
-        Self { engine: Engine::with(gpu), look, settings, last: None, out: None, leaves: None, beside: None }
+        Self { engine: Engine::with(gpu), look, settings, last: None, out: None, leaves: None, beside: None, marks: None }
     }
 
     pub fn gpu(&self) -> &Arc<Gpu> {
@@ -125,6 +146,12 @@ impl Live {
         self.last = None;
     }
 
+    /// Shows stripes, colours of sharpness or of light, and a loupe on top of the live picture, or none of it.
+    pub fn set_marks(&mut self, marks: Option<Marks>) {
+        self.marks = marks.filter(Marks::any).map(|m| (m, self.marks.take().map(|(_, d)| d).unwrap_or_default()));
+        self.last = None;
+    }
+
     /// Moves the line. Nothing when there is none.
     pub fn move_line(&mut self, to: f32) {
         if let Some((_, at)) = &mut self.beside {
@@ -133,6 +160,21 @@ impl Live {
     }
 
     fn paint(
+        &mut self,
+        source: &Source,
+        shot: &Shot,
+        at: Duration,
+        target: &wgpu::TextureView,
+        format: wgpu::TextureFormat,
+    ) -> Result<(), EngineError> {
+        self.paint_plain(source, shot, at, target, format)?;
+        if let Some((m, marker)) = &mut self.marks {
+            marker.draw(&self.engine.gpu, &self.look, source, shot, m, (target, format));
+        }
+        Ok(())
+    }
+
+    fn paint_plain(
         &mut self,
         source: &Source,
         shot: &Shot,
@@ -183,21 +225,10 @@ impl Live {
         let s = self.settings;
         let frame = self.frame(at);
         self.last = Some(frame);
-        let turned = View::turned(s.quarters, s.mirror);
-        let (w, h) = (source.size.0 as f32, source.size.1 as f32);
-        // A front lens that pressed the picture together did it along the long side of the sensor.
-        let k = self.look.stretch();
-        let (w, h) = if w >= h { (w * k, h) } else { (w, h * k) };
-        let upright = if s.quarters % 2 == 1 { (h, w) } else { (w, h) };
-        let shape = View::middle(upright, s.size.0 as f32 / s.size.1 as f32);
-        let (part, off) = (1.0 / s.zoom.max(1.0), 0.5 - 0.5 / s.zoom.max(1.0));
         Some(Shot {
-            size: s.size,
-            negative: Negative::new(turned, upright),
-            view: turned.of(shape).of(View::part(off, off, part, part)),
-            seed: s.seed,
             frame: frame as u32,
             marks: if s.film { frame as u32 } else { 0 },
+            ..shot_of(&s, source.size, self.look.stretch())
         })
     }
 

@@ -1,6 +1,7 @@
 //! What a person puts on a shot on top of its camera: glass in front of the lens, what is wrong with the film, the light
 //! of a flash, the date, and the paper around it. Each part is one word of the recipe. A part that is not there does
 //! nothing, and a number that is not there is the usual one.
+mod depth;
 pub mod edit;
 mod frame;
 mod glass;
@@ -13,6 +14,7 @@ mod texture;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::DeserializeOwned};
 
+pub use depth::{Blades, Depth, Mark, Marks};
 pub use edit::{Crop, Edit};
 pub use frame::{Data, Fill, Frame, Hold, Kind, Pattern, Shape, Sticker, Stroke, Typeface, Words};
 pub use glass::{Bend, Cine, Glass, Graded, Mirrors, Prism, PrismKind, Star, Tilt, TiltKind, Tint};

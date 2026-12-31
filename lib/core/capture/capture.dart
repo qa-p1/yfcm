@@ -94,6 +94,7 @@ class CaptureState {
     this.aperture,
     this.turned = 0,
     this.pro = const ProNow(),
+    this.depth = false,
   });
 
   final CaptureStatus status;
@@ -125,6 +126,9 @@ class CaptureState {
   final int turned;
   final ProNow pro;
 
+  /// The frames come with how far away everything is. It was asked for, and this lens can do it.
+  final bool depth;
+
   bool get runs => status == CaptureStatus.running;
 
   CaptureState copyWith({
@@ -145,6 +149,7 @@ class CaptureState {
 
     /// The device does not say the time any more.
     bool unsaid = false,
+    bool? depth,
   }) => CaptureState(
     status: status ?? this.status,
     wide: wide ?? this.wide,
@@ -155,6 +160,7 @@ class CaptureState {
     aperture: aperture ?? this.aperture,
     turned: turned ?? this.turned,
     pro: pro ?? this.pro,
+    depth: depth ?? this.depth,
     iso: iso ?? this.iso,
     shutter: unsaid ? null : shutter ?? this.shutter,
     focusing: focusing ?? this.focusing,
@@ -177,6 +183,8 @@ class CaptureSettings {
     this.pro = const ProAsk(),
     this.quick = false,
     this.quiet = false,
+    this.hold,
+    this.depth = false,
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -201,6 +209,13 @@ class CaptureSettings {
   /// No sound of a shutter, where the law of the country lets the system leave it out.
   final bool quiet;
 
+  /// For long light: light, colour and focus stay as they are, and each frame takes up to this many seconds. Null is up to
+  /// the device.
+  final double? hold;
+
+  /// How far away things are is wanted with each frame and each photo, where the device knows it.
+  final bool depth;
+
   CaptureSettings copyWith({
     double? zoom,
     double? ev,
@@ -211,6 +226,8 @@ class CaptureSettings {
     bool? natural,
     ProAsk? pro,
     bool? quick,
+    double? Function()? hold,
+    bool? depth,
   }) => CaptureSettings(
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
@@ -222,6 +239,8 @@ class CaptureSettings {
     pro: pro ?? this.pro,
     quick: quick ?? this.quick,
     quiet: quiet,
+    hold: hold == null ? this.hold : hold(),
+    depth: depth ?? this.depth,
   );
 }
 

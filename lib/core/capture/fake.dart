@@ -24,6 +24,11 @@ class FakeCapture implements Capture, ProCapture {
   /// With `YFCM_PERSON=1` somebody stands in the scene, and walks on after each photo.
   final bool _somebody = (Platform.environment['YFCM_PERSON'] ?? '').isNotEmpty;
   int _taken = 0;
+
+  /// With `YFCM_FLAT` it knows nothing of depth, as most webcams.
+  final bool _knows = (Platform.environment['YFCM_FLAT'] ?? '').isEmpty;
+  bool get _deep => _knows && _settings.depth;
+
   double? get _person => _somebody ? const [0.41, 0.59, 0.5][_taken % 3] : null;
 
   /// Where the lens stands after a finger touched the picture, 0 for near and 1 for far.
@@ -80,7 +85,9 @@ class FakeCapture implements Capture, ProCapture {
 
   FakeShape _shaped({bool? flash, double? ev, double? near}) {
     final p = _settings.pro;
-    final away = _settings.focusAt == null || p.focus != null ? 1.0 : 1.0 - (_settings.focusAt!.$2 - 0.5).abs() * 0.4;
+    final away = _settings.focusAt == null || _settings.depth || p.focus != null
+        ? 1.0
+        : 1.0 - (_settings.focusAt!.$2 - 0.5).abs() * 0.4;
     final at = _settings.lightAt ?? (0.5, 0.5);
     return FakeShape(
       scene: scene,
@@ -100,6 +107,7 @@ class FakeCapture implements Capture, ProCapture {
         _ => null,
       },
       large: p.kind == PhotoKind.max || p.size == 12,
+      depth: _deep,
     );
   }
 
@@ -121,6 +129,7 @@ class FakeCapture implements Capture, ProCapture {
         shutter: m.shutter,
         aperture: 1.8,
         raw: false,
+        depth: _deep,
         pro: ProNow(
           focus: p.focus ?? 0.2,
           kelvin: p.kelvin ?? _lamp,

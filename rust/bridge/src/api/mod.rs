@@ -1,5 +1,6 @@
 pub mod burst;
 pub mod cutting;
+pub mod depth;
 pub mod desk;
 pub mod easel;
 pub mod export;
@@ -7,6 +8,7 @@ pub mod fake;
 pub mod film;
 pub mod frame;
 pub mod live;
+pub mod long;
 pub mod many;
 pub mod near;
 pub mod own;

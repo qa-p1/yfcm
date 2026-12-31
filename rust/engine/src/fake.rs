@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 use yfcm_core::{Params, Recipe, Table};
 
-use crate::{Engine, EngineError, Gpu, Light, Look, Picture, Shot, Source, View, extras::extras, gpu::extra_buffer};
+use crate::{
+    Engine, EngineError, Gpu, Light, Look, Picture, Play, Shot, Source, View, extras::extras, gpu::extra_buffer,
+    play::rows,
+};
 
 /// What a person set by hand on the camera that is not there. What is not set stays automatic.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -53,6 +56,8 @@ pub struct FakeSettings {
     /// Somebody stands in the scene, this far from its left side. They are four times as close as the rest.
     pub person: Option<f32>,
     pub hand: Hand,
+    /// What goes on in front of it.
+    pub play: Play,
 }
 impl Default for FakeSettings {
     fn default() -> Self {
@@ -65,6 +70,7 @@ impl Default for FakeSettings {
             pan: [0.0; 2],
             person: None,
             hand: Hand::default(),
+            play: Play::Nothing,
         }
     }
 }
@@ -184,7 +190,16 @@ impl Fake {
         let room = 0.5 - part / 2.0;
         // While it is pulled to a side, it starts there and only shakes.
         let pulled = s.pan != [0.0; 2];
-        let calm = if pulled { 0.1 } else { 1.0 };
+        let calm = if s.play.stands() {
+            0.0
+        } else if s.play == Play::Walkers {
+            // It slides over a flat scene where a hand would turn, and that fits only for small ways.
+            0.25
+        } else if pulled {
+            0.1
+        } else {
+            1.0
+        };
         let x = ((seconds * 0.31).sin() * 0.02 + (seconds * 1.7).sin() * 0.002) * calm + s.pan[0];
         let y = (seconds * 0.23).cos() * 0.012 * calm + s.pan[1];
         let (x, y) = (room + x.clamp(-room, room), room + y.clamp(-room, room));
@@ -211,36 +226,68 @@ impl Fake {
             let source = Source::from_screen_texture(&texture);
             self.feed = Some((texture, source));
         }
-        let (light, look) = self.look(s);
+        let (mut light, look) = self.look(s);
+        light.ev += s.play.light(seconds);
         let shot =
             Shot { size: FEED, view: Self::view(s, seconds), frame: (seconds * 30.0) as u32, ..Shot::new(1, 1, 1) };
         let Some((texture, feed)) = &self.feed else { return Err(EngineError::Lost("no feed".into())) };
         let into = texture.create_view(&Default::default());
         self.engine.paint(&light, &look, &shot, &into, wgpu::TextureFormat::Rgba8Unorm)?;
-        if let Some(at) = s.person {
-            let view = shot.view;
+        let write = |x: u32, y: u32, line: &[u8]| {
+            gpu.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                line,
+                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(line.len() as u32), rows_per_image: None },
+                wgpu::Extent3d { width: line.len() as u32 / 4, height: 1, depth_or_array_layers: 1 },
+            );
+        };
+        // Those who only walk by are further away.
+        let by = s.play.people(seconds).into_iter().map(|at| (at, 0.4));
+        for (at, big) in s.person.map(|at| (at, 1.0)).into_iter().chain(by) {
             for y in 0..FEED.1 {
-                let row: Vec<Option<[u8; 4]>> = (0..FEED.0).map(|x| person(&view, at, s.pan, x, y, FEED)).collect();
+                let row: Vec<Option<[u8; 4]>> =
+                    (0..FEED.0).map(|x| person(&shot.view, at, big, s.pan, x, y, FEED)).collect();
                 let Some(from) = row.iter().position(Option::is_some) else { continue };
                 let line: Vec<u8> = row[from..].iter().map_while(|c| *c).flatten().collect();
-                gpu.queue.write_texture(
-                    wgpu::TexelCopyTextureInfo {
-                        texture,
-                        mip_level: 0,
-                        origin: wgpu::Origin3d { x: from as u32, y, z: 0 },
-                        aspect: wgpu::TextureAspect::All,
-                    },
-                    &line,
-                    wgpu::TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some(line.len() as u32),
-                        rows_per_image: None,
-                    },
-                    wgpu::Extent3d { width: line.len() as u32 / 4, height: 1, depth_or_array_layers: 1 },
-                );
+                write(from as u32, y, &line);
+            }
+        }
+        for o in s.play.spots(seconds, FEED.1 as f32 / FEED.0 as f32) {
+            for (x, y, n) in rows(&o, FEED) {
+                write(x, y, &[o.rgb[0], o.rgb[1], o.rgb[2], 255].repeat(n as usize));
             }
         }
         Ok(feed.clone())
+    }
+
+    /// How far away everything in the feed is, as a phone with two lenses would say it: small, and a little soft.
+    pub fn depth(s: &FakeSettings, seconds: f32) -> crate::Grey {
+        let view = Self::view(s, seconds);
+        let (wide, high) = (192, 144);
+        let mut all = vec![0.0f32; (wide * high) as usize];
+        for (i, to) in all.iter_mut().enumerate() {
+            let (x, y) = (i as u32 % wide, i as u32 / wide);
+            let someone = s.person.is_some_and(|at| person(&view, at, 1.0, s.pan, x, y, (wide, high)).is_some());
+            let (_, v) = view.at((x as f32 + 0.5) / wide as f32, (y as f32 + 0.5) / high as f32);
+            // A street that comes nearer from the middle of the scene on.
+            *to = if someone { 0.9 } else { 0.14 + (v - 0.55).max(0.0) * 1.6 };
+        }
+        let at =
+            |x: i32, y: i32| all[(y.clamp(0, high as i32 - 1) * wide as i32 + x.clamp(0, wide as i32 - 1)) as usize];
+        let cells = (0..wide as i32 * high as i32)
+            .map(|i| {
+                let (x, y) = (i % wide as i32, i / wide as i32);
+                let sum: f32 =
+                    (-1..=1).flat_map(|j| (-1..=1).map(move |i| (i, j))).map(|(i, j)| at(x + i, y + j)).sum();
+                (sum / 9.0 * 255.0).min(255.0) as u8
+            })
+            .collect();
+        crate::Grey { wide, high, cells }
     }
 
     /// A photo at full size, as the phone would save it.
@@ -251,7 +298,7 @@ impl Fake {
         let mut p = self.engine.develop(&light, &look, &shot)?;
         if let (Some(at), crate::Pixels::Eight(px)) = (s.person, &mut p.pixels) {
             for (i, o) in (0u32..).zip(px.as_chunks_mut::<4>().0) {
-                if let Some(c) = person(&shot.view, at, s.pan, i % size.0, i / size.0, size) {
+                if let Some(c) = person(&shot.view, at, 1.0, s.pan, i % size.0, i / size.0, size) {
                     *o = c;
                 }
             }
@@ -271,10 +318,10 @@ fn map_of(w: usize, h: usize, light: &[half::f16]) -> Vec<f32> {
 }
 
 /// Somebody with a head, a striped shirt and trousers, or nothing at this pixel.
-fn person(view: &View, at: f32, pan: [f32; 2], x: u32, y: u32, size: (u32, u32)) -> Option<[u8; 4]> {
+fn person(view: &View, at: f32, big: f32, pan: [f32; 2], x: u32, y: u32, size: (u32, u32)) -> Option<[u8; 4]> {
     let p = view.at((x as f32 + 0.5) / size.0 as f32, (y as f32 + 0.5) / size.1 as f32);
     // Close things go by faster.
-    let (u, v) = (p.0 - at + pan[0] * 3.0, p.1 - 0.52);
+    let (u, v) = ((p.0 - at + pan[0] * 3.0) / big, (p.1 - 0.69) / big + 0.17);
     let part = |r: [u8; 3]| Some([r[0], r[1], r[2], 255]);
     if (u / 0.018).powi(2) + ((v + 0.125) / 0.03).powi(2) < 1.0 {
         return part(if v < -0.137 { [58, 40, 32] } else { [206, 158, 128] });

@@ -8,7 +8,7 @@ use std::{
 };
 
 use yfcm_core::Exif;
-use yfcm_engine::{Fake, FakeSettings, Hand, jpeg, read_hdr, save};
+use yfcm_engine::{Fake, FakeSettings, Hand, Play, jpeg, long::LongWay, read_hdr, save};
 
 use crate::{
     rooms::{self, hold},
@@ -35,6 +35,8 @@ pub struct FakeShape {
     /// Where the light is measured: the middle and half the size. Nothing is everywhere.
     pub spot: Option<Vec<f32>>,
     pub large: Option<bool>,
+    /// It says how far away things are.
+    pub depth: Option<bool>,
 }
 
 /// What the camera for tests uses after it measured.
@@ -63,6 +65,7 @@ impl From<FakeShape> for FakeSettings {
                 spot: s.spot.and_then(|p| <[f32; 3]>::try_from(p).ok()),
                 large: s.large.unwrap_or(false),
             },
+            play: Play::Nothing,
         }
     }
 }
@@ -70,6 +73,7 @@ impl From<FakeShape> for FakeSettings {
 struct Running {
     fake: Fake,
     settings: FakeSettings,
+    depth: bool,
     began: Instant,
 }
 static FAKE: Mutex<Option<Arc<Mutex<Running>>>> = Mutex::new(None);
@@ -84,13 +88,20 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
     let gpu = rooms::gpu().map_err(|e| e.to_string())?;
     let scenes = scenes.iter().map(|s| read_hdr(s)).collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
     let fake = Fake::new(gpu, &scenes).map_err(|e| e.to_string())?;
-    let running = Arc::new(Mutex::new(Running { fake, settings: shape.into(), began: Instant::now() }));
+    let running = Arc::new(Mutex::new(Running {
+        fake,
+        depth: shape.depth == Some(true),
+        settings: shape.into(),
+        began: Instant::now(),
+    }));
     *hold(&FAKE) = Some(running.clone());
     let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
     std::thread::spawn(move || {
+        let mut knew = false;
         while TURN.load(Ordering::SeqCst) == turn {
             let began = Instant::now();
             let Some(room) = rooms::room(live) else { break };
+            let mut deep = None;
             let frame = {
                 let mut r = hold(&running);
                 let (mut settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
@@ -99,8 +110,18 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
                 if focus <= 1000 {
                     settings.focus = focus as f32 / 1000.0;
                 }
+                if r.depth {
+                    settings.person = settings.person.or(Some(0.46));
+                    deep = Some(Fake::depth(&settings, at));
+                }
                 r.fake.frame(&settings, at)
             };
+            if let Some(d) = deep.take() {
+                room.deep(Some(d), true);
+                knew = true;
+            } else if std::mem::take(&mut knew) {
+                room.deep(None, true);
+            }
             if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
                 break;
             }
@@ -143,6 +164,15 @@ pub fn fake_other(live: Option<u32>, scenes: Vec<Vec<u8>>, shape: FakeShape) -> 
 
 /// While frames are taken out of the feed, a hand pulls this camera to the side, and somebody walks by.
 fn pulled(room: &rooms::Room, s: &mut FakeSettings) {
+    // Long light gets something to look at.
+    s.play = match hold(&room.long).as_ref().map(crate::long::Keeper::way) {
+        None | Some(LongWay::Frames) => Play::Nothing,
+        Some(LongWay::Smooth) => Play::Waves,
+        Some(LongWay::Lights) => Play::Cars,
+        Some(LongWay::Empty | LongWay::Night) => Play::Walkers,
+        Some(LongWay::Stars | LongWay::Trails) => Play::Sky,
+        Some(LongWay::Storm) => Play::Storm,
+    };
     let watch = hold(&room.watch);
     let Some(w) = watch.as_ref() else { return };
     let time = w.time(room.since());
@@ -162,7 +192,9 @@ fn pulled(room: &rooms::Room, s: &mut FakeSettings) {
 #[flutter_rust_bridge::frb(sync)]
 pub fn fake_shape(shape: FakeShape) {
     if let Some(f) = hold(&FAKE).as_ref() {
-        hold(f).settings = shape.into();
+        let mut r = hold(f);
+        r.depth = shape.depth == Some(true);
+        r.settings = shape.into();
     }
 }
 
@@ -191,7 +223,12 @@ pub fn fake_photo(path: String, taken: String) -> Result<(), String> {
     let running = hold(&FAKE).clone().ok_or("the camera is closed")?;
     let (picture, s, m) = {
         let mut r = hold(&running);
-        let (settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
+        let (mut settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
+        if r.depth {
+            settings.person = settings.person.or(Some(0.46));
+            let png = Fake::depth(&settings, at).png().map_err(|e| e.to_string())?;
+            save(&Path::new(&path).with_file_name("depth-raw.png"), &png).map_err(|e| e.to_string())?;
+        }
         (r.fake.photo(&settings, at).map_err(|e| e.to_string())?, settings, r.fake.meter(&settings))
     };
     let exif = Exif {

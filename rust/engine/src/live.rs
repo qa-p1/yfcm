@@ -3,6 +3,7 @@ use std::{sync::Arc, time::Duration};
 use crate::{
     Beside, Engine, EngineError, FileMix, Gpu, Grab, Inset, Look, Marker, Marks, Negative, Picture, Screen, Shot,
     Source, StageSettings, View,
+    deep::Map,
     gpu::Pass,
     join::Under,
     reel::{Files, STAGE, Stage},
@@ -115,8 +116,10 @@ struct Out {
 
 impl Live {
     pub fn new(gpu: Arc<Gpu>, look: Look, settings: LiveSettings) -> Self {
+        let mut engine = Engine::with(gpu);
+        engine.set_depth(None, true);
         Self {
-            engine: Engine::with(gpu),
+            engine,
             look,
             settings,
             last: None,
@@ -140,6 +143,16 @@ impl Live {
         self.look = look;
         self.look.under = under;
         self.last = None;
+    }
+
+    /// How far away things are in the frames that come now.
+    pub fn set_depth(&mut self, map: Option<Map>) {
+        self.engine.set_depth(map, true);
+        self.last = None;
+    }
+
+    pub fn knows_depth(&self) -> bool {
+        self.engine.knows_depth()
     }
 
     pub fn look(&self) -> &Look {

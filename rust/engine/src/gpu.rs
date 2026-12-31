@@ -134,6 +134,9 @@ pub struct Gpu {
     /// Numbers for a look without extras.
     pub(crate) no_extras: wgpu::Buffer,
     pub(crate) no_edit: wgpu::Buffer,
+    /// Everything for long light, made when it is wanted.
+    pub(crate) long: OnceLock<Arc<crate::long::Card>>,
+    pub(crate) deep: crate::deep::Slot,
 }
 type Made = (Pass, wgpu::TextureFormat, wgpu::RenderPipeline);
 
@@ -264,6 +267,8 @@ impl Gpu {
             edits: OnceLock::new(),
             no_extras,
             no_edit,
+            long: OnceLock::new(),
+            deep: OnceLock::new(),
             device,
             queue,
         }

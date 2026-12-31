@@ -5,6 +5,7 @@
 //! a [`Shot`] says how large and with which dice. The same steps run for a tile of a large photo and for a live frame.
 mod compose;
 pub mod cutting;
+pub mod deep;
 mod draw;
 mod edit;
 mod extras;
@@ -16,9 +17,11 @@ mod hdr;
 pub mod join;
 mod lines;
 mod live;
+pub mod long;
 mod look;
 mod picture;
 mod plan;
+mod play;
 mod reel;
 mod room;
 mod scope;
@@ -34,8 +37,8 @@ pub use draw::{
 pub use edit::Grey;
 pub use fake::{FAKE_ISO, FAKE_SHUTTER, Fake, FakeSettings, Hand, Metered};
 pub use files::{
-    JpegPlane, Opened, Paper, Printed, Raw, Space, gif, in_space, jpeg, jpeg_exif, jpeg_in, jpeg_planes, jpeg_size,
-    open_photo, open_raw, pdf, photo_size, png, save, say, tiff,
+    JpegPlane, Opened, Paper, Printed, Raw, Space, gif, in_space, is_light_file, jpeg, jpeg_exif, jpeg_in, jpeg_planes,
+    jpeg_size, light_file, open_photo, open_raw, pdf, photo_size, png, save, say, tiff,
 };
 pub use find::{cover, level, sky};
 pub use gpu::{EngineError, Gpu};
@@ -46,6 +49,7 @@ pub use live::{Frame, GLANCE, Live, LiveSettings, Way};
 pub use look::Look;
 pub use picture::{Picture, Pixels};
 pub use plan::{Negative, Shot, View};
+pub use play::Play;
 pub use reel::{FileMix, Files, Grab, Inset, Screen, StageSettings};
 pub use room::{Beside, Engine};
 pub use scope::{Loupe, Marker, Marks, SCOPE_ACROSS, SCOPE_LEVELS, Scope, Scopes};

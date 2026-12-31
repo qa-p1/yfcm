@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'bridge/api/photo.dart' as rust;
 import 'bridge/api/play.dart' as play;
 import 'bridge/api/sight.dart' show photoSay;
+import 'depth.dart';
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
@@ -183,6 +184,7 @@ class Darkroom extends Notifier<DarkroomState> {
           }
           if (small && shot.isPage && shot.seen == 0) await _glance(shot);
           await readyPage(shot);
+          await readyDepth(shot, ref.read(placesProvider));
           await (small ? _view(shot) : _finish(shot));
         } on Object catch (e) {
           // It was thrown away while it was made.
@@ -217,6 +219,7 @@ class Darkroom extends Notifier<DarkroomState> {
     await out.parent.create(recursive: true);
     await Rust.ready();
     await readyPage(shot);
+    await readyDepth(shot, ref.read(placesProvider));
     final part = '${out.path}.part';
     if (shot.moves) {
       await makeMoving(shot, part, longest: movingFull);

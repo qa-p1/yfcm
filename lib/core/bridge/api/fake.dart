@@ -87,6 +87,9 @@ class FakeShape {
   final Float32List? spot;
   final bool? large;
 
+  /// It says how far away things are.
+  final bool? depth;
+
   const FakeShape({
     required this.scene,
     required this.lens,
@@ -101,6 +104,7 @@ class FakeShape {
     this.tint,
     this.spot,
     this.large,
+    this.depth,
   });
 
   @override
@@ -117,7 +121,8 @@ class FakeShape {
       kelvin.hashCode ^
       tint.hashCode ^
       spot.hashCode ^
-      large.hashCode;
+      large.hashCode ^
+      depth.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -136,5 +141,6 @@ class FakeShape {
           kelvin == other.kelvin &&
           tint == other.tint &&
           spot == other.spot &&
-          large == other.large;
+          large == other.large &&
+          depth == other.depth;
 }

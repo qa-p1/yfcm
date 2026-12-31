@@ -8,6 +8,7 @@
 
 import 'api/burst.dart';
 import 'api/cutting.dart';
+import 'api/depth.dart';
 import 'api/desk.dart';
 import 'api/easel.dart';
 import 'api/export.dart';
@@ -15,6 +16,7 @@ import 'api/fake.dart';
 import 'api/film.dart';
 import 'api/frame.dart';
 import 'api/live.dart';
+import 'api/long.dart';
 import 'api/many.dart';
 import 'api/near.dart';
 import 'api/own.dart';
@@ -130,6 +132,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LiveShape dco_decode_box_autoadd_live_shape(dynamic raw);
+
+  @protected
+  LongAsk dco_decode_box_autoadd_long_ask(dynamic raw);
+
+  @protected
+  LongTold dco_decode_box_autoadd_long_told(dynamic raw);
 
   @protected
   LoupeShape dco_decode_box_autoadd_loupe_shape(dynamic raw);
@@ -312,6 +320,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveShape dco_decode_live_shape(dynamic raw);
 
   @protected
+  LongAsk dco_decode_long_ask(dynamic raw);
+
+  @protected
+  LongMade dco_decode_long_made(dynamic raw);
+
+  @protected
+  LongTold dco_decode_long_told(dynamic raw);
+
+  @protected
   LoupeShape dco_decode_loupe_shape(dynamic raw);
 
   @protected
@@ -370,6 +387,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LiveNumbers? dco_decode_opt_box_autoadd_live_numbers(dynamic raw);
+
+  @protected
+  LongTold? dco_decode_opt_box_autoadd_long_told(dynamic raw);
 
   @protected
   LoupeShape? dco_decode_opt_box_autoadd_loupe_shape(dynamic raw);
@@ -576,6 +596,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveShape sse_decode_box_autoadd_live_shape(SseDeserializer deserializer);
 
   @protected
+  LongAsk sse_decode_box_autoadd_long_ask(SseDeserializer deserializer);
+
+  @protected
+  LongTold sse_decode_box_autoadd_long_told(SseDeserializer deserializer);
+
+  @protected
   LoupeShape sse_decode_box_autoadd_loupe_shape(SseDeserializer deserializer);
 
   @protected
@@ -756,6 +782,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveShape sse_decode_live_shape(SseDeserializer deserializer);
 
   @protected
+  LongAsk sse_decode_long_ask(SseDeserializer deserializer);
+
+  @protected
+  LongMade sse_decode_long_made(SseDeserializer deserializer);
+
+  @protected
+  LongTold sse_decode_long_told(SseDeserializer deserializer);
+
+  @protected
   LoupeShape sse_decode_loupe_shape(SseDeserializer deserializer);
 
   @protected
@@ -814,6 +849,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LiveNumbers? sse_decode_opt_box_autoadd_live_numbers(SseDeserializer deserializer);
+
+  @protected
+  LongTold? sse_decode_opt_box_autoadd_long_told(SseDeserializer deserializer);
 
   @protected
   LoupeShape? sse_decode_opt_box_autoadd_loupe_shape(SseDeserializer deserializer);
@@ -1023,6 +1061,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_live_shape(LiveShape self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_long_ask(LongAsk self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_long_told(LongTold self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_loupe_shape(LoupeShape self, SseSerializer serializer);
 
   @protected
@@ -1203,6 +1247,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_live_shape(LiveShape self, SseSerializer serializer);
 
   @protected
+  void sse_encode_long_ask(LongAsk self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_long_made(LongMade self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_long_told(LongTold self, SseSerializer serializer);
+
+  @protected
   void sse_encode_loupe_shape(LoupeShape self, SseSerializer serializer);
 
   @protected
@@ -1261,6 +1314,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_live_numbers(LiveNumbers? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_long_told(LongTold? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_loupe_shape(LoupeShape? self, SseSerializer serializer);

@@ -67,6 +67,8 @@ internal class CameraSession(
     private val display = (context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager)
     private val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
     private val motion = Motion(context, ::turned, ::wandered)
+    private val long = LongHold(context)
+    private var seen: Lit? = null
 
     /** CameraX works while this is on. Its own, so that only Dart decides when the camera runs. */
     private class Life : LifecycleOwner {
@@ -110,6 +112,7 @@ internal class CameraSession(
     @Volatile private var lightAt: Pair<Double, Double>? = null
     private var locked = false
 
+    private var live = 0
     @Volatile private var texture: LiveTexture? = null
 
     /** Quarters that bring the feed upright, and its size, as told last. */
@@ -144,7 +147,8 @@ internal class CameraSession(
     // ---- opening
 
     fun open(args: Map<String, Any?>, done: (String?) -> Unit) {
-        texture = screen((args["live"] as? Number)?.toInt() ?: 0)
+        live = (args["live"] as? Number)?.toInt() ?: 0
+        texture = screen(live)
         take(args)
         wanted = true
         tell("opening")
@@ -237,6 +241,7 @@ internal class CameraSession(
     private fun anew(choice: Choice) {
         lastZoom = -1.0
         lit = false
+        seen = null
         apply(choice)
         hand.apply()
         metering = hand.ask.meter
@@ -352,6 +357,12 @@ internal class CameraSession(
         val choice = choice() ?: return
         if (bound != need(choice)) return calm { start {} }
         apply(choice)
+        val hold = (args["hold"] as? Number)?.toDouble()
+        val control = camera?.cameraControl
+        if (hold != null && control != null) {
+            return long.start(control, cameras.about(choice.cam.id), seen, hold, (args["live"] as? Number)?.toInt() ?: live)
+        }
+        long.stop(control)
         hand.apply()
         val measures = metering
         metering = hand.ask.meter
@@ -529,6 +540,7 @@ internal class CameraSession(
             // Four times a second is enough for the eye.
             if (now - last < 250) return
             last = now
+            if (!long.on) seen = Lit(result)
             val boost = (result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100) / 100.0
             say(mapOf("pro" to hand.words(lens(result)) + ("closeUp" to closeNow)))
             val shown = hand.said
@@ -718,6 +730,7 @@ internal class CameraSession(
 
     fun close(done: () -> Unit) {
         wanted = false
+        long.stop(camera?.cameraControl)
         motion.stop()
         watchHeat(false)
         pointed = false
@@ -749,6 +762,7 @@ internal class CameraSession(
     /** The app goes. */
     fun end() {
         wanted = false
+        long.stop(camera?.cameraControl)
         motion.stop()
         watchHeat(false)
         camera?.cameraInfo?.cameraState?.removeObservers(life)

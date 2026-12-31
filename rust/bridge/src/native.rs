@@ -29,6 +29,34 @@ pub unsafe extern "C" fn yfcm_live_tell(id: u32, call: Option<extern "C" fn(*mut
     }
 }
 
+/// Says how the device stands now, as a quaternion that brings its own axes (right, up, out of the screen) to those of the
+/// world. Long light lays frames on each other with it. It may come from any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn yfcm_live_motion(id: u32, x: f32, y: f32, z: f32, w: f32) {
+    if let Some(r) = room(id) {
+        *hold(&r.motion) = [x, y, z, w].iter().all(|v| v.is_finite()).then_some([x, y, z, w]);
+    }
+}
+
+/// Says how far away things are in the frames that come now: one over metres for each cell, and no number where the sensor
+/// knows nothing. The cells lie as the frames do. `line` is bytes from row to row. No values at all mean that nothing is
+/// known any more. It may come from any thread.
+///
+/// # Safety
+/// `values` must hold `high` rows of `line` bytes, or be null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn yfcm_live_depth(id: u32, wide: u32, high: u32, values: *const f32, line: u32) {
+    let Some(r) = room(id) else { return };
+    if values.is_null() || wide == 0 || high == 0 || line < wide * 4 || line % 4 != 0 {
+        return r.deep(None, true);
+    }
+    let step = line as usize / 4;
+    // SAFETY: the caller gives as many rows, and they are only read here.
+    let all = unsafe { std::slice::from_raw_parts(values, step * (high as usize - 1) + wide as usize) };
+    let rows: Vec<f32> = all.chunks(step).flat_map(|r| r[..wide as usize].iter().copied()).collect();
+    r.deep_of(wide, high, &rows);
+}
+
 /// Copies the newest live picture, four bytes for each pixel, and says how large it is. Returns how many bytes it has.
 /// Nothing is copied when `room_for` is smaller than that, so ask with 0 first.
 ///
@@ -340,7 +368,7 @@ pub mod android {
         jni_sig, jni_str,
         objects::{JByteBuffer, JClass, JObject, JString},
         refs::Global,
-        sys::{jboolean, jint, jlong},
+        sys::{jboolean, jfloat, jint, jlong},
     };
     use ndk_sys::{
         ANativeWindow_fromSurface, AndroidBitmap_getInfo, AndroidBitmap_lockPixels, AndroidBitmap_unlockPixels,
@@ -385,6 +413,20 @@ pub mod android {
         let Some(r) = room(live as u32) else { return 0 };
         let (wide, high) = hold(&r.live).settings.size;
         i64::from(wide) << 32 | i64::from(high)
+    }
+
+    /// How the phone stands, see `yfcm_live_motion`.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_io_github_qap1_yfcm_1native_Native_motion<'a>(
+        _: EnvUnowned<'a>,
+        _: JClass<'a>,
+        live: jint,
+        x: jfloat,
+        y: jfloat,
+        z: jfloat,
+        w: jfloat,
+    ) {
+        super::yfcm_live_motion(live as u32, x, y, z, w);
     }
 
     /// Gives the live picture a surface, or takes it away when it is null. After that the old one is not touched any more.

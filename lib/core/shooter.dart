@@ -15,10 +15,13 @@ import 'capture/fake.dart';
 import 'capture/native.dart';
 import 'closet.dart';
 import 'darkroom.dart';
+import 'depth.dart';
 import 'errors.dart';
+import 'files/places.dart';
 import 'film/choices.dart';
 import 'live.dart';
 import 'log.dart';
+import 'long.dart';
 import 'look/extras.dart';
 import 'looks.dart';
 import 'modes.dart';
@@ -262,7 +265,11 @@ class Shooter extends Notifier<Shooting> {
         _relook();
         if (a?.film != b.film || a?.fps != b.fps) _reshape();
       })
-      ..listen(askProvider, (_, _) => _set());
+      ..listen(askProvider, (_, _) => _set())
+      ..listen(deepProvider, (a, b) {
+        _relook();
+        if ((a == null) != (b == null)) _set();
+      });
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
       if (<Setting<Object>>[
@@ -409,7 +416,18 @@ class Shooter extends Notifier<Shooting> {
       pro: ask,
       quick: _quick,
       quiet: _quiet,
+      hold: _hold,
+      depth: ref.read(deepProvider) != null,
     );
+  }
+
+  double? _hold;
+
+  /// Light and focus stay as they are, with frames of up to this many seconds. Null lets the camera do what it likes.
+  void holdStill(double? seconds) {
+    if (seconds == _hold) return;
+    _hold = seconds;
+    _set();
   }
 
   /// From a place in the picture to the same place in the whole upright feed, which is larger.
@@ -441,6 +459,7 @@ class Shooter extends Notifier<Shooting> {
   Recipe _recipe(Camera c, {DateTime? at}) {
     var r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
     if (signed(_settings) case final own?) r = r.copyWith(rest: {...r.rest, 'data': own});
+    r = r.withDepth(ref.read(deepProvider));
     if (ref.read(finderProvider).film) return filmed(r, c, _settings, fps: ref.read(finderProvider).fps);
     if (!ref.read(finderProvider).plain) return r;
     return r.copyWith(
@@ -658,6 +677,8 @@ class Shooter extends Notifier<Shooting> {
       unawaited(own(ref.read(modeHandsProvider)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
     } else if (row <= 1 && state.can.joinsNight && ref.read(askProvider).kind == PhotoKind.night) {
       unawaited(takeNight(ref.read(modeHandsProvider)).onError((e, _) => _trouble(e, Trouble.photoFailed)));
+    } else if (row <= 1 && !_quick && (ref.read(longProvider).runs || nightNow(ref, state.capture) > 0)) {
+      unawaited(ref.read(longProvider.notifier).press(LongWay.night, (now) => nightNow(ref, now)));
     } else {
       unawaited(row > 1 ? _row(row) : shoot());
     }
@@ -799,13 +820,17 @@ class Shooter extends Notifier<Shooting> {
     Directory? made;
     try {
       final folder = made = shots.folder(at: at);
+      final places = ref.read(placesProvider);
+      final flat = recipe;
+      recipe = flat.deepIn(folder.path, places);
       final taking = _capture.take(folder.path);
       final keeping = grows ? null : moment?.call(folder, recipe, at);
       _nextSeed();
       final (taken, _) = await (taking, shots.noteDown(folder, recipe)).wait;
       final turned = taken.quarters.isOdd && ratio != 1;
-      if (turned) {
-        recipe = recipe.copyWith(rest: {...recipe.rest, 'shape': 1 / ratio});
+      if (turned || taken.quarters != 0 && recipe.depth != null) {
+        recipe = flat.deepIn(folder.path, places, quarters: taken.quarters);
+        if (turned) recipe = recipe.copyWith(rest: {...recipe.rest, 'shape': 1 / ratio});
         await shots.noteDown(folder, recipe);
       }
       final shot = Shot(

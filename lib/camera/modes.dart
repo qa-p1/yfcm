@@ -1,10 +1,13 @@
 import 'package:yf_kit/yf_kit.dart';
 
+import '../core/depth.dart';
 import '../core/modes.dart';
 import 'film/modes.dart';
 import 'modes/growing.dart';
+import 'modes/long.dart';
 import 'modes/over.dart';
 import 'modes/panels.dart';
+import 'modes/portrait.dart';
 import 'modes/pro_modes.dart';
 import 'modes/sweeping.dart';
 
@@ -14,6 +17,23 @@ final cameraModes = <ShootMode>[
   filmModes.first,
   photoMode,
   ...filmModes.skip(1),
+  ShootMode(
+    id: 'long',
+    name: 'long',
+    icon: Ph.hourglassMedium,
+    press: pressLong,
+    leave: leaveLong,
+    says: (run) => run.busy ? 'End it and keep the photo' : 'Begin a long photo',
+    panel: (_) => const LongPanel(),
+    over: (_) => const LongOver(),
+  ),
+  ShootMode(
+    id: portraitId,
+    name: 'portrait',
+    icon: Ph.userFocus,
+    panel: (_) => const PortraitPanel(),
+    over: (_) => const PortraitOver(),
+  ),
   const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
   ShootMode(
     id: 'double',

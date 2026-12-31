@@ -19,6 +19,7 @@ import 'film/over.dart';
 import 'film/reading_over.dart';
 import 'grid.dart';
 import 'helpers.dart';
+import 'modes/long.dart';
 import 'pro/points.dart';
 import 'pro/pro_tools.dart' show apartSetting;
 import 'pro/scopes.dart';
@@ -176,6 +177,7 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                   if (runs && !widget.small && ref.watch(finderProvider).film && ref.setting(readOn))
                     const ReadingOver(),
                   if (runs) const BothCorner(),
+                  if (runs && !widget.small) const NightOver(),
                   if (runs) const _FocusBox(),
                   if (runs) const LockWords(),
                   const IgnorePointer(child: _Blink()),

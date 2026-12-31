@@ -28,6 +28,7 @@ final class CameraSession: NSObject {
   private var button: Any?
   private var offered: (names: [String], now: Int) = ([], 0)
   private var ev = 0.0
+  private let long = LongHold()
 
   // What Dart asked for.
   private var side = "back"
@@ -239,11 +240,22 @@ final class CameraSession: NSObject {
     queue.async { [self] in
       take(args)
       guard wanted, let now = input?.device else { return }
-      if let better = device(), better != now { return start { _ in } }
-      if prepared != hand.setUp { return start { _ in } }
+      if let better = device(), better != now {
+        long.stop(now)
+        return start { _ in }
+      }
+      if prepared != hand.setUp {
+        long.stop(now)
+        return start { _ in }
+      }
       apply(now)
-      light(now, args)
-      hand.apply(now)
+      if let hold = args["hold"] as? Double {
+        long.start(now, hold, live: live)
+      } else {
+        long.stop(now)
+        light(now, args)
+        hand.apply(now)
+      }
       offer(now)
       send(["cut": cut(now)])
     }
@@ -475,6 +487,7 @@ final class CameraSession: NSObject {
     queue.async { [self] in
       wanted = false
       watched = []
+      long.stop(input?.device)
       if session.isRunning { session.stopRunning() }
       slot.lock()
       next = nil

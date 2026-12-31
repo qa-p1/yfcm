@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use crate::{
     Camera, Exif, Params,
     look::Look,
-    parts::{DateStamp, Edit, Flashed, Frame, Glass, Layers, Noted, Reel, Second, Texture, kindly},
+    parts::{DateStamp, Depth, Edit, Flashed, Frame, Glass, Layers, Noted, Reel, Second, Texture, kindly},
 };
 
 /// 2 brought glass, texture, flash, stamp and frame, 3 brought layers, edits and a second camera, 4 brought
@@ -55,6 +55,9 @@ pub struct Recipe {
     /// What moves in a film. It came with version 4, and a photo does not look at it.
     #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
     pub reel: Option<Reel>,
+    /// How far away things are, and what is done with it.
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub depth: Option<Depth>,
     /// Everything that is thrown like dice comes from this number.
     pub seed: u32,
     /// What a newer yfcm wrote. It is kept, so opening a shot in an old one loses nothing.
@@ -101,6 +104,7 @@ impl Recipe {
             layers: None,
             data: None,
             reel: None,
+            depth: None,
             seed,
             rest: Map::new(),
         }

@@ -5,6 +5,7 @@ use yfcm_core::parts::{DateStamp, Frame};
 
 use crate::{
     Look, Picture, Pixels, Shot, Source,
+    deep::{Deepener, Map},
     draw::{Layer, Sheet, stamp_layer},
     edit::{Edited, GUIDE},
     gpu::{EngineError, Gpu, LIGHT, Pass, extra_buffer},
@@ -41,6 +42,9 @@ pub struct Engine {
     guide: Option<(u64, View, Canvas, Canvas)>,
     /// The drawn places of the last edit.
     places: Option<(Arc<Edited>, (u32, u32), Places)>,
+    /// No camera at all, for bare light.
+    plain: Option<Look>,
+    pub(crate) deep: Deepener,
 }
 
 /// Drawn places in two pictures, and depth.
@@ -193,7 +197,17 @@ impl Engine {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { gpu, band: BAND, numbers, pool: Vec::new(), drawn: Vec::new(), guide: None, places: None }
+        Self {
+            gpu,
+            band: BAND,
+            numbers,
+            pool: Vec::new(),
+            drawn: Vec::new(),
+            guide: None,
+            places: None,
+            plain: None,
+            deep: Deepener::default(),
+        }
     }
 
     /// Forgets the textures kept for the next picture.
@@ -202,6 +216,55 @@ impl Engine {
         self.drawn.clear();
         self.guide = None;
         self.places = None;
+        self.deep.rest();
+    }
+
+    /// What the camera sees of depth now, for looks that name no file. `moving` is for a live picture: quick, and nothing is
+    /// kept from one frame to the next.
+    pub fn set_depth(&mut self, map: Option<Map>, moving: bool) {
+        self.deep.seen = map;
+        self.deep.moving = moving;
+    }
+
+    pub fn knows_depth(&self) -> bool {
+        self.deep.seen.is_some()
+    }
+
+    /// The light with what depth does to it: blur, another ground, a flash that dies on its way. Nothing when the look
+    /// wants none of it, and then no step more is made than ever.
+    pub fn deepened(&mut self, source: &Source, look: &Look, shot: &Shot) -> Result<Option<Source>, EngineError> {
+        let Some(plan) = self.deep.plan(look.deep.as_ref()) else { return Ok(None) };
+        let (t, s) = (shot.view.turn, source.size);
+        let along = (t[0] * s.0 as f32).hypot(t[2] * s.1 as f32) / shot.size.0.max(1) as f32;
+        let down = (t[1] * s.0 as f32).hypot(t[3] * s.1 as f32) / shot.size.1.max(1) as f32;
+        let size = Deepener::size(s, along.max(down));
+        let upright = shot.negative.upright;
+        if let Some(s) = self.deep.kept(source.id, &plan.0, upright, size.0.max(size.1)) {
+            return Ok(Some(s));
+        }
+        let gpu = self.gpu.clone();
+        let light = self.deep.light(&gpu, size);
+        self.light_into(source, &Shot::new(size.0, size.1, 0), &light.create_view(&Default::default()))?;
+        let out = self.deep.draw(&gpu, &light, &plan, upright, source.id)?;
+        self.deep.done();
+        Ok(Some(out))
+    }
+
+    /// The same scene from a little aside, see [`Deepener::aside`]. `map` is upright as `upright` says.
+    pub fn aside(
+        &mut self,
+        source: &Source,
+        map: &Map,
+        upright: View,
+        longest: u32,
+        (focus, by, edge): ([f32; 2], [f32; 2], f32),
+    ) -> Result<Source, EngineError> {
+        let long = source.size.0.max(source.size.1);
+        let size = Deepener::size(source.size, long as f32 / longest.clamp(1, long) as f32);
+        let gpu = self.gpu.clone();
+        let light = self.deep.light(&gpu, size);
+        self.light_into(source, &Shot::new(size.0, size.1, 0), &light.create_view(&Default::default()))?;
+        self.deep.aside(&gpu, &light, map, upright, (focus, by, edge))
     }
 
     /// Draws two looks of the same moment: `left` up to a line and `right` behind it, or both mixed.
@@ -243,6 +306,26 @@ impl Engine {
         Ok(r.send())
     }
 
+    /// The light of a source without any camera, into a texture of light that has the size of the shot.
+    pub(crate) fn light_into(
+        &mut self,
+        source: &Source,
+        shot: &Shot,
+        target: &wgpu::TextureView,
+    ) -> Result<(), EngineError> {
+        let gpu = self.gpu.clone();
+        let plain =
+            self.plain.get_or_insert_with(|| Look::with(&gpu, &Default::default(), &yfcm_core::Table::plain(2), 0.0));
+        let plain = plain.clone();
+        let work = self.work(source, &plain, shot, 0.0)?;
+        let numbers = self.numbers.clone();
+        let mut r = round(&gpu, &numbers, &work);
+        let part = [0.0, 0.0, shot.size.0 as f32, shot.size.1 as f32];
+        self.scene(&mut r, &work, &Canvas { view: target.clone(), size: shot.size, part })?;
+        r.send();
+        Ok(())
+    }
+
     /// Draws the live picture or a frame of a film into `target`, which has the size of the shot.
     pub fn paint(
         &mut self,
@@ -252,6 +335,8 @@ impl Engine {
         target: &wgpu::TextureView,
         format: wgpu::TextureFormat,
     ) -> Result<Option<wgpu::SubmissionIndex>, EngineError> {
+        let deep = self.deepened(source, look, shot)?;
+        let source = deep.as_ref().unwrap_or(source);
         let mut work = self.work(source, look, shot, 1.0 / 255.0)?;
         work.sheet = self.sheet(look, shot);
         let gpu = self.gpu.clone();
@@ -333,6 +418,8 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let (format, each, dither) =
             if deep { (LIGHT, 8, 0.0) } else { (wgpu::TextureFormat::Rgba8Unorm, 4, 1.0 / 255.0) };
+        let deep = self.deepened(source, look, shot)?;
+        let source = deep.as_ref().unwrap_or(source);
         let work = self.work(source, look, shot, dither)?;
         let gpu = self.gpu.clone();
         let numbers = self.numbers.clone();

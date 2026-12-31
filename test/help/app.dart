@@ -12,7 +12,17 @@ import 'package:yfcm/core/settings.dart';
 /// A home for one test, gone afterwards.
 Places tempPlaces() {
   final home = Directory.systemTemp.createTempSync('yfcm');
-  addTearDown(() => home.deleteSync(recursive: true));
+  addTearDown(() async {
+    // Something may still be on its way to the disk when a test ends.
+    for (var i = 0; ; i++) {
+      try {
+        return home.deleteSync(recursive: true);
+      } on FileSystemException {
+        if (i == 40) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+    }
+  });
   return Places(
     data: Directory('${home.path}/data')..createSync(),
     cache: Directory('${home.path}/cache')..createSync(),

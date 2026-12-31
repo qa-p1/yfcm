@@ -163,9 +163,9 @@ public enum YfcmTool {
   /// for apps that are on the screen, so yfcm must be in front.
   public static func develop(_ photo: URL, camera: String, to out: URL) -> Bool {
     Opener.start()
-    let words = ["yfcm", "develop", photo.path, "--camera", camera, "--out", out.path].map { strdup($0) }
-    defer { words.forEach { free($0) } }
-    let said: [UnsafePointer<CChar>?] = words.map { $0.map { UnsafePointer($0) } }
-    return said.withUnsafeBufferPointer { yfcm_cli(Int32($0.count), $0.baseAddress) } == 0
+    let words: [UnsafeMutablePointer<CChar>?] = ["yfcm", "develop", photo.path, "--camera", camera, "--out", out.path].map { strdup($0) }
+    defer { for word in words { free(word) } }
+    let said: [UnsafePointer<CChar>?] = words.map { UnsafePointer<CChar>($0) }
+    return yfcm_cli(Int32(said.count), said) == 0
   }
 }

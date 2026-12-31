@@ -450,7 +450,7 @@ final class CameraSession: NSObject {
   /// Takes a photo into a folder. `done` gets the names of the files, or an error.
   func photo(_ folder: String, raw: Bool, done: @escaping ([String: Any]?, String?) -> Void) {
     queue.async { [self] in
-      guard session.isRunning, let d = input?.device else { return done(nil, "closed") }
+      guard session.isRunning, let d = input?.device else { return DispatchQueue.main.async { done(nil, "closed") } }
       let (settings, deep) = hand.settings(photos, d, raw: raw)
       let mode: AVCaptureDevice.FlashMode = flash == "on" ? .on : flash == "auto" ? .auto : .off
       if d.hasFlash, photos.supportedFlashModes.contains(mode) { settings.flashMode = mode }

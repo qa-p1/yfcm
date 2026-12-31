@@ -275,3 +275,9 @@ On an iPhone (one with several lenses, and one with the camera button) and on tw
 13. Close up: go near a flower. The lens changes by itself and back again, without going to and fro. On and off hold it.
 14. Interval, one photo a minute, for an hour, with the screen dark: 60 photos, none doubled, and the phone is not hot. A second one with a start time.
 15. A webcam with focus and time on Linux and Windows: each wheel does what it says. Near is near. After yfcm is closed, another program finds the camera automatic.
+
+## Portrait
+
+1. On an iPhone with two lenses, choose portrait and photograph a person from two metres. In the folder of the shot are `depth-raw.png` and the photo, and hair has no hard edge at f/2.
+2. Open it, Portrait, tap somebody else: the sharpness goes there. Paint Near and Far along an edge that is wrong.
+3. Choose "A step to the side" under Share. The picture moves a little, and no hole opens behind the person.

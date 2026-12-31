@@ -70,6 +70,12 @@ class FilmWriter {
     return rust.filmEnding(kind: kind);
   }
 
+  /// Millions of bits in a second that suit a film.
+  static Future<double> mbit(rust.FilmPlan plan) async {
+    await Rust.ready();
+    return rust.filmMbit(plan: plan);
+  }
+
   static Future<FilmWriter> begin(String path, rust.FilmPlan plan) async {
     await Rust.ready();
     return FilmWriter._(await rust.filmBegin(path: path, plan: plan), path);

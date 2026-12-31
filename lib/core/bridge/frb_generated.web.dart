@@ -6,6 +6,7 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/burst.dart';
 import 'api/desk.dart';
 import 'api/easel.dart';
 import 'api/export.dart';

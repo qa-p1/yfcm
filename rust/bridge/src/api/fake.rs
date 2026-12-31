@@ -48,6 +48,9 @@ struct Running {
 static FAKE: Mutex<Option<Arc<Mutex<Running>>>> = Mutex::new(None);
 /// Counts up with each start, so that an older thread knows it is over.
 static TURN: AtomicU32 = AtomicU32::new(0);
+/// Pictures in a second, and where the lens is pulled to, from 0 to 1000. More is up to the lens.
+static PACE: AtomicU32 = AtomicU32::new(30);
+static PULLED: AtomicU32 = AtomicU32::new(u32::MAX);
 
 /// Starts a camera that is not there and plays the scenes (`.hdr`) into a live picture, 30 times a second.
 pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(), String> {
@@ -65,12 +68,17 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
                 let mut r = hold(&running);
                 let (mut settings, at) = (r.settings, r.began.elapsed().as_secs_f32());
                 pulled(&room, &mut settings);
+                let focus = PULLED.load(Ordering::Relaxed);
+                if focus <= 1000 {
+                    settings.focus = focus as f32 / 1000.0;
+                }
                 r.fake.frame(&settings, at)
             };
             if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
                 break;
             }
-            std::thread::sleep(Duration::from_millis(33).saturating_sub(began.elapsed()).max(Duration::from_millis(1)));
+            let each = Duration::from_secs(1) / PACE.load(Ordering::Relaxed).max(1);
+            std::thread::sleep(each.saturating_sub(began.elapsed()).max(Duration::from_millis(1)));
         }
     });
     Ok(())
@@ -99,6 +107,18 @@ pub fn fake_shape(shape: FakeShape) {
     if let Some(f) = hold(&FAKE).as_ref() {
         hold(f).settings = shape.into();
     }
+}
+
+/// How many pictures come in a second from now on.
+#[flutter_rust_bridge::frb(sync)]
+pub fn fake_pace(fps: f64) {
+    PACE.store(fps.clamp(1.0, 240.0) as u32, Ordering::Relaxed);
+}
+
+/// Pulls the lens to a place between near (0) and far (1). Without one it is as a tap on the picture left it.
+#[flutter_rust_bridge::frb(sync)]
+pub fn fake_focus(at: Option<f32>) {
+    PULLED.store(at.map_or(u32::MAX, |a| (a.clamp(0.0, 1.0) * 1000.0) as u32), Ordering::Relaxed);
 }
 
 /// Takes a photo and writes it as a JPEG, as a phone would.

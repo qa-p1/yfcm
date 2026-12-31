@@ -16,6 +16,7 @@ import 'capture/native.dart';
 import 'closet.dart';
 import 'darkroom.dart';
 import 'errors.dart';
+import 'film/choices.dart';
 import 'live.dart';
 import 'log.dart';
 import 'look/extras.dart';
@@ -52,12 +53,12 @@ const shapes = <String, double>{
   '2:1': 2,
 };
 
-/// The shape of the next picture with a camera, upright or lying.
-double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
+/// The shape of the next picture with a camera, upright or lying. `usual` is for one that takes any shape.
+double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false, double usual = 4 / 3}) {
   final name = settings.pick(shapeSetting);
   final extras = Extras.of(settings);
   // What was chosen counts first, then the paper, then the camera.
-  final wide = name == 'camera' ? (extras.shape(c) ?? c.shape ?? 4 / 3) : (shapes[name] ?? 4 / 3);
+  final wide = name == 'camera' ? (extras.shape(c) ?? c.shape ?? usual) : (shapes[name] ?? usual);
   // A front lens that pressed the picture together makes it longer again.
   final k = extras.stretch(c);
   // A half frame stands upright in every camera.
@@ -65,14 +66,15 @@ double shapeOf(Camera c, Map<String, Object?> settings, {bool lying = false}) {
   return lying ? wide * k : 1 / (wide * k);
 }
 
-/// What a mode or a page asks of the finder, whatever else is chosen: a shape, and no paper or date on the picture.
-typedef Finder = ({double? shape, bool plain});
+/// What a mode or a page asks of the finder, whatever else is chosen: a shape, no paper or date on the picture, or a film
+/// in place of a photo.
+typedef Finder = ({double? shape, bool plain, bool film});
 
 class FinderWish extends Notifier<Finder> {
-  static const none = (shape: null, plain: false);
+  static const none = (shape: null, plain: false, film: false);
   @override
   Finder build() => none;
-  void ask({double? shape, bool plain = false}) => state = (shape: shape, plain: plain);
+  void ask({double? shape, bool plain = false, bool film = false}) => state = (shape: shape, plain: plain, film: film);
 }
 
 final finderProvider = NotifierProvider<FinderWish, Finder>(FinderWish.new);
@@ -210,16 +212,21 @@ class Shooter extends Notifier<Shooting> {
     ref
       ..listen(chosenProvider, (_, _) => _relook())
       ..listen(secondProvider, (_, _) => _relook())
-      ..listen(finderProvider, (_, _) => _relook());
+      ..listen(finderProvider, (a, b) {
+        _relook();
+        if (a?.film != b.film) _reshape();
+      });
     ref.listen(settingsProvider, (a, b) {
       if (a == null) return;
-      if (const [
+      if (<Setting<Object>>[
         tweaks,
         shapeSetting,
         extrasSetting,
         flashSetting,
+        if (ref.read(finderProvider).film) ...[filmSpeed, filmSteady, filmTape, filmVoice],
       ].any((s) => a.pick<Object>(s) != b.pick<Object>(s))) {
         _relook();
+        if (a.pick(filmSpeed) != b.pick(filmSpeed)) _reshape();
       }
       if (a.pick(flashSetting) != b.pick(flashSetting) || a.pick(naturalSetting) != b.pick(naturalSetting)) _set();
       if (a.pick(mirrorSetting) != b.pick(mirrorSetting)) _reshape();
@@ -345,7 +352,8 @@ class Shooter extends Notifier<Shooting> {
       focusAt: feed(state.at),
       lightAt: feed(state.at),
       locked: state.locked,
-      natural: _settings.pick(naturalSetting),
+      natural: _settings.pick(naturalSetting) && !_quick,
+      quick: _quick,
     );
   }
 
@@ -361,6 +369,14 @@ class Shooter extends Notifier<Shooting> {
     return (0.5 + (x - 0.5) * w, 0.5 + (at.$2 - 0.5) * h);
   }
 
+  bool _quick = false;
+
+  /// Many photos in a row from now on, or no longer.
+  void quick({required bool on}) {
+    _quick = on;
+    _set();
+  }
+
   void _set() {
     if (_open) unawaited(_capture.set(_wanted()).onError((e, _) => Log.say('set', e)));
   }
@@ -369,6 +385,7 @@ class Shooter extends Notifier<Shooting> {
 
   Recipe _recipe(Camera c, {DateTime? at}) {
     final r = recipeFor(c, _settings, seed: _seed, now: at, flashes: flashes, second: ref.read(secondProvider));
+    if (ref.read(finderProvider).film) return filmed(r, c, _settings);
     if (!ref.read(finderProvider).plain) return r;
     return r.copyWith(
       rest: {
@@ -378,7 +395,10 @@ class Shooter extends Notifier<Shooting> {
     );
   }
 
-  double _ratio(Camera c) => ref.read(finderProvider).shape ?? shapeOf(c, _settings, lying: state.lying);
+  double _ratio(Camera c) => switch (ref.read(finderProvider)) {
+    (shape: final own?, plain: _, film: _) => own,
+    (shape: _, plain: _, :final film) => shapeOf(c, _settings, lying: state.lying, usual: film ? 16 / 9 : 4 / 3),
+  };
 
   /// The lamp lights the next shot for sure, so the flash of the camera shows on it.
   bool get flashes => state.hasFlash && const {FlashMode.on, FlashMode.always}.contains(_flash);
@@ -395,6 +415,7 @@ class Shooter extends Notifier<Shooting> {
     var w = lying ? long : min(wide.toDouble(), long * state.ratio);
     if (!lying && w / state.ratio > long) w = long * state.ratio;
     final h = w / state.ratio;
+    final film = ref.read(finderProvider).film;
     return LiveShape(
       wide: (w / 2).round() * 2,
       high: (h / 2).round() * 2,
@@ -402,8 +423,8 @@ class Shooter extends Notifier<Shooting> {
       mirror: _mirrored,
       zoom: max(1, state.capture.cut),
       seed: _seed,
-      fps: 0,
-      film: false,
+      fps: film ? fpsOf(ref.read(chosenProvider), _settings) : 0,
+      film: film,
     );
   }
 
@@ -641,6 +662,9 @@ class Shooter extends Notifier<Shooting> {
     }
     return null;
   }
+
+  /// The next picture gets other dust.
+  void nextSeed() => _nextSeed();
 
   void _nextSeed() {
     _seed = _dice.nextInt(1 << 31);

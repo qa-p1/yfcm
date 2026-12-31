@@ -22,6 +22,7 @@ class ShootMode {
     this.over,
     this.page,
     this.whole = false,
+    this.films = false,
   });
 
   final String id;
@@ -57,6 +58,9 @@ class ShootMode {
 
   /// The finder shows all that the lens sees, whatever shape is chosen.
   final bool whole;
+
+  /// The shutter is red, and the finder shows the size and the movement of a film.
+  final bool films;
 }
 
 /// One photo with each press, as ever.
@@ -143,7 +147,7 @@ class ModeChoice extends Notifier<ShootMode> {
     ref.read(runProvider.notifier).end();
     state = m;
     final lying = ref.read(shooterProvider).lying;
-    ref.read(finderProvider.notifier).ask(shape: !m.whole ? null : (lying ? 4 / 3 : 3 / 4));
+    ref.read(finderProvider.notifier).ask(shape: !m.whole ? null : (lying ? 4 / 3 : 3 / 4), film: m.films);
   }
 
   void use(ShootMode m) {

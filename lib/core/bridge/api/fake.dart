@@ -17,6 +17,12 @@ Future<void> fakeStart({required int live, required List<Uint8List> scenes, requ
 
 void fakeShape({required FakeShape shape}) => RustLib.instance.api.crateApiFakeFakeShape(shape: shape);
 
+/// How many pictures come in a second from now on.
+void fakePace({required double fps}) => RustLib.instance.api.crateApiFakeFakePace(fps: fps);
+
+/// Pulls the lens to a place between near (0) and far (1). Without one it is as a tap on the picture left it.
+void fakeFocus({double? at}) => RustLib.instance.api.crateApiFakeFakeFocus(at: at);
+
 /// Takes a photo and writes it as a JPEG, as a phone would.
 Future<void> fakePhoto({required String path, required String taken}) =>
     RustLib.instance.api.crateApiFakeFakePhoto(path: path, taken: taken);

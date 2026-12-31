@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/capture/capture.dart';
+import '../core/film/films.dart';
 import '../core/live.dart';
 import '../core/modes.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
+import 'film/over.dart';
 import 'grid.dart';
 import 'helpers.dart';
 import 'prints.dart';
@@ -134,6 +136,9 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                   const HelpLayer(),
                   if (grid != 'off') IgnorePointer(child: CustomPaint(painter: GridPainter(grid))),
                   if (level && runs) const IgnorePointer(child: _Level()),
+                  // A film that came out of a held shutter, in a mode that takes photos.
+                  if (!ref.watch(modeProvider).films && ref.watch(filmingProvider))
+                    const IgnorePointer(child: FilmOver()),
                   if (runs && !widget.small)
                     if (ref.watch(modeProvider).over case final over?)
                       IgnorePointer(key: ValueKey(ref.watch(modeProvider).id), child: over(context)),

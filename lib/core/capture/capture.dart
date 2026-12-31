@@ -143,6 +143,7 @@ class CaptureSettings {
     this.lightAt,
     this.locked = false,
     this.natural = false,
+    this.quick = false,
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -158,6 +159,9 @@ class CaptureSettings {
   /// Photos without the processing of the system: one lens, one moment, RAW.
   final bool natural;
 
+  /// Many photos in a row: speed counts more than the best of each.
+  final bool quick;
+
   CaptureSettings copyWith({
     double? zoom,
     double? ev,
@@ -166,6 +170,7 @@ class CaptureSettings {
     (double, double)? Function()? lightAt,
     bool? locked,
     bool? natural,
+    bool? quick,
   }) => CaptureSettings(
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
@@ -174,6 +179,7 @@ class CaptureSettings {
     lightAt: lightAt == null ? this.lightAt : lightAt(),
     locked: locked ?? this.locked,
     natural: natural ?? this.natural,
+    quick: quick ?? this.quick,
   );
 }
 

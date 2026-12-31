@@ -67,6 +67,7 @@ class NativeCapture implements Capture {
     'side': _lens!.side.name,
     'lens': _lens!.id,
     'fixed': s.natural,
+    'quick': s.quick,
     'zoom': s.zoom,
     'ev': s.ev,
     'flash': s.flash.name,
@@ -97,7 +98,8 @@ class NativeCapture implements Capture {
     _last = settings;
     final said = {
       for (final e in now.entries)
-        if (const {'side', 'zoom', 'fixed', 'flash', 'locked'}.contains(e.key) || '${before[e.key]}' != '${e.value}')
+        if (const {'side', 'zoom', 'fixed', 'quick', 'flash', 'locked'}.contains(e.key) ||
+            '${before[e.key]}' != '${e.value}')
           e.key: e.value,
     };
     // A lock changes how the light is held, so its place goes along.

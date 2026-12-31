@@ -1,14 +1,16 @@
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/modes.dart';
+import 'film/modes.dart';
 import 'modes/growing.dart';
 import 'modes/over.dart';
 import 'modes/panels.dart';
 import 'modes/sweeping.dart';
 
-/// The modes of the camera page, in the order of the strip. Film and long exposure come in here with one entry each.
+/// The modes of the camera page, in the order of the strip. A new one comes in here with one entry.
 final cameraModes = <ShootMode>[
   photoMode,
+  ...filmModes,
   const ShootMode(id: 'booth', name: 'booth', icon: Ph.rows, page: '/booth'),
   ShootMode(
     id: 'double',

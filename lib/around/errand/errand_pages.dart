@@ -182,8 +182,13 @@ class _Photo extends StatelessWidget {
                 File(shot.viewPath),
                 key: ValueKey('${shot.id}-${shot.seen}'),
                 fit: BoxFit.contain,
+                // Quicker than the whole photo, and sharp enough to look at.
+                cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 1.5).round(),
                 gaplessPlayback: true,
                 excludeFromSemantics: true,
+                frameBuilder: (context, child, frame, atOnce) => atOnce || frame != null
+                    ? child
+                    : Center(child: CircularProgressIndicator(color: context.yf.inkSoft)),
                 errorBuilder: (_, _, _) => const SizedBox(),
               ),
             ),

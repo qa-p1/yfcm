@@ -408,7 +408,7 @@ class HeartRow extends ConsumerWidget {
               child: child,
             ),
             const SizedBox(height: 5),
-            Text(
+            YfText(
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -493,7 +493,7 @@ class _Today extends ConsumerWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: 'Today  ',
+                      text: '${YfWords.say('Today')}  ',
                       style: YfType.caption.copyWith(color: p.inkFaint),
                     ),
                     TextSpan(

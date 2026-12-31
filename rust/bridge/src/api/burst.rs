@@ -32,8 +32,8 @@ pub fn sharpness(paths: Vec<String>) -> Vec<f32> {
             });
         }
     });
-    let all = hold(&out).clone();
-    all
+
+    hold(&out).clone()
 }
 
 fn one(path: &Path) -> Option<f32> {

@@ -202,7 +202,7 @@ fn joins_to_look_at() {
             let (x, y) = (Lay { crop: crop(&a), ..lay(&a, &look) }, Lay { crop: crop(&b), ..lay(&b, &look) });
             let t = c.draw(size, Some(&x), Some(&y), (join, [0.15, 0.35, 0.5, 0.65, 0.85][col], 3)).unwrap();
             c.read(&t, &mut f).unwrap();
-            for (y, line) in f.rgba.chunks_exact(320 * 4).enumerate() {
+            for (y, line) in f.rgba.as_chunks::<{ 320 * 4 }>().0.iter().enumerate() {
                 let at = ((row * 180 + y) * 320 * 5 + col * 320) * 4;
                 all[at..at + 320 * 4].copy_from_slice(line);
             }

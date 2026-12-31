@@ -129,7 +129,7 @@ class _TapState extends State<Tap> {
         ),
       ),
     );
-    return widget.tip ? Tooltip(message: widget.label, excludeFromSemantics: true, child: body) : body;
+    return widget.tip ? Tooltip(message: YfWords.say(widget.label), excludeFromSemantics: true, child: body) : body;
   }
 }
 

@@ -338,7 +338,7 @@ class CameraRow extends ConsumerWidget {
                   child: c == null ? Icon(id == null ? Ph.prohibit : Ph.eye, size: 20, color: p.inkSoft) : body(c, 48),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                YfText(
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -438,7 +438,7 @@ class ToolPanel extends ConsumerWidget {
               child: Icon(Ph.caretLeft, size: 20, color: p.ink),
             ),
             Expanded(
-              child: Text(tool.name, style: YfType.title.copyWith(color: p.ink)),
+              child: YfText(tool.name, style: YfType.title.copyWith(color: p.ink)),
             ),
           ],
         ),

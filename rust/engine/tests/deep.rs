@@ -76,8 +76,8 @@ fn develop(e: &mut Engine, light: &[f16], depth_: &str, size: (u32, u32)) -> Pic
     let s = Source::linear(&e.gpu, W, H, light).unwrap();
     e.set_depth(Some(Map::new(&e.gpu, depth(), false)), false);
     let l = look(e, depth_);
-    let p = e.develop(&s, &l, &Shot::new(size.0, size.1, 1)).unwrap();
-    p
+
+    e.develop(&s, &l, &Shot::new(size.0, size.1, 1)).unwrap()
 }
 
 fn show(name: &str, p: &Picture) {
@@ -192,6 +192,7 @@ fn small_lights_grow_into_the_shape() {
     let n = |i: usize| pictures[i].1.len() as f32;
     // Radius 0.030 times what depth says, of 1200 pixels: about 39.
     assert!((3000.0..6500.0).contains(&n(0)), "{}", n(0));
+    #[allow(clippy::needless_range_loop)]
     for i in 1..5 {
         assert!((0.70..1.25).contains(&(n(i) / n(0))), "{}: {} of {}", pictures[i].0, n(i), n(0));
     }

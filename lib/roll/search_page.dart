@@ -190,7 +190,7 @@ class _Tip extends StatelessWidget {
               )
             else
               Icon(_icons[word] ?? Ph.tag, size: 18, color: on ? p.onAccent : p.inkSoft),
-            Text(name, style: YfType.strong.copyWith(color: on ? p.onAccent : p.ink)),
+            YfText(name, style: YfType.strong.copyWith(color: on ? p.onAccent : p.ink)),
           ],
         ),
       ),

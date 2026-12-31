@@ -273,32 +273,6 @@ pub(crate) fn film_back(v: f32) -> f32 {
     ((-b + (b * b + 4.0 * a * 0.14 * y).sqrt()) / (2.0 * a)).max(0.0)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_curve_is_found_again() {
-        // A phone that lifts the dark and holds back the light.
-        let tone = |l: f32| (yfcm_core::colour::film(l * 1.6)).powf(0.85);
-        let light: Vec<f32> = (0..5000).map(|i| 0.004 * 1.0013f32.powi(i)).collect();
-        // The feed sees the same scene from a moment earlier: the same things in another order.
-        let feed: Vec<f32> = light.iter().rev().map(|l| tone(*l)).collect();
-        let curve = measure_curve(&feed, &light).unwrap();
-        for l in [0.02, 0.05, 0.18, 0.4, 0.8] {
-            let back = curve[(tone(l) * 255.0).round() as usize];
-            assert!((back / l).log2().abs() < 0.12, "{l} came back as {back}");
-        }
-        assert!(curve.windows(2).all(|w| w[1] >= w[0]));
-    }
-
-    #[test]
-    fn a_wall_says_too_little_for_a_curve() {
-        assert!(measure_curve(&[0.5; 5000], &[0.18; 5000]).is_none());
-        assert!(measure_curve(&[0.1, 0.9], &[0.01, 0.9]).is_none());
-    }
-}
-
 impl Planes {
     /// The same for a film, whose numbers may have 16 bits (the upper ten of them count). A card that knows no textures
     /// with 16 bits gets the upper eight.
@@ -329,5 +303,31 @@ impl Planes {
         let one = upload(gpu, size, wgpu::TextureFormat::R16Unorm, y.data, Some(y.line))?;
         let two = upload(gpu, half, wgpu::TextureFormat::Rg16Unorm, c.data, Some(c.line))?;
         Ok(Source::from_feed_textures(&one, &two, mix))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_curve_is_found_again() {
+        // A phone that lifts the dark and holds back the light.
+        let tone = |l: f32| (yfcm_core::colour::film(l * 1.6)).powf(0.85);
+        let light: Vec<f32> = (0..5000).map(|i| 0.004 * 1.0013f32.powi(i)).collect();
+        // The feed sees the same scene from a moment earlier: the same things in another order.
+        let feed: Vec<f32> = light.iter().rev().map(|l| tone(*l)).collect();
+        let curve = measure_curve(&feed, &light).unwrap();
+        for l in [0.02, 0.05, 0.18, 0.4, 0.8] {
+            let back = curve[(tone(l) * 255.0).round() as usize];
+            assert!((back / l).log2().abs() < 0.12, "{l} came back as {back}");
+        }
+        assert!(curve.windows(2).all(|w| w[1] >= w[0]));
+    }
+
+    #[test]
+    fn a_wall_says_too_little_for_a_curve() {
+        assert!(measure_curve(&[0.5; 5000], &[0.18; 5000]).is_none());
+        assert!(measure_curve(&[0.1, 0.9], &[0.01, 0.9]).is_none());
     }
 }

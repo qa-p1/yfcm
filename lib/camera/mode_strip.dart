@@ -219,7 +219,7 @@ class _ModeStripState extends ConsumerState<ModeStrip> with SingleTickerProvider
       child: Opacity(
         // They fade at both ends of the capsule.
         opacity: on ? 1 : (1 - (far.abs() / half - 0.55) * 1.6).clamp(0.25, 1.0),
-        child: Text(
+        child: YfText(
           m.name,
           maxLines: 1,
           softWrap: false,

@@ -547,7 +547,7 @@ class FrameSample extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
+            YfText(
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -588,7 +588,7 @@ class _Taken extends StatelessWidget {
               onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.only(left: 14),
-                child: Text(
+                child: YfText(
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

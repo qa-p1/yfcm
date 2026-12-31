@@ -148,7 +148,7 @@ class YfIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.yf;
     return Tooltip(
-      message: label,
+      message: YfWords.say(label),
       excludeFromSemantics: true,
       child: YfPress(
         onTap: onTap,

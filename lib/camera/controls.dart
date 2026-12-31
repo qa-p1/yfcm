@@ -66,7 +66,7 @@ class _ControlsState extends ConsumerState<Controls> {
         ),
         const SizedBox(height: 4),
         ExcludeSemantics(
-          child: Text(
+          child: YfText(
             t.differs(settings) ? t.says(settings) : t.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -135,7 +135,7 @@ class _ControlsState extends ConsumerState<Controls> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(open.name, style: YfType.caption.copyWith(color: p.inkSoft)),
+                  YfText(open.name, style: YfType.caption.copyWith(color: p.inkSoft)),
                   const SizedBox(height: 6),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -245,7 +245,7 @@ class PartPanel extends ConsumerWidget {
               child: Icon(Ph.caretLeft, size: 20, color: p.ink),
             ),
             Expanded(
-              child: Text(tool.name, style: YfType.title.copyWith(color: p.ink)),
+              child: YfText(tool.name, style: YfType.title.copyWith(color: p.ink)),
             ),
             if (all.says(tool.extra))
               Flexible(

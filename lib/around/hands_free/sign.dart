@@ -47,7 +47,7 @@ class HandsFreeSign extends ConsumerWidget {
       label: YfWords.of(says),
       excludeSemantics: true,
       child: Tooltip(
-        message: says,
+        message: YfWords.say(says),
         triggerMode: TooltipTriggerMode.tap,
         child: Glass(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

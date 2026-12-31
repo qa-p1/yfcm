@@ -167,7 +167,7 @@ class _Details extends ConsumerWidget {
                     children: [
                       SizedBox(
                         width: 88,
-                        child: Text(name, style: YfType.body.copyWith(color: p.inkSoft)),
+                        child: YfText(name, style: YfType.body.copyWith(color: p.inkSoft)),
                       ),
                       Expanded(
                         child: YfText(what, style: YfType.strong.copyWith(color: p.ink)),

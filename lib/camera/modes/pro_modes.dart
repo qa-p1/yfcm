@@ -302,7 +302,7 @@ class _OwnPaceState extends State<_OwnPace> {
     Widget row(String name, int v, int most, ValueChanged<int> on) => Row(
       children: [
         Expanded(
-          child: Text(name, style: YfType.body.copyWith(color: p.ink)),
+          child: YfText(name, style: YfType.body.copyWith(color: p.ink)),
         ),
         Tap(
           label: 'Fewer $name',

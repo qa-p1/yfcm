@@ -338,6 +338,7 @@ pub fn cut_still(folder: String, doc: String, t: f64, to: String, taken: String)
 
 /// Writes the picture at `t` as it is seen, with look, place and join, for the roll and for live photos. `longest` 0 is as
 /// large as the film.
+#[allow(clippy::too_many_arguments)]
 pub fn cut_view(
     folder: String,
     doc: String,

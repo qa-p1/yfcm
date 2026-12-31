@@ -313,7 +313,7 @@ class _RampPainter extends CustomPainter {
         ..drawCircle(o, 3, Paint()..color = line);
       final t = TextPainter(
         text: TextSpan(
-          text: words[i],
+          text: YfWords.say(words[i]),
           style: YfType.small.copyWith(color: i == held ? ink : soft),
         ),
         textDirection: TextDirection.ltr,
@@ -501,7 +501,7 @@ class _ShapeButton extends StatelessWidget {
                       ),
               ),
             ),
-            Text(name, style: YfType.small.copyWith(color: ink)),
+            YfText(name, style: YfType.small.copyWith(color: ink)),
           ],
         ),
       ),

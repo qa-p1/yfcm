@@ -68,7 +68,7 @@ class _FilmSheet extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: YfSpace.s,
         children: [
-          Text(name, style: YfType.strong.copyWith(color: p.ink)),
+          YfText(name, style: YfType.strong.copyWith(color: p.ink)),
           if (says != null) YfText(says, style: YfType.caption.copyWith(color: p.inkSoft)),
           ...children,
         ],

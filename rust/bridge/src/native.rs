@@ -47,7 +47,7 @@ pub extern "C" fn yfcm_live_motion(id: u32, x: f32, y: f32, z: f32, w: f32) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn yfcm_live_depth(id: u32, wide: u32, high: u32, values: *const f32, line: u32) {
     let Some(r) = room(id) else { return };
-    if values.is_null() || wide == 0 || high == 0 || line < wide * 4 || line % 4 != 0 {
+    if values.is_null() || wide == 0 || high == 0 || line < wide * 4 || !line.is_multiple_of(4) {
         return r.deep(None, true);
     }
     let step = line as usize / 4;

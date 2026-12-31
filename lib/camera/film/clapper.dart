@@ -93,7 +93,7 @@ class _ClapperState extends ConsumerState<Clapper> with SingleTickerProviderStat
     Widget count(String name, String value, VoidCallback less, VoidCallback more) => Expanded(
       child: Column(
         children: [
-          Text(name, style: small),
+          YfText(name, style: small),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

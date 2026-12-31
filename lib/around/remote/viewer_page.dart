@@ -143,7 +143,7 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
                   overflow: TextOverflow.ellipsis,
                   style: YfType.strong.copyWith(color: p.ink),
                 ),
-                Text(
+                YfText(
                   s.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

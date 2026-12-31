@@ -8,6 +8,7 @@ import 'package:yf_kit/yf_kit.dart';
 import '../core/bridge/api/live.dart' as rust;
 import '../core/errors.dart';
 import '../core/files/import.dart';
+import '../core/links.dart';
 import '../core/live.dart';
 import '../core/own_cameras.dart';
 import '../core/paper.dart';
@@ -50,6 +51,9 @@ class _ScanPageState extends ConsumerState<ScanPage> {
     _busy = true;
     try {
       final o = await ref.read(receiverProvider).fromText(text);
+      if (!mounted) return;
+      // The code of another device, or any other link of yfcm.
+      if (o == null && await ref.read(followLinkProvider)(GoRouter.of(context), text)) return;
       if (!mounted) return;
       if (o == null) return showYfToast(context, 'This code is no camera of yfcm.');
       await _show(o);
@@ -116,7 +120,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                         child: Text(
                           live == null
                               ? 'There is no live picture now. A photo of the code works as well.'
-                              : 'Hold the code of a camera into the frame.',
+                              : 'Hold the code of a camera or of another device into the frame.',
                           textAlign: TextAlign.center,
                           style: YfType.body.copyWith(color: context.yf.ink),
                         ),

@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'around/follow.dart';
+import 'around/remote/host.dart' show remotePurpose;
+import 'around/remote/remote_page.dart' show RemoteSign;
 import 'around/settings.dart';
 import 'around/speaking.dart';
 import 'body/layout.dart';
@@ -84,6 +86,8 @@ Future<void> main(List<String> words) async {
         )),
         stealFromProvider.overrideWithValue(stealFrom),
         followLinkProvider.overrideWith(followLink),
+        nearPagesProvider.overrideWithValue(const {remotePurpose: '/remote'}),
+        cameraSignsProvider.overrideWithValue(const [RemoteSign()]),
         openLinkProvider.overrideWithValue(openLookLink),
         settingEntriesProvider.overrideWithValue([
           ...cameraSettings(),

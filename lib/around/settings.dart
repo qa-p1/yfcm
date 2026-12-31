@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../core/darkroom.dart';
@@ -5,6 +8,14 @@ import '../core/settings_list.dart';
 
 /// Settings that belong to no page of their own.
 List<SettingEntry> aroundSettings() => [
+  SettingEntry.page(
+    part: SettingPart.devices,
+    name: 'Remote',
+    says: 'Another device shows the picture and shoots.',
+    words: 'tripod wifi trigger self timer phone computer',
+    icon: Ph.broadcast,
+    open: (context, _) => unawaited(context.push('/remote')),
+  ),
   const SettingEntry.choice(
     part: SettingPart.photos,
     name: 'Finished photos into my photos',

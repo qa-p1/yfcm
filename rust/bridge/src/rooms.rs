@@ -75,6 +75,8 @@ pub struct Room {
     pub seen: Mutex<Option<Vec<f32>>>,
     /// Somebody waits for the next frame as a photo without a look, with this longer side.
     pub still: Mutex<Option<(u32, StillTo)>>,
+    /// The same with the look, for the screen of another device.
+    pub glimpse: Mutex<Option<(u32, StillTo)>>,
     /// Set when somebody holds a code before the camera, and what the code said.
     pub seek_code: AtomicBool,
     pub code: Arc<Mutex<Option<String>>>,
@@ -115,6 +117,9 @@ impl Room {
         let source = source.with_curve(hold(&self.curve).as_ref());
         if let Some((longest, tell)) = hold(&self.still).take() {
             let _ = tell.send(hold(&self.live).still(&source, longest));
+        }
+        if let Some((longest, tell)) = hold(&self.glimpse).take() {
+            let _ = tell.send(hold(&self.live).glimpse(&source, longest));
         }
         source
     }
@@ -213,6 +218,7 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         look_now: AtomicBool::new(false),
         seen: Mutex::default(),
         still: Mutex::default(),
+        glimpse: Mutex::default(),
         seek_code: AtomicBool::new(false),
         code: Arc::default(),
         watch: Mutex::default(),

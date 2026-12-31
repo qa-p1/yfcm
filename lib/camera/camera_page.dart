@@ -520,7 +520,7 @@ class _CameraPageState extends ConsumerState<CameraPage> {
         right: null,
         top: picture.top + 12,
         width: picture.width - 24,
-        child: const _Word(),
+        child: Column(spacing: 8, children: [...ref.watch(cameraSignsProvider), const _Word()]),
       ),
       Positioned(
         left: panel.left,

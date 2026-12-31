@@ -6,6 +6,8 @@ library;
 
 export 'channel.dart' show NearChannel, NearMessage;
 export 'code.dart';
+export 'code_view.dart';
 export 'files.dart';
 export 'guest.dart';
 export 'host.dart';
+export 'name.dart';

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import 'around/about_page.dart';
+import 'around/remote/remote_page.dart';
 import 'around/settings_page.dart';
 import 'around/speaking.dart';
 import 'booth/booth_page.dart';
@@ -108,6 +109,10 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(path: '/compare/:id', pageBuilder: (_, s) => _over(s, ComparePage(s.pathParameters['id']!))),
       GoRoute(path: '/keys', pageBuilder: (_, s) => _over(s, const KeysPage())),
       GoRoute(path: '/settings', pageBuilder: (_, s) => _over(s, const SettingsPage())),
+      GoRoute(
+        path: '/remote',
+        pageBuilder: (_, s) => _over(s, RemotePage(code: s.uri.queryParameters['code'])),
+      ),
       GoRoute(path: '/about', pageBuilder: (_, s) => _over(s, const AboutPage())),
       GoRoute(path: '/licences', pageBuilder: (_, s) => _over(s, const LicencesPage())),
       GoRoute(path: '/log', pageBuilder: (_, s) => _over(s, const LogPage())),

@@ -4,8 +4,17 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'own.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
+/// A text as a picture of squares, for the code of a device.
+Code? nearCode({required String text}) => RustLib.instance.api.crateApiNearNearCode(text: text);
+
+/// The live picture as it is on the screen, small and as a JPEG, for the screen of another device. Fails when no frame comes
+/// within two seconds.
+Future<Uint8List> liveGlimpse({required int id, required int longest, required int quality}) =>
+    RustLib.instance.api.crateApiNearLiveGlimpse(id: id, longest: longest, quality: quality);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NearKeys>>
 abstract class NearKeys implements RustOpaqueInterface {

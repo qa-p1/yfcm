@@ -259,6 +259,17 @@ impl Live {
 impl Live {
     /// What the camera sees now without any look, as a photo of the phone would show it. `longest` is its longer side.
     pub fn still(&mut self, source: &Source, longest: u32) -> Result<Picture, EngineError> {
+        let plain = Look::with(self.gpu(), &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);
+        self.held(source, longest, &plain)
+    }
+
+    /// The same with the look, small, for the screen of another device.
+    pub fn glimpse(&mut self, source: &Source, longest: u32) -> Result<Picture, EngineError> {
+        let look = self.look.clone();
+        self.held(source, longest, &look)
+    }
+
+    fn held(&mut self, source: &Source, longest: u32, look: &Look) -> Result<Picture, EngineError> {
         let settings = self.settings;
         let (w, h) = (settings.size.0.max(1) as f32, settings.size.1.max(1) as f32);
         let k = longest as f32 / w.max(h);
@@ -267,8 +278,7 @@ impl Live {
         let shot = self.shot(source, Duration::ZERO);
         (self.settings, self.last) = (settings, last);
         let shot = shot.ok_or_else(|| EngineError::Lost("no frame".into()))?;
-        let plain = Look::with(self.gpu(), &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);
-        self.engine.develop(source, &plain, &shot)
+        self.engine.develop(source, look, &shot)
     }
 }
 

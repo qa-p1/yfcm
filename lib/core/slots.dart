@@ -62,6 +62,9 @@ final bodyPartsProvider = Provider<BodyParts>((ref) => (shapes: const ['compact'
 typedef PanelPage = Widget Function(VoidCallback close);
 final shelfPanelProvider = Provider<PanelPage?>((ref) => null);
 
+/// Small signs over the live picture that others put there: a remote is connected, another app waits for a photo.
+final cameraSignsProvider = Provider<List<Widget>>((ref) => const []);
+
 /// What stands in the top bar on a computer: open files, many at once, keys. Null on phones.
 final deskButtonProvider = Provider<Widget?>((ref) => null);
 

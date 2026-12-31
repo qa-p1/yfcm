@@ -21,6 +21,10 @@ void fakeShape({required FakeShape shape}) => RustLib.instance.api.crateApiFakeF
 Future<void> fakePhoto({required String path, required String taken}) =>
     RustLib.instance.api.crateApiFakeFakePhoto(path: path, taken: taken);
 
+/// A microphone that is not there: a small tune, and a knock at each full second, so that one can hear and measure whether
+/// sound and picture go together.
+Future<void> fakeSound({required bool on_}) => RustLib.instance.api.crateApiFakeFakeSound(on_: on_);
+
 Future<void> fakeStop() => RustLib.instance.api.crateApiFakeFakeStop();
 
 /// How the camera for tests is set. See `FakeSettings` in the engine.

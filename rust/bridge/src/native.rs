@@ -299,15 +299,19 @@ pub mod metal {
             };
             let source = r.ready(Source::from_feed_textures(&y, &c, mix(matrix, full, log)));
             let view = out.create_view(&Default::default());
+            r.counts(r.since());
             let mut live = hold(&r.live);
             if live.settings.size != (out.width(), out.height()) {
                 // The size changed a moment ago. The next frame has a texture of the new size.
                 return Ok(false);
             }
-            let drawn = live.draw_into(&source, r.since(), &view, wgpu::TextureFormat::Bgra8Unorm)?;
+            let at = r.since();
+            let drawn = live.draw_into(&source, at, &view, wgpu::TextureFormat::Bgra8Unorm)?;
             drop(live);
             gpu.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| EngineError::Lost(e.to_string()))?;
-            Ok(drawn)
+            let drawn = Ok(drawn);
+            r.filmed(&drawn, &source, at);
+            drawn
         };
         let drawn = draw();
         r.count(&drawn, began);

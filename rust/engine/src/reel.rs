@@ -89,6 +89,8 @@ struct Numbers {
     spare: [f32; 2],
 }
 
+type Kits = (std::sync::Weak<Gpu>, Arc<Kit>);
+
 /// The pipelines, made once for a card.
 struct Kit {
     layout: wgpu::BindGroupLayout,
@@ -100,7 +102,7 @@ struct Kit {
 impl Kit {
     fn of(gpu: &Arc<Gpu>) -> Arc<Self> {
         // There is one card in the app. Tests may open several one after the other.
-        static KITS: OnceLock<Mutex<Vec<(std::sync::Weak<Gpu>, Arc<Kit>)>>> = OnceLock::new();
+        static KITS: OnceLock<Mutex<Vec<Kits>>> = OnceLock::new();
         let mut kits = KITS.get_or_init(Mutex::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         kits.retain(|k| k.0.strong_count() > 0);
         if let Some(k) = kits.iter().find(|k| k.0.as_ptr() == Arc::as_ptr(gpu)) {

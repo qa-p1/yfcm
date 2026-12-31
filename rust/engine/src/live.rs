@@ -57,6 +57,8 @@ pub struct Live {
     next: Option<f64>,
     /// Pictures without a look on their way into a file.
     plain: Option<(wgpu::Texture, Files, Look)>,
+    /// Size of the last picture of the camera.
+    feed: Option<(u32, u32)>,
 }
 
 /// How a new look comes over the live picture.
@@ -105,6 +107,7 @@ impl Live {
             stage: None,
             next: None,
             plain: None,
+            feed: None,
         }
     }
 
@@ -241,7 +244,7 @@ impl Live {
     }
 
     /// Draws a frame onto the screen, straight or by way of the stage.
-    fn to_screen(
+    fn bring(
         &mut self,
         source: &Source,
         shot: &Shot,
@@ -249,6 +252,7 @@ impl Live {
         target: &wgpu::TextureView,
         format: wgpu::TextureFormat,
     ) -> Result<(), EngineError> {
+        self.feed = Some(source.size);
         let Some(stage) = &mut self.stage else { return self.paint(source, shot, at, target, format) };
         let slide = stage.settings.reel.slide(stage.time(at));
         let stands = slide.is_some() && slide == stage.slide;
@@ -279,7 +283,7 @@ impl Live {
         format: wgpu::TextureFormat,
     ) -> Result<bool, EngineError> {
         let Some(shot) = self.shot(source, at) else { return Ok(false) };
-        self.to_screen(source, &shot, at, target, format)?;
+        self.bring(source, &shot, at, target, format)?;
         Ok(true)
     }
 
@@ -316,7 +320,7 @@ impl Live {
         let Some(view) = self.out.as_ref().map(|o| o.texture.create_view(&Default::default())) else {
             return Ok(false);
         };
-        self.to_screen(source, &shot, at, &view, wgpu::TextureFormat::Rgba8Unorm)?;
+        self.bring(source, &shot, at, &view, wgpu::TextureFormat::Rgba8Unorm)?;
         let Some(out) = &self.out else { return Ok(false) };
         (into.wide, into.high) = (wide, high);
         into.rgba.clear();
@@ -397,6 +401,20 @@ impl Live {
         Ok(true)
     }
 
+    fn upright(&self) -> u8 {
+        self.stage.as_ref().map_or(self.settings.quarters, |s| s.quarters(self.settings.quarters))
+    }
+
+    /// The size of the feed when it stands upright and has this longer side. Nothing before the first picture.
+    pub fn plain_size(&self, longest: u32) -> Option<(u32, u32)> {
+        let (w, h) = self.feed?;
+        let (w, h) = (w as f32, h as f32);
+        let (w, h) = if self.upright() % 2 == 1 { (h, w) } else { (w, h) };
+        let k = longest as f32 / w.max(h).max(1.0);
+        let even = |v: f32| (((v * k) / 2.0).round() as u32).max(1) * 2;
+        Some((even(w), even(h)))
+    }
+
     /// The feed without a look, upright and as far as the zoom of the engine goes, with this longer side.
     pub fn grab_plain(
         &mut self,
@@ -405,12 +423,9 @@ impl Live {
         mix: FileMix,
         out: &mut Grab,
     ) -> Result<(), EngineError> {
-        let quarters = self.stage.as_ref().map_or(self.settings.quarters, |s| s.quarters(self.settings.quarters));
-        let (w, h) = (source.size.0 as f32, source.size.1 as f32);
-        let (w, h) = if quarters % 2 == 1 { (h, w) } else { (w, h) };
-        let k = longest as f32 / w.max(h).max(1.0);
-        let even = |v: f32| (((v * k) / 2.0).round() as u32).max(1) * 2;
-        let size = (even(w), even(h));
+        self.feed = Some(source.size);
+        let quarters = self.upright();
+        let size = self.plain_size(longest).unwrap_or((2, 2));
         let gpu = self.engine.gpu.clone();
         if self.plain.as_ref().is_none_or(|p| (p.0.width(), p.0.height()) != size) {
             let look = Look::with(&gpu, &yfcm_core::Params::default(), &yfcm_core::Table::plain(2), 0.0);

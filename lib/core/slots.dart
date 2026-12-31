@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +35,9 @@ final bodyPictureProvider = Provider<BodyPicture>(
         ),
       ),
 );
+
+/// The same drawing as the bytes of a PNG, for menus and widgets of the system. Null while nobody can draw.
+final bodyPngProvider = Provider<Future<Uint8List?> Function(Camera camera, int width)?>((ref) => null);
 
 /// A page that stands in a sheet and scrolls together with it.
 typedef SheetPage = Widget Function(ScrollController? scroll);

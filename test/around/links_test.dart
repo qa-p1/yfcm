@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 import 'package:yfcm/around/follow.dart';
 import 'package:yfcm/core/bridge/api/live.dart' show LiveShape;
+import 'package:yfcm/core/cameras.dart';
+import 'package:yfcm/core/errors.dart';
+import 'package:yfcm/core/files/bring.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/links.dart';
 import 'package:yfcm/core/live.dart';
@@ -15,6 +18,7 @@ import 'package:yfcm/core/modes.dart';
 import 'package:yfcm/core/recipe.dart';
 import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/shooter.dart';
+import 'package:yfcm/core/shots.dart';
 import 'package:yfcm/core/slots.dart';
 
 import '../help/app.dart';
@@ -22,6 +26,18 @@ import '../help/camera.dart';
 import '../help/shelf.dart';
 
 const _film = ShootMode(id: 'video', name: 'video', icon: Ph.filmStrip);
+
+class _Bring extends Bring {
+  _Bring(super.ref);
+  static final List<(String, String?)> all = [];
+
+  @override
+  Future<Shot> photo(String path, {Camera? as, Map<String, Object?>? settings}) async {
+    if (path.contains('bad')) throw YfTrouble(Trouble.openFailed);
+    all.add((path, as?.id));
+    return Shot(id: 'n${all.length}', folder: '/x', taken: DateTime(2026), original: 'o.jpg', camera: as?.id ?? '');
+  }
+}
 
 void main() {
   test('reads links with one, two or three strokes, and no others', () {
@@ -60,6 +76,7 @@ void main() {
           nearPagesProvider.overrideWithValue(const {'photos': '/near'}),
           followLinkProvider.overrideWith(followLink),
           ...shelfOverrides(camera: camera).cast(),
+          bringProvider.overrideWith(_Bring.new),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
@@ -68,9 +85,9 @@ void main() {
     return ProviderScope.containerOf(t.element(find.textContaining('page')));
   }
 
-  Future<bool?> go(WidgetTester t, ProviderContainer c, String link) async {
+  Future<bool?> go(WidgetTester t, ProviderContainer c, String link, {List<String> files = const []}) async {
     bool? said;
-    unawaited(c.read(followLinkProvider)(router, link).then((v) => said = v));
+    unawaited(c.read(followLinkProvider)(router, link, files: files).then((v) => said = v));
     for (var i = 0; i < 20 && said == null; i++) {
       await onDisk(t);
       await t.pump(const Duration(milliseconds: 100));
@@ -119,6 +136,30 @@ void main() {
     final c = await app(t);
     await go(t, c, 'yfcm://film');
     expect(c.read(modeProvider).id, 'video');
+  });
+
+  testWidgets('photos behind a link are developed with its camera, and one from the Lock Screen moves no page', (
+    t,
+  ) async {
+    final c = await app(t);
+    _Bring.all.clear();
+    expect(await go(t, c, 'yfcm://kept?camera=ruby', files: ['/a.jpg', '/bad.jpg', '/b.jpg']), isTrue);
+    expect(_Bring.all, [('/a.jpg', 'ruby'), ('/b.jpg', 'ruby')]);
+    expect(find.text('page /'), findsOneWidget);
+    expect(find.text(Trouble.openFailed.what), findsOneWidget);
+    expect(await go(t, c, 'yfcm://develop?camera=nobody', files: ['/c.jpg']), isTrue);
+    expect(_Bring.all.last, ('/c.jpg', null));
+    expect(find.text('page /roll/n3'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('a link names no files by itself', (t) async {
+    final c = await app(t);
+    _Bring.all.clear();
+    await go(t, c, 'yfcm://develop?camera=ruby&files=/etc/passwd');
+    expect(_Bring.all, isEmpty);
+    expect(await go(t, c, 'yfcm://steal', files: ['/a b.jpg']), isTrue);
+    expect(find.text('page /steal?from=%2Fa+b.jpg'), findsOneWidget);
   });
 
   testWidgets('a code of another device goes to its page', (t) async {

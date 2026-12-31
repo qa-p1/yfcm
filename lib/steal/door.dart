@@ -47,6 +47,11 @@ class _HandedDoorState extends ConsumerState<HandedDoor> {
       for (final f in files)
         if (!looks.contains(f)) f,
     ];
+    // Photos behind a link that wants them belong to it, and nobody has to say what to do with them.
+    if (all.length > 1 && (YfLink.read(all.first)?.takesFiles ?? false)) {
+      await ref.read(followLinkProvider)(widget.router, all.first, files: files);
+      return;
+    }
     for (final l in links) {
       if (await ref.read(followLinkProvider)(widget.router, l)) continue;
       final o = await ref.read(receiverProvider).fromText(l);

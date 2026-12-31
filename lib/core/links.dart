@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 /// What a link of yfcm asks for. The same links come from other apps, from widgets, tiles, shortcuts and the long press on
 /// the icon.
-enum LinkTo { camera, shoot, film, steal, roll, booth, settings, remote, near }
+enum LinkTo { camera, shoot, film, steal, develop, kept, roll, booth, settings, remote, near }
 
 /// `yfcm://camera/ruby`, `yfcm://shoot`, and with more words `yfcm://shoot?camera=ruby&timer=3`.
 @immutable
@@ -20,6 +20,9 @@ class YfLink {
   /// The link as it came.
   final String whole;
 
+  /// Files that come in one batch with this link belong to it.
+  bool get takesFiles => const {LinkTo.steal, LinkTo.develop, LinkTo.kept}.contains(to);
+
   /// Null when it is no link of this kind. A link with a camera in it begins with `yfcm:look/` and is read elsewhere.
   static YfLink? read(String said) {
     final text = said.trim();
@@ -34,13 +37,15 @@ class YfLink {
   }
 }
 
-/// Follows a link. False when it was none of these, and then somebody else may know it.
-typedef FollowLink = Future<bool> Function(GoRouter router, String link);
+/// Follows a link. False when it was none of these, and then somebody else may know it. `files` came along with it from the
+/// system itself: photos to develop or to steal from. A link never names files in its own words, because a link can come
+/// from anywhere, and it must not reach into a folder.
+typedef FollowLink = Future<bool> Function(GoRouter router, String link, {List<String> files});
 
 /// `main.dart` puts it in.
 final followLinkProvider = Provider<FollowLink>(
   (ref) =>
-      (_, _) async => false,
+      (_, _, {files = const []}) async => false,
 );
 
 /// Pages for codes of another device, by the purpose in the code: where a scanned `yfcm:near/photos/...` leads. The page

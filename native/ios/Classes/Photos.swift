@@ -24,6 +24,9 @@ final class Photos: NSObject, FlutterStreamHandler, FlutterSceneLifeCycleDelegat
     registrar.addSceneDelegate(me)
   }
 
+  /// Links from widgets, shortcuts and the icon go the same way as those of other apps.
+  static func hand(_ got: [String]) { one?.tell(got) }
+
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {

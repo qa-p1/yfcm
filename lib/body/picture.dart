@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -119,6 +120,17 @@ class BodyCache {
     }
     _done.clear();
     _bytes = 0;
+  }
+}
+
+/// A camera from the front as a PNG, for menus and widgets of the system.
+Future<Uint8List?> bodyPng(Camera camera, int width) async {
+  final image = await BodyCache.shared.draw(BodySketch.of(camera, BodySide.front), width);
+  try {
+    final data = await image?.toByteData(format: ui.ImageByteFormat.png);
+    return data == null ? null : Uint8List.sublistView(data);
+  } finally {
+    image?.dispose();
   }
 }
 

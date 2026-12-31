@@ -7,6 +7,8 @@ import 'package:yf_kit/yf_kit.dart';
 import '../core/cameras.dart';
 import '../core/capture/capture.dart';
 import '../core/closet.dart';
+import '../core/errors.dart';
+import '../core/files/bring.dart';
 import '../core/links.dart';
 import '../core/log.dart';
 import '../core/looks.dart';
@@ -18,7 +20,7 @@ import '../core/slots.dart';
 import '../core/words.dart';
 
 /// Follows the links of yfcm, from wherever they come. For the slot.
-FollowLink followLink(Ref ref) => (router, said) async {
+FollowLink followLink(Ref ref) => (router, said, {files = const []}) async {
   // A phone that stands at a party is locked to the booth. Nobody gets around that with a link.
   if (ref.read(partyProvider)) return true;
   final link = YfLink.read(said);
@@ -76,7 +78,17 @@ FollowLink followLink(Ref ref) => (router, said) async {
     case LinkTo.roll:
       open(link.id.isEmpty ? '/roll' : '/roll/${Uri.encodeComponent(link.id)}');
     case LinkTo.steal:
-      open('/steal');
+      open(Uri(path: '/steal', queryParameters: files.isEmpty ? null : {'from': files.take(6).toList()}).toString());
+    case LinkTo.develop:
+      // From a shortcut: into the roll with that camera, and there it is.
+      if (files.isEmpty) {
+        open('/roll');
+      } else if (await _bring(ref, router, files, link.words['camera'] ?? '') case final id?) {
+        open('/roll/${Uri.encodeComponent(id)}');
+      }
+    case LinkTo.kept:
+      // Taken while the phone was locked, by the small camera there.
+      if (files.isNotEmpty) await _bring(ref, router, files, link.words['camera'] ?? '');
     case LinkTo.booth:
       open('/booth');
     case LinkTo.settings:
@@ -90,6 +102,24 @@ FollowLink followLink(Ref ref) => (router, said) async {
   }
   return true;
 };
+
+/// Brings photos into the roll with a camera, or with the one in use when that one is not here. The id of the last one.
+Future<String?> _bring(Ref ref, GoRouter router, List<String> files, String camera) async {
+  await ref.read(camerasProvider.future);
+  final as = ref.read(cameraByIdProvider)[camera];
+  String? last;
+  Object? wrong;
+  for (final f in files) {
+    try {
+      last = (await ref.read(bringProvider).photo(f, as: as)).id;
+    } on Object catch (e) {
+      Log.say('link', e);
+      wrong = e;
+    }
+  }
+  if (wrong != null) _say(router, (wrong is YfTrouble ? wrong.trouble : Trouble.openFailed).what);
+  return last;
+}
 
 /// Waits until the live picture runs, at most as long as a slow start takes.
 Future<bool> _running(Ref ref) async {

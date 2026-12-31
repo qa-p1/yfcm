@@ -68,6 +68,7 @@ Future<void> main(List<String> words) async {
         settingsProvider.overrideWith(() => Settings(settings)),
         bodyPictureProvider.overrideWithValue((camera, size) => BodyPicture(camera, size: size)),
         // `size` is its height here, and its width is what the shape gives.
+        bodyPngProvider.overrideWithValue(bodyPng),
         bodyBackProvider.overrideWithValue(
           (camera, size) => BodyPicture(camera, size: size * BodySide.back.size.aspectRatio, side: BodySide.back),
         ),

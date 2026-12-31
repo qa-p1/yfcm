@@ -125,7 +125,7 @@ class _LargePhotoState extends ConsumerState<LargePhoto> with SingleTickerProvid
       label: '${shot.isFilm ? 'Film' : 'Photo'} with ${shot.camera}',
       child: GestureDetector(
         onTap: widget.onTap,
-        onDoubleTapDown: (d) => _tap = d.localPosition,
+        onDoubleTapDown: shot.isFilm ? null : (d) => _tap = d.localPosition,
         // A film would wait a moment for the second tap before it plays.
         onDoubleTap: shot.isFilm ? null : _twice,
         child: InteractiveViewer(

@@ -49,6 +49,7 @@ internal object Files {
         "mov" -> "video/quicktime"
         "zip" -> "application/zip"
         "json" -> "application/json"
+        "tif", "tiff" -> "image/tiff"
         else -> "application/octet-stream"
     }
 

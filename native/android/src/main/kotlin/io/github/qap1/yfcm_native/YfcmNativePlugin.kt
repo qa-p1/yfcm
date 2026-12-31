@@ -36,6 +36,7 @@ class YfcmNativePlugin :
     private lateinit var tilt: EventChannel
     private lateinit var cameras: Cameras
     private lateinit var camera: CameraSession
+    private lateinit var photos: Photos
     private val main = Handler(Looper.getMainLooper())
 
     /** For what takes a moment: asking the phone about its cameras, copying into the photos. */
@@ -65,6 +66,7 @@ class YfcmNativePlugin :
         door = MethodChannel(binding.binaryMessenger, "yfcm/capture").also { it.setMethodCallHandler(this) }
         states = EventChannel(binding.binaryMessenger, "yfcm/states").also { it.setStreamHandler(this) }
         tilt = EventChannel(binding.binaryMessenger, "yfcm/tilt").also { it.setStreamHandler(Tilt(context)) }
+        photos = Photos(context, binding.binaryMessenger, work, main)
         // Both save time for the first picture.
         work.execute { cameras.lenses }
         camera.warmUp()
@@ -76,6 +78,7 @@ class YfcmNativePlugin :
         lives.values.forEach { it.end() }
         lives.clear()
         door.setMethodCallHandler(null)
+        photos.end()
         states.setStreamHandler(null)
         tilt.setStreamHandler(null)
         sink = null
@@ -85,9 +88,11 @@ class YfcmNativePlugin :
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         this.binding = binding
         binding.addRequestPermissionsResultListener(this)
+        photos.attach(binding)
     }
 
     override fun onDetachedFromActivity() {
+        photos.detach(true)
         binding?.removeRequestPermissionsResultListener(this)
         binding = null
         // An answer cannot come any more.
@@ -97,6 +102,7 @@ class YfcmNativePlugin :
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
 
     override fun onDetachedFromActivityForConfigChanges() {
+        photos.detach(false)
         binding?.removeRequestPermissionsResultListener(this)
         binding = null
     }

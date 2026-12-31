@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 
+#include "photos.h"
 #include "yfcm.h"
 
 // ---- the picture as a texture ----
@@ -120,4 +121,5 @@ void yfcm_native_plugin_register_with_registrar(FlPluginRegistrar* registrar) {
   FlMethodChannel* channel =
       fl_method_channel_new(fl_plugin_registrar_get_messenger(registrar), "yfcm/capture", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(channel, on_call, plugin, g_object_unref);
+  yfcm_photos_register(registrar);
 }

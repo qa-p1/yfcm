@@ -17,7 +17,7 @@ class Album {
   const Album(this.name, {this.look});
   final String name;
 
-  /// The camera it remembers. Null when it was not asked to.
+  /// The camera that was in use when it was open last. Null when it was not asked to remember one.
   final String? look;
 
   @override
@@ -33,11 +33,6 @@ class AlbumState extends Notifier<Album?> {
   Album? build() {
     final name = ref.watch(settingsProvider.select((s) => s.pick(albumSetting)));
     if (name.isEmpty) return null;
-    // A camera that is chosen while the album is open is the one it remembers.
-    ref.listen(chosenProvider.select((c) => c?.id), (_, id) {
-      final looks = _looks;
-      if (id != null && looks.containsKey(name) && looks[name] != id) _set({...looks, name: id});
-    });
     return Album(name, look: ref.watch(settingsProvider.select((s) => s.pick(albumLooks)[name] as String?)));
   }
 
@@ -47,6 +42,8 @@ class AlbumState extends Notifier<Album?> {
   /// New shots go into [name] from now on. Null is no album.
   void open(String? name) {
     final to = name?.trim() ?? '';
+    // The camera in the hand is the one that the album left behind remembers.
+    if (state case final old? when old.look != null && old.name != to) remember(true);
     ref.read(settingsProvider.notifier).set(albumSetting, to);
     if (_looks[to] case final String id) {
       ref.read(chosenProvider.notifier).useId(id);

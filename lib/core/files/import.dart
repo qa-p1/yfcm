@@ -17,6 +17,7 @@ import '../log.dart';
 import '../recipe.dart';
 import '../rust.dart';
 import '../shots.dart';
+import 'places.dart';
 
 const _door = MethodChannel('yfcm/photos');
 
@@ -67,13 +68,24 @@ typedef PickPhotos = Future<List<File>> Function(PhotoSource from, {int most});
 
 final pickPhotosProvider = Provider<PickPhotos>(
   (ref) => (from, {most = 0}) async {
+    // Copies stand here until they are in the roll. Those of yesterday are not needed any more.
+    Future<String> folder() async {
+      final f = Directory(p.join(ref.read(placesProvider).cache.path, 'in'));
+      await f.create(recursive: true);
+      final old = DateTime.now().subtract(const Duration(days: 1));
+      await for (final e in f.list()) {
+        if ((await e.stat()).modified.isBefore(old)) await e.delete(recursive: true);
+      }
+      return f.path;
+    }
+
     try {
       switch (from) {
         case PhotoSource.library:
-          final got = await _door.invokeListMethod<String>('pickPhotos', {'most': most});
+          final got = await _door.invokeListMethod<String>('pickPhotos', {'most': most, 'folder': await folder()});
           return [for (final g in got ?? const <String>[]) File(g)];
         case PhotoSource.clipboard:
-          final got = await _door.invokeMethod<String>('pastePhoto');
+          final got = await _door.invokeMethod<String>('pastePhoto', {'folder': await folder()});
           return [if (got != null) File(got)];
         case PhotoSource.files:
           final kinds = XTypeGroup(
@@ -120,6 +132,7 @@ class Importer {
         final to = File(p.join(folder.path, 'original${ending.isEmpty ? '.jpg' : ending}'));
         await f.copy('${to.path}.part');
         await File('${to.path}.part').rename(to.path);
+        await _depth(to.path, p.join(folder.path, 'depth.png'));
         final recipe = plain(at.millisecondsSinceEpoch & 0x7FFFFFFF);
         // A small picture tells whether it can be opened at all, and its shape.
         final small = await rust.developSmall(
@@ -150,6 +163,17 @@ class Importer {
       done?.call(i + 1);
     }
     return (out, wrong);
+  }
+
+  /// A portrait photo of a phone knows how deep it is, and a soft lamp can use that.
+  static Future<void> _depth(String from, String to) async {
+    if (!Platform.isIOS && !Platform.isMacOS) return;
+    try {
+      await _door.invokeMethod<bool>('depthOf', {'path': from, 'to': to});
+    } on Object catch (e) {
+      // Nearly all photos have none.
+      Log.say('depth', e);
+    }
   }
 
   /// `2026:12:30 20:15:00`, as cameras write it.

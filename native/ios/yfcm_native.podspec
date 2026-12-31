@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.dependency 'Flutter'
   s.platform = :ios, '16.0'
   s.swift_version = '5.0'
-  s.frameworks = 'AVFoundation', 'Metal', 'CoreVideo', 'CoreImage', 'ImageIO', 'Photos', 'QuartzCore'
+  s.frameworks = 'AVFoundation', 'Metal', 'CoreVideo', 'CoreImage', 'ImageIO', 'Photos', 'PhotosUI', 'QuartzCore', 'Vision'
   s.weak_frameworks = 'AVKit'
 
   s.script_phase = {

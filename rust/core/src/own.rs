@@ -83,6 +83,14 @@ fn shorter(v: &mut Value) {
     }
 }
 
+/// No number of a camera is larger than a sensor is wide.
+fn small(v: &Value) -> bool {
+    match v {
+        Value::Array(a) => a.iter().all(small),
+        v => v.as_f64().is_some_and(|n| n.abs() <= 10_000.0),
+    }
+}
+
 /// Takes out what belongs to one shot or to one device.
 fn cleaned(o: &Map<String, Value>) -> Map<String, Value> {
     let mut out: Map<String, Value> = SAID.iter().filter_map(|k| Some(((*k).to_owned(), o.get(*k)?.clone()))).collect();
@@ -124,6 +132,21 @@ pub fn unpack(data: &[u8]) -> Result<String, OwnError> {
     let v: Value = serde_json::from_slice(words).map_err(|_| OwnError::Broken)?;
     // Whoever made it, nothing comes in that has no place in a camera.
     let mut o = cleaned(v.as_object().ok_or(OwnError::Broken)?);
+    // Numbers that no camera has would break each photo that is taken with it.
+    if let Some(p) = o.get("p") {
+        let said = p.as_object().ok_or(OwnError::Broken)?;
+        let read: crate::Params = serde_json::from_value(p.clone()).map_err(|_| OwnError::Broken)?;
+        let sane = serde_json::to_value(&read).map_err(|_| OwnError::Broken)?;
+        if !sane.as_object().is_some_and(|p| p.values().all(small)) {
+            return Err(OwnError::Broken);
+        }
+        let known = said.iter().filter(|(k, _)| sane.get(k.as_str()).is_some());
+        let kept = known.map(|(k, v)| (k.clone(), v.clone())).collect();
+        o.insert("p".into(), Value::Object(kept));
+    }
+    if o.get("strength").is_some_and(|s| !s.is_number()) {
+        o.remove("strength");
+    }
     if !look.is_empty() {
         let look = look_of(look).ok_or(OwnError::Broken)?;
         o.insert("look".into(), serde_json::to_value(look).map_err(|_| OwnError::Broken)?);
@@ -232,6 +255,17 @@ mod tests {
             assert_eq!(read_link(&text), Some(data));
         }
         assert_eq!(read_link("https://example.org"), None);
+    }
+
+    #[test]
+    fn a_camera_with_impossible_numbers_does_not_come_in() {
+        for p in [json!({"con": "much"}), json!({"px": 1e30}), json!({"sh": [1]}), json!([1, 2])] {
+            let bytes = pack(&json!({"name": "a", "p": p}).to_string()).unwrap();
+            assert_eq!(unpack(&bytes), Err(OwnError::Broken), "{p}");
+        }
+        let bytes = pack(r#"{"name":"a","p":{"con":12.5,"of a newer one":3},"strength":"all"}"#).unwrap();
+        let back: Value = serde_json::from_str(&unpack(&bytes).unwrap()).unwrap();
+        assert_eq!((&back["p"], back.get("strength")), (&json!({"con": 12.5}), None));
     }
 
     #[test]

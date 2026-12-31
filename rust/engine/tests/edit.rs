@@ -332,6 +332,22 @@ fn clarity_works_in_the_middle_and_haze_goes() {
 }
 
 #[test]
+fn taking_haze_away_draws_no_rim_around_dark_things() {
+    let mut e = Engine::new().unwrap();
+    // A dark tree before a sky that glows at night.
+    let s = scene(&e, |x, _| if x < 0.5 { [0.012, 0.010, 0.006] } else { [0.62, 0.50, 0.36] });
+    let was = make(&mut e, &s, "null");
+    let p = make(&mut e, &s, r#"{"detail":{"haze":0.8}}"#);
+    let at = |p: &Picture, x: u32| bright(mean(p, [x, 140, 1, 20]));
+    let inside = at(&p, 20);
+    for x in 100..197 {
+        assert!((at(&p, x) - inside).abs() < 0.02, "{x}: {} and not {inside}", at(&p, x));
+    }
+    assert!(at(&p, 380) <= at(&was, 380), "a sky that is haze itself stays");
+    assert!(inside > 0.5 * at(&was, 20), "and the tree is not made black");
+}
+
+#[test]
 fn skin_gets_smooth_and_keeps_its_pores() {
     let mut e = Engine::new().unwrap();
     // Spots of about four pixels, and pores of one. Left skin, right a grey wall of the same kind.

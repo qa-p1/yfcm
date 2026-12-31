@@ -172,8 +172,11 @@ fn changed(from_: vec3f, m: vec2f) -> vec3f {
         let air = mix(vec3f(bright(seen)), seen, 0.45);
         let veil = clamp(g.z * l0 + g.w, 0.0, 1.0);
         if (haze > 0.0) {
-            let t = max(1.0 - 0.84 * haze * veil, 0.22);
-            x = max((x - air * (1.0 - t)) / t, x * 0.04);
+            // No place holds more haze than its own darkest colour. Without this, dark things before a bright sky would get
+            // a black rim, because beside them the guide still speaks of the sky.
+            let own = x / max(air, vec3f(1e-4));
+            let t = max(1.0 - 0.84 * haze * min(veil, min(own.r, min(own.g, own.b))), 0.22);
+            x = (x - air * (1.0 - t)) / t;
         } else {
             x = mix(x, air * 0.75, -haze * (0.12 + 0.50 * veil));
         }

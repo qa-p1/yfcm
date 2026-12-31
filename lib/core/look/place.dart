@@ -11,7 +11,7 @@ import 'pieces.dart';
 /// The thing that a finger moves: where it is, how large and how it is turned. Null for what it does not have.
 @immutable
 class Spot {
-  const Spot(this.x, this.y, {this.size, this.angle, this.kind = SpotKind.ring});
+  const Spot(this.x, this.y, {this.size, this.angle, this.kind = SpotKind.ring, this.letters});
   final double x;
   final double y;
   final double? size;
@@ -19,6 +19,9 @@ class Spot {
   /// Degrees.
   final double? angle;
   final SpotKind kind;
+
+  /// How many letters stand in the longest line of words, for the size of the box around them.
+  final int? letters;
 
   /// The one with the name that editors aim at, or null when there is none.
   static Spot? of(String? target, Part? glass, Part? stamp, Part? frame) {
@@ -61,6 +64,9 @@ class Spot {
           size: p.number('size', name.first == 'sticker' ? 0.16 : 0.09),
           angle: p.number('angle'),
           kind: name.first == 'sticker' ? SpotKind.circle : SpotKind.box,
+          letters: name.first == 'sticker'
+              ? null
+              : '${p['text']}'.split('\n').map((l) => l.length).fold<int>(1, (a, b) => max(a, b)),
         );
     }
     return null;
@@ -321,7 +327,10 @@ class _SpotPainter extends CustomPainter {
         }
         path.addOval(Rect.fromCircle(center: c, radius: 9));
       case SpotKind.box:
-        final w = size.width * 0.34, h = 44.0;
+        final n = spot.letters;
+        final one = (spot.size ?? 0.09) * size.width;
+        final w = n == null ? size.width * 0.34 : max(44.0, one * 0.52 * n + 20);
+        final h = n == null ? 44.0 : max(36.0, one * 1.2);
         path.addRRect(
           RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w, height: h), const Radius.circular(8)),
         );

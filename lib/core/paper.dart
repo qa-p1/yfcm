@@ -16,6 +16,19 @@ abstract final class Paper {
   /// A window that waits for its photo.
   static const grey = Color(0xFF808085);
 
+  /// The colours that a search knows, by the names that the engine gives them.
+  static const named = {
+    'red': Color(0xFFD03A2E),
+    'orange': Color(0xFFF08A2C),
+    'yellow': Color(0xFFF0CC3C),
+    'green': Color(0xFF4F9A4A),
+    'teal': Color(0xFF2A9D96),
+    'blue': Color(0xFF3F74D6),
+    'violet': Color(0xFF8156C8),
+    'pink': Color(0xFFF08CB4),
+    'brown': Color(0xFF7D5236),
+  };
+
   static const papers = {
     '#f6f5f1': 'White',
     '#f3ead6': 'Cream',

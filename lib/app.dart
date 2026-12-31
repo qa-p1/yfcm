@@ -24,6 +24,7 @@ import 'desk/shell.dart';
 import 'roll/collections_page.dart';
 import 'roll/grid_page.dart';
 import 'roll/roll_page.dart';
+import 'roll/search_page.dart';
 import 'shelf/arrange.dart';
 import 'shelf/grow.dart';
 import 'shelf/one_camera.dart';
@@ -63,6 +64,10 @@ class _YfcmAppState extends State<YfcmApp> {
         path: '/album',
         pageBuilder: (_, s) =>
             _over(s, AlbumPage(name: s.uri.queryParameters['name'] ?? '', roll: s.uri.queryParameters['roll'])),
+      ),
+      GoRoute(
+        path: '/search',
+        pageBuilder: (_, s) => _over(s, SearchPage(ask: s.uri.queryParameters['for'] ?? '')),
       ),
       GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),

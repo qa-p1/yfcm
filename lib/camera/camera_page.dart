@@ -29,6 +29,7 @@ import '../core/shots.dart';
 import '../core/slots.dart';
 import '../core/widgets/glass.dart';
 import 'colours.dart';
+import 'film/over.dart';
 import 'controls.dart';
 import 'lens_bar.dart';
 import 'mode_strip.dart';
@@ -196,16 +197,18 @@ class _CameraPageState extends ConsumerState<CameraPage> {
           child: Scaffold(
             backgroundColor: CameraColours.ground,
             body: BackdropGroup(
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final side = MediaQuery.paddingOf(context);
-                  final back = ref.watch(bodyViewProvider);
-                  if (back != null && ref.setting(bodyViewSetting))
-                    return _fromBehind(context, back, box.biggest, side);
-                  return box.maxWidth > box.maxHeight
-                      ? _lying(context, box.biggest, side)
-                      : _upright(context, box.biggest, side);
-                },
+              child: QuietVeil(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final side = MediaQuery.paddingOf(context);
+                    final back = ref.watch(bodyViewProvider);
+                    if (back != null && ref.setting(bodyViewSetting))
+                      return _fromBehind(context, back, box.biggest, side);
+                    return box.maxWidth > box.maxHeight
+                        ? _lying(context, box.biggest, side)
+                        : _upright(context, box.biggest, side);
+                  },
+                ),
               ),
             ),
           ),

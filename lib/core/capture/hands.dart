@@ -93,6 +93,9 @@ abstract interface class FilmHands {
   /// Sets the feed up for a film. Null is the feed of photos again.
   Future<void> ready(FeedWish? wish);
 
+  /// Lets the camera of the other side run too, into another live picture. Null ends it.
+  Future<void> both(int? live);
+
   Future<List<Ear>> ears();
 
   /// Opens the microphone. Its sound goes to the engine. Without `ask` nobody is asked for a permission.
@@ -162,6 +165,15 @@ class NativeHands implements FilmHands {
 
   @override
   Future<void> ready(FeedWish? wish) => _ask<void>('ready', wish?.write());
+
+  @override
+  Future<void> both(int? live) async {
+    try {
+      await _door.invokeMethod<void>('both', live);
+    } on PlatformException catch (e) {
+      throw YfTrouble(Trouble.cameraFailed, e);
+    }
+  }
 
   @override
   Future<List<Ear>> ears() async => [

@@ -69,6 +69,9 @@ const liveSetting = Setting('live', false);
 /// Seconds before the photo and after it.
 const liveBefore = 1.5, liveAfter = 1.5;
 
+/// Both sides at once: `off`, `small` in a corner, `half`, or `files` for two of each.
+const bothWay = Setting('bothWay', 'off');
+
 /// Seconds that are kept before the press. 0 is none.
 const holdUp = Setting<num>('holdUp', 0);
 

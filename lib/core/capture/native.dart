@@ -68,6 +68,7 @@ class NativeCapture implements Capture {
     'lens': _lens!.id,
     'fixed': s.natural,
     'quick': s.quick,
+    'quiet': s.quiet,
     'zoom': s.zoom,
     'ev': s.ev,
     'flash': s.flash.name,
@@ -98,7 +99,7 @@ class NativeCapture implements Capture {
     _last = settings;
     final said = {
       for (final e in now.entries)
-        if (const {'side', 'zoom', 'fixed', 'quick', 'flash', 'locked'}.contains(e.key) ||
+        if (const {'side', 'zoom', 'fixed', 'quick', 'quiet', 'flash', 'locked'}.contains(e.key) ||
             '${before[e.key]}' != '${e.value}')
           e.key: e.value,
     };

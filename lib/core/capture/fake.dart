@@ -44,10 +44,10 @@ class FakeCapture implements Capture {
 
   @override
   Future<List<Lens>> lenses() async => const [
-    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, raw: true, maxZoom: 15, fastest: 240),
+    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, raw: true, maxZoom: 15, fastest: 240, pairs: true),
     Lens(id: 'ultra', side: Side.back, factor: 0.5, focal35: 13),
     Lens(id: 'tele', side: Side.back, factor: 5, focal35: 120),
-    Lens(id: 'front', side: Side.front, factor: 1),
+    Lens(id: 'front', side: Side.front, factor: 1, pairs: true),
   ];
 
   FakeShape get _shape {

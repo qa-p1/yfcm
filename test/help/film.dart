@@ -42,7 +42,8 @@ class TestReel implements Reel {
   @override
   void words(int id, {String? date, int? battery}) {}
   @override
-  Future<void> inset(int id, int other, List<double>? place, {bool half = false}) async {}
+  Future<void> inset(int id, int other, List<double>? place, {bool half = false}) async => insets.add(place);
+  final insets = <List<double>?>[];
 
   void _files(ReelOrder o) {
     for (final f in [o.looked, o.plain]) {
@@ -112,6 +113,9 @@ class TestHands implements FilmHands {
       able ?? const FilmCan(fastest: {720: 120, 1080: 60, 2160: 30}, steady: {'off', 'normal', 'strong'}, pulls: true);
   @override
   Future<void> ready(FeedWish? wish) async => wishes.add(wish);
+  final sides = <int?>[];
+  @override
+  Future<void> both(int? live) async => sides.add(live);
   @override
   Future<List<Ear>> ears() async => const [(id: '', name: 'Usual')];
   @override

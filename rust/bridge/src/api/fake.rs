@@ -84,6 +84,31 @@ pub fn fake_start(live: u32, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(
     Ok(())
 }
 
+/// The camera of the other side, which shows another scene in a live picture of its own. Nothing ends it.
+pub fn fake_other(live: Option<u32>, scenes: Vec<Vec<u8>>, shape: FakeShape) -> Result<(), String> {
+    static OTHER: AtomicU32 = AtomicU32::new(0);
+    let turn = OTHER.fetch_add(1, Ordering::SeqCst) + 1;
+    let Some(live) = live else { return Ok(()) };
+    let gpu = rooms::gpu().map_err(|e| e.to_string())?;
+    let scenes = scenes.iter().map(|s| read_hdr(s)).collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+    let mut fake = Fake::new(gpu, &scenes).map_err(|e| e.to_string())?;
+    let settings = FakeSettings::from(shape);
+    std::thread::spawn(move || {
+        let began = Instant::now();
+        while OTHER.load(Ordering::SeqCst) == turn {
+            let start = Instant::now();
+            let Some(room) = rooms::room(live) else { break };
+            let frame = fake.frame(&settings, began.elapsed().as_secs_f32());
+            if frame.map(|f| room.ready(f)).and_then(|f| room.show(&f)).is_err() {
+                break;
+            }
+            let each = Duration::from_secs(1) / PACE.load(Ordering::Relaxed).max(1);
+            std::thread::sleep(each.saturating_sub(start.elapsed()).max(Duration::from_millis(1)));
+        }
+    });
+    Ok(())
+}
+
 /// While frames are taken out of the feed, a hand pulls this camera to the side, and somebody walks by.
 fn pulled(room: &rooms::Room, s: &mut FakeSettings) {
     let watch = hold(&room.watch);

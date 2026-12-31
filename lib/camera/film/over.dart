@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
 
 import '../../core/burst.dart';
+import '../../core/film/both.dart';
 import '../../core/film/choices.dart';
 import '../../core/film/films.dart';
 import '../../core/film/stop.dart';
@@ -291,6 +292,94 @@ class _TapeWords extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The dark screen of quiet mode. Everything under it still works, and a touch lets the page be seen for a moment.
+class QuietVeil extends ConsumerStatefulWidget {
+  const QuietVeil({super.key, required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<QuietVeil> createState() => _QuietVeilState();
+}
+
+class _QuietVeilState extends ConsumerState<QuietVeil> {
+  /// Right after it was turned on the page is still seen, so that nobody thinks it is broken.
+  bool _seen = true;
+  Timer? _dark;
+
+  void _touch() {
+    _dark?.cancel();
+    _dark = Timer(const Duration(milliseconds: 2500), () => setState(() => _seen = false));
+    if (!_seen) setState(() => _seen = true);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _touch();
+  }
+
+  @override
+  void dispose() {
+    _dark?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quiet = ref.setting(quietSetting);
+    return Listener(
+      onPointerDown: (_) => _touch(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          if (quiet)
+            IgnorePointer(
+              child: AnimatedOpacity(
+                duration: pace(context, 500),
+                // The picture can still be guessed, or nobody could aim.
+                opacity: _seen ? 0.45 : 0.9,
+                child: const ColoredBox(color: CameraColours.ground),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lets the small picture of the other side go from corner to corner with a tap.
+class BothCorner extends ConsumerWidget {
+  const BothCorner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final both = ref.watch(bothProvider);
+    final way = ref.setting(bothWay);
+    if (both.second == null || way != 'small') return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final at = Both.placeOf(way, both.corner, box.maxWidth / box.maxHeight);
+        return Stack(
+          children: [
+            Positioned(
+              left: at[0] * box.maxWidth,
+              top: at[1] * box.maxHeight,
+              width: at[2] * box.maxWidth,
+              height: at[3] * box.maxHeight,
+              child: Semantics(
+                button: true,
+                label: 'Move the small picture',
+                child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: ref.read(bothProvider.notifier).turn),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -15,6 +15,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<void> fakeStart({required int live, required List<Uint8List> scenes, required FakeShape shape}) =>
     RustLib.instance.api.crateApiFakeFakeStart(live: live, scenes: scenes, shape: shape);
 
+/// The camera of the other side, which shows another scene in a live picture of its own. Nothing ends it.
+Future<void> fakeOther({int? live, required List<Uint8List> scenes, required FakeShape shape}) =>
+    RustLib.instance.api.crateApiFakeFakeOther(live: live, scenes: scenes, shape: shape);
+
 void fakeShape({required FakeShape shape}) => RustLib.instance.api.crateApiFakeFakeShape(shape: shape);
 
 /// How many pictures come in a second from now on.

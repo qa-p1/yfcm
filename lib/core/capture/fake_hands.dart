@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../bridge/api/fake.dart';
 import 'capture.dart';
 import 'fake.dart';
@@ -21,6 +23,16 @@ class FakeHands implements FilmHands {
 
   @override
   Future<void> ready(FeedWish? wish) async => fakePace(fps: wish?.fps ?? 30);
+  @override
+  Future<void> both(int? live) async {
+    final folder = FakeCapture().folder;
+    await fakeOther(
+      live: live,
+      scenes: live == null ? const [] : [await File('$folder/sea.hdr').readAsBytes()],
+      shape: const FakeShape(scene: 0, lens: 1.4, focus: 1, ev: 0, flash: false),
+    );
+  }
+
   @override
   Future<List<Ear>> ears() async => const [(id: '', name: 'Usual'), (id: 'two', name: 'On a cable')];
 

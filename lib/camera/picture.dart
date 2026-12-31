@@ -147,6 +147,7 @@ class _LiveAreaState extends ConsumerState<LiveArea> {
                       IgnorePointer(key: ValueKey(ref.watch(modeProvider).id), child: over(context)),
                   if (runs && !widget.small && ref.watch(finderProvider).film && ref.setting(readOn))
                     const ReadingOver(),
+                  if (runs) const BothCorner(),
                   if (runs) const _FocusBox(),
                   const IgnorePointer(child: _Blink()),
                   const IgnorePointer(child: _Countdown()),

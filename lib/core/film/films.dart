@@ -20,6 +20,7 @@ import '../recipe.dart';
 import '../settings.dart';
 import '../shooter.dart';
 import '../shots.dart';
+import 'both.dart';
 import 'choices.dart';
 import 'reel.dart';
 import 'writer.dart';
@@ -146,6 +147,7 @@ class Films extends Notifier<FilmNow> {
       ..listen(finderProvider.select((f) => f.film), (_, _) => _again())
       ..listen(chosenProvider, (_, _) => _again())
       ..listen(modeProvider, (_, _) => _again())
+      ..listen(bothProvider.select((b) => (b.second?.id, b.corner)), (_, _) => _again())
       ..listen(
         shooterProvider.select((s) => (s.live?.id, s.ratio, s.capture.turned, s.side, s.capture.runs, s.lenses.length)),
         (_, _) => _again(),
@@ -178,8 +180,10 @@ class Films extends Notifier<FilmNow> {
   Future<void> _stage() async {
     final live = _s.live?.id;
     if (live == null) return;
-    if (_lives) return _stageMoment(live);
-    _shooter.moment = null;
+    if (_lives || _beside) return _stageMoment(live);
+    _shooter
+      ..moment = null
+      ..instead = null;
     if (!ref.read(finderProvider).film) {
       if (!_staged || state.on || state.closing) return;
       _staged = false;
@@ -219,6 +223,12 @@ class Films extends Notifier<FilmNow> {
     return _settings.pick(liveSetting) && !ref.read(finderProvider).film && !mode.films && mode.press == null;
   }
 
+  /// A photo of both sides needs the stage too, because the second picture is laid on it.
+  bool get _beside {
+    final mode = ref.read(modeProvider);
+    return !ref.read(finderProvider).film && mode.press == null && ref.read(bothProvider).second != null;
+  }
+
   static const _momentShort = 1080;
 
   /// The live picture in the size of the small film around a photo, and its last seconds in memory.
@@ -233,11 +243,18 @@ class Films extends Notifier<FilmNow> {
     final stage = FilmStage(wide: size.wide, high: size.high, turned: _s.capture.turned, front: _s.isFront);
     _reel.words(live);
     await _reel.stage(live, stage, _shooter.recipeNow());
-    await _reel.ring(live, seconds: liveBefore, plainLongest: size.long);
     if (!ref.mounted) return;
+    final both = ref.read(bothProvider.notifier);
+    _shooter.instead = _beside ? both.photo : null;
+    if (_beside) unawaited(both.follow(stage, _shooter.recipeNow()));
+    // A photo of both sides is a page, and a page has no moment.
+    final lives = _lives && !_beside;
+    await _reel.ring(live, seconds: lives ? liveBefore : 0, plainLongest: size.long);
+    if (!ref.mounted) return;
+    _shooter.moment = lives ? moment : null;
+    if (!lives) return;
     _hearing();
     await _hear(ask: false);
-    if (ref.mounted) _shooter.moment = _lives ? moment : null;
   }
 
   /// The film around a photo that is taken now, with its look and without.
@@ -335,6 +352,7 @@ class Films extends Notifier<FilmNow> {
   Future<void> _setStage(int live, Camera c) {
     final size = _size;
     final stage = FilmStage(wide: size.wide, high: size.high, turned: _s.capture.turned, front: _s.isFront);
+    unawaited(ref.read(bothProvider.notifier).follow(stage, _shooter.recipeNow()));
     return _reel.stage(live, stage, _shooter.recipeNow());
   }
 
@@ -439,6 +457,7 @@ class Films extends Notifier<FilmNow> {
         code: () => order.order.plan.timecode,
       );
       await _reel.begin(live, order.order);
+      await _beginOther(c, at, sound: sound && state.hears);
       _film = (
         folder: order.folder,
         at: at,
@@ -547,8 +566,51 @@ class Films extends Notifier<FilmNow> {
     if (!state.on || live == null) return;
     final on = !state.paused;
     _reel.pause(live, on: on);
+    if (_other case final o?) _reel.pause(o.live, on: on);
     if (_film?.deep ?? false) unawaited(_hands.directPause(on: on));
     state = state.copyWith(paused: on);
+  }
+
+  /// The film of the other side, when somebody wants both as files of their own.
+  ({int live, Directory folder, DateTime at, Recipe recipe, ReelOrder order})? _other;
+
+  Future<void> _beginOther(Camera c, DateTime at, {required bool sound}) async {
+    final second = ref.read(bothProvider).second;
+    if (second == null || ref.read(bothProvider.notifier).way != 'files') return;
+    try {
+      final later = at.add(const Duration(milliseconds: 1));
+      final o = await _order(c, later, lapse: _film?.lapse ?? 1, sound: sound);
+      await _reel.begin(second.id, o.order);
+      _other = (live: second.id, folder: o.folder, at: later, recipe: o.recipe, order: o.order);
+    } on Object catch (e) {
+      // The first film goes on in any case.
+      _shooter.say(e, Trouble.filmFailed);
+    }
+  }
+
+  Future<void> _endOther() async {
+    final o = _other;
+    if (o == null) return;
+    _other = null;
+    await _look(o.live, o.folder);
+    final made = await _reel.end(o.live);
+    final whole = made.looked ?? made.plain;
+    if (whole == null || whole.frames == 0) return;
+    await _keep(
+      o.folder,
+      o.at,
+      o.recipe,
+      {
+        'seconds': _short3(whole.seconds),
+        'fps': o.order.plan.fps,
+        'wide': o.order.plan.wide,
+        'high': o.order.plan.high,
+        'bytes': whole.bytes.toInt(),
+        if (made.lost > 0) 'lost': made.lost,
+      },
+      looked: _named(o.folder, o.order.looked),
+      plain: _named(o.folder, o.order.plain),
+    );
   }
 
   /// Both films are whole when this is done, and the shot is in the roll.
@@ -560,6 +622,7 @@ class Films extends Notifier<FilmNow> {
     try {
       if (!_seen) await _look(live, film.folder);
       final made = await _reel.end(live);
+      await _endOther().onError((e, _) => _shooter.say(e, Trouble.filmFailed));
       if (made.trouble case final why?) {
         _shooter.say(YfTrouble(why == 'full' ? Trouble.filmFull : Trouble.filmFailed, why), Trouble.filmFailed);
       }
@@ -790,6 +853,7 @@ class Films extends Notifier<FilmNow> {
   }
 }
 
+/// Films runs while the camera page is there, also before the first film, for live photos and both sides.
 final filmsProvider = NotifierProvider<Films, FilmNow>(Films.new);
 
 /// Whether a film is on its way, for everything that must stay as it is until then.

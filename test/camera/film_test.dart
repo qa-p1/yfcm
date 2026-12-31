@@ -1,20 +1,24 @@
 // Films, the shutter that is held, and bursts, without an engine.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:yfcm/camera/film/over.dart';
 import 'package:yfcm/camera/modes.dart';
 import 'package:yfcm/camera/shutter_row.dart';
 import 'package:yfcm/core/burst.dart';
+import 'package:yfcm/core/capture/capture.dart';
 import 'package:yfcm/core/capture/hands.dart';
 import 'package:yfcm/core/capture/shake.dart';
 import 'package:yfcm/core/darkroom.dart';
 import 'package:yfcm/core/errors.dart';
 import 'package:yfcm/core/files/places.dart';
 import 'package:yfcm/core/film/films.dart';
+import 'package:yfcm/core/film/both.dart';
 import 'package:yfcm/core/film/choices.dart';
 import 'package:yfcm/core/film/plays.dart';
 import 'package:yfcm/core/film/pull.dart';
@@ -24,6 +28,7 @@ import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/film/reel.dart';
 import 'package:yfcm/core/live.dart';
 import 'package:yfcm/core/modes.dart';
+import 'package:yfcm/core/moving.dart';
 import 'package:yfcm/core/shooter.dart';
 import 'package:yfcm/core/shots.dart';
 
@@ -384,6 +389,66 @@ void main() {
     expect(File(film.filmPath).lengthSync(), greaterThan(1000));
     await wait(t, 100);
     expect(ref.read(stopMotionProvider), isNull);
+    await rest(t);
+  });
+
+  testWidgets('both sides: the second camera runs, lies on the first, and a photo is a page of two', (t) async {
+    await open(t);
+    ref.listen(bothProvider, (_, _) {});
+    ref.read(settingsProvider.notifier).set(bothWay, 'small');
+    await wait(t, 200);
+    expect(hands.sides, [1]);
+    expect(reel.staged, isNotNull);
+    expect(reel.insets.last![2], closeTo(0.32, 0.001));
+    ref.read(bothProvider.notifier).turn();
+    await wait(t);
+    expect(reel.insets.last![0], greaterThan(0.6));
+    await t.tapAt(t.getCenter(find.byType(Shutter)));
+    await wait(t, 300);
+    final shot = roll().single;
+    expect(shot.isPage, isTrue);
+    final page = jsonDecode(shot.pageFile.readAsStringSync()) as Map<String, Object?>;
+    final cells = (page['cells']! as List).cast<Map<String, Object?>>();
+    expect(cells.map((c) => (c['files']! as List).single), ['1.jpg', '2.jpg']);
+    for (final c in cells) {
+      expect(File('${shot.folder}/${(c['files']! as List).single}').existsSync(), isTrue);
+    }
+    // Two files: two films begin with one press, and both end with the next.
+    ref.read(settingsProvider.notifier).set(bothWay, 'files');
+    ref.read(modeProvider.notifier).use(cameraModes.firstWhere((m) => m.id == 'video'));
+    await wait(t, 200);
+    expect(reel.insets.last, isNull);
+    await t.tap(find.bySemanticsLabel('Film'));
+    await wait(t, 300);
+    expect(reel.orders, hasLength(2));
+    await t.tap(find.bySemanticsLabel('Stop filming'));
+    await wait(t, 400);
+    expect(roll().where((s) => s.isFilm), hasLength(2));
+    ref.read(settingsProvider.notifier).set(bothWay, 'off');
+    await wait(t);
+    expect(hands.sides.last, isNull);
+    await rest(t);
+  });
+
+  testWidgets('quiet mode has no flash and no sound, and the screen goes dark until a touch', (t) async {
+    await open(t, settings: {'quiet': true, 'flash': 'always'});
+    expect((camera.told.last.quiet, camera.told.last.flash), (true, FlashMode.off));
+    await rest(t);
+    await t.pumpWidget(
+      inApp(
+        const QuietVeil(child: Text('page')),
+        places: places,
+        settings: {'quiet': true},
+      ),
+    );
+    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 1));
+    double dark() => t.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+    expect(dark(), 0.9);
+    await t.tapAt(t.getCenter(find.byType(QuietVeil)));
+    await t.pump();
+    expect(dark(), 0.45);
+    await t.pump(const Duration(seconds: 3));
     await rest(t);
   });
 

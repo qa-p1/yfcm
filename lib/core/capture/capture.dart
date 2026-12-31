@@ -19,6 +19,7 @@ class Lens {
     this.light = true,
     this.fastest = 30,
     this.cinema = false,
+    this.pairs = false,
   });
 
   factory Lens.read(Map<Object?, Object?> m) => Lens(
@@ -34,6 +35,7 @@ class Lens {
     light: (m['light'] as bool?) ?? true,
     fastest: ((m['fastest'] as num?) ?? 30).round(),
     cinema: (m['cinema'] as bool?) ?? false,
+    pairs: (m['pairs'] as bool?) ?? false,
   );
 
   final String id;
@@ -56,6 +58,9 @@ class Lens {
 
   /// The system can film with a soft background, and lets the focus go from one person to another.
   final bool cinema;
+
+  /// The camera of the other side can run beside it.
+  final bool pairs;
 }
 
 enum FlashMode { off, on, auto, always }
@@ -154,6 +159,7 @@ class CaptureSettings {
     this.locked = false,
     this.natural = false,
     this.quick = false,
+    this.quiet = false,
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -171,6 +177,9 @@ class CaptureSettings {
 
   /// Many photos in a row: speed counts more than the best of each.
   final bool quick;
+
+  /// No sound of a shutter, where the law of the country lets the system leave it out.
+  final bool quiet;
 
   CaptureSettings copyWith({
     double? zoom,
@@ -190,6 +199,7 @@ class CaptureSettings {
     locked: locked ?? this.locked,
     natural: natural ?? this.natural,
     quick: quick ?? this.quick,
+    quiet: quiet,
   );
 }
 

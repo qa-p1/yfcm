@@ -36,6 +36,10 @@ const rowSetting = Setting<num>('row', 1);
 /// The shape of the picture: `camera` takes the one of the camera in use, else its name in [shapes].
 const shapeSetting = Setting('shape', 'camera');
 const mirrorSetting = Setting('mirror', true);
+
+/// For a theatre or a sleeping child: no sound where the law allows it, no flash, and a dark screen.
+const quietSetting = Setting('quiet', false);
+
 const naturalSetting = Setting('natural', false);
 
 /// The webcam that was used last. A computer can have several.
@@ -152,6 +156,7 @@ class Shooting {
       here.isEmpty ? 1 : here.map((l) => l.factor * (l.factor >= 1 ? l.maxZoom / l.factor : 1)).reduce(max);
   bool get hasFlash => here.any((l) => l.flash);
   bool get isFront => side == Side.front;
+  bool get canBoth => here.any((l) => l.pairs);
   bool get canNatural => here.any((l) => l.raw);
 
   /// Phones know how they are held. Computers do not.
@@ -238,7 +243,7 @@ class Shooter extends Notifier<Shooting> {
         _relook();
         if (a.pick(filmSpeed) != b.pick(filmSpeed)) _reshape();
       }
-      if (a.pick(flashSetting) != b.pick(flashSetting) || a.pick(naturalSetting) != b.pick(naturalSetting)) _set();
+      if ([flashSetting, naturalSetting, quietSetting].any((s) => a.pick<Object>(s) != b.pick<Object>(s))) _set();
       if (a.pick(mirrorSetting) != b.pick(mirrorSetting)) _reshape();
     });
     return const Shooting();
@@ -246,7 +251,11 @@ class Shooter extends Notifier<Shooting> {
 
   Map<String, Object?> get _settings => ref.read(settingsProvider);
 
-  FlashMode get _flash => FlashMode.values.asNameMap()[_settings.pick(flashSetting)] ?? FlashMode.off;
+  bool get _quiet => _settings.pick(quietSetting);
+
+  /// Nothing shines in quiet mode, whatever is chosen.
+  FlashMode get _flash =>
+      _quiet ? FlashMode.off : FlashMode.values.asNameMap()[_settings.pick(flashSetting)] ?? FlashMode.off;
 
   /// One thing after the other: opening, closing and turning never overlap.
   Future<void> _inTurn(Future<void> Function() what) =>
@@ -364,6 +373,7 @@ class Shooter extends Notifier<Shooting> {
       locked: state.locked,
       natural: _settings.pick(naturalSetting) && !_quick,
       quick: _quick,
+      quiet: _quiet,
     );
   }
 
@@ -637,6 +647,9 @@ class Shooter extends Notifier<Shooting> {
   /// Set while photos keep their moment.
   KeepMoment? moment;
 
+  /// Set while a photo is made in another way, of both sides for example.
+  Future<Shot?> Function()? instead;
+
   /// The film of a photo is there, or there is none. Only then the photo is handed to the photos of the system.
   Future<void> _lives(String id, Future<({String film, Map<String, Object?> facts})?> keeping) async {
     final made = await keeping;
@@ -662,6 +675,7 @@ class Shooter extends Notifier<Shooting> {
   Future<Shot?> shoot({Map<String, dynamic> more = const {}, bool grows = false}) async {
     final c = ref.read(chosenProvider);
     if (c == null || !state.capture.runs) return null;
+    if (instead case final other? when !grows && more.isEmpty) return other();
     final shots = ref.read(shotsProvider.notifier);
     final ratio = state.ratio;
     final at = DateTime.now();

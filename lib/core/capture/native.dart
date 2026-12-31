@@ -7,7 +7,7 @@ import '../log.dart';
 import 'capture.dart';
 
 /// The camera of the device, behind the plugin in `native/`.
-class NativeCapture implements Capture {
+class NativeCapture implements Capture, ProCapture {
   NativeCapture() {
     _events = const EventChannel('yfcm/states').receiveBroadcastStream().listen(_hear, onError: (Object _) {});
   }
@@ -17,6 +17,7 @@ class NativeCapture implements Capture {
   final _states = StreamController<CaptureState>.broadcast();
   final _buttons = StreamController<Press>.broadcast();
   final _moved = StreamController<void>.broadcast();
+  final _turns = StreamController<ButtonTurn>.broadcast();
   CaptureState _now = const CaptureState();
   Lens? _lens;
 
@@ -34,6 +35,7 @@ class NativeCapture implements Capture {
     final m = (event! as Map<Object?, Object?>).cast<String, Object?>();
     if (m['button'] case final String b) return _buttons.add(Press.values.byName(b));
     if (m.containsKey('moved')) return _moved.add(null);
+    if (m['turn'] case final String what) return _turns.add(ButtonTurn(what, (m['value']! as num).toDouble()));
     double? number(String k) => (m[k] as num?)?.toDouble();
     _now = _now.copyWith(
       status: m['status'] == null ? null : CaptureStatus.values.byName(m['status']! as String),
@@ -49,6 +51,7 @@ class NativeCapture implements Capture {
       dark: m['dark'] as bool?,
       hot: m['hot'] as bool?,
       turned: m['turned'] as int?,
+      pro: m['pro'] is Map ? _now.pro.read(m['pro']! as Map) : null,
     );
     _states.add(_now);
   }
@@ -66,13 +69,14 @@ class NativeCapture implements Capture {
   Map<String, Object?> _args(CaptureSettings s) => {
     'side': _lens!.side.name,
     'lens': _lens!.id,
-    'fixed': s.natural,
+    'fixed': s.natural || s.pro.oneLens || s.pro.kind == PhotoKind.natural,
     'zoom': s.zoom,
     'ev': s.ev,
     'flash': s.flash.name,
     'locked': s.locked,
     'focusAt': s.focusAt == null ? null : [s.focusAt!.$1, s.focusAt!.$2],
     'lightAt': s.lightAt == null ? null : [s.lightAt!.$1, s.lightAt!.$2],
+    'pro': s.pro.write(),
   };
 
   CaptureSettings? _last;
@@ -105,14 +109,70 @@ class NativeCapture implements Capture {
     await _door.invokeMethod<void>('set', said);
   }
 
+  /// Natural leaves the dark to the device, which joins several there. A RAW that was asked for by name comes always.
+  bool get _raw {
+    final s = _last;
+    if (s == null || !_now.raw) return false;
+    final named = s.pro.format == PhotoFormat.raw || s.pro.format == PhotoFormat.both;
+    return named || ((s.natural || s.pro.kind == PhotoKind.natural) && !_now.dark);
+  }
+
+  Taken _taken(Map<Object?, Object?> m) =>
+      Taken(m['path']! as String, raw: m['raw'] as String?, quarters: (m['quarters'] as int?) ?? 0);
+
+  @override
+  Stream<ButtonTurn> get turns => _turns.stream;
+
+  @override
+  Future<List<Taken>?> row(String folder, List<RowStep> steps) async {
+    try {
+      final all = await _door.invokeListMethod<Map<Object?, Object?>>('row', {
+        'folder': folder,
+        'steps': [
+          for (final s in steps) {'ev': s.ev, 'focus': s.focus},
+        ],
+      });
+      return all?.map(_taken).toList();
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e) {
+      if (e.code == 'cannot') return null;
+      throw YfTrouble(e.code == 'full' ? Trouble.diskFull : Trouble.photoFailed, e);
+    }
+  }
+
+  @override
+  Future<(double, double)?> grey(List<double> middle) async {
+    try {
+      final said = await _door.invokeListMethod<double>('grey', middle);
+      return said == null || said.length < 2 ? null : (said[0], said[1]);
+    } on Object catch (e) {
+      Log.say('grey', e);
+      return null;
+    }
+  }
+
+  @override
+  Future<void> keys({required bool on}) => _quietly('keys', on);
+  @override
+  Future<void> offer(List<String> names, int now) => _quietly('offer', {'names': names, 'now': now});
+
+  /// For what a device may not have. Nothing is lost without it.
+  Future<void> _quietly(String name, Object? args) async {
+    try {
+      await _door.invokeMethod<void>(name, args);
+    } on MissingPluginException {
+      return;
+    } on Object catch (e) {
+      Log.say(name, e);
+    }
+  }
+
   @override
   Future<Taken> take(String folder) async {
     try {
-      final m = await _door.invokeMapMethod<String, Object?>('take', {
-        'folder': folder,
-        'raw': (_last?.natural ?? false) && _now.raw && !_now.dark,
-      });
-      return Taken(m!['path']! as String, raw: m['raw'] as String?, quarters: (m['quarters'] as int?) ?? 0);
+      final m = await _door.invokeMapMethod<String, Object?>('take', {'folder': folder, 'raw': _raw});
+      return _taken(m!);
     } on PlatformException catch (e) {
       throw YfTrouble(e.code == 'full' ? Trouble.diskFull : Trouble.photoFailed, e);
     }

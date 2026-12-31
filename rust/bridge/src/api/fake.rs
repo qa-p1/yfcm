@@ -16,7 +16,7 @@ use crate::{
 };
 
 /// How the camera for tests is set. See `FakeSettings` in the engine.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct FakeShape {
     pub scene: u32,
     pub lens: f32,
@@ -31,7 +31,10 @@ pub struct FakeShape {
     /// 0 is far, 1 is near.
     pub near: Option<f32>,
     pub kelvin: Option<f32>,
-    pub tint: f32,
+    pub tint: Option<f32>,
+    /// Where the light is measured: the middle and half the size. Nothing is everywhere.
+    pub spot: Option<Vec<f32>>,
+    pub large: Option<bool>,
 }
 
 /// What the camera for tests uses after it measured.
@@ -51,7 +54,15 @@ impl From<FakeShape> for FakeSettings {
             flash: s.flash,
             pan: [0.0; 2],
             person: s.person,
-            hand: Hand { iso: s.iso, shutter: s.shutter, near: s.near, kelvin: s.kelvin, tint: s.tint },
+            hand: Hand {
+                iso: s.iso,
+                shutter: s.shutter,
+                near: s.near,
+                kelvin: s.kelvin,
+                tint: s.tint.unwrap_or(0.0),
+                spot: s.spot.and_then(|p| <[f32; 3]>::try_from(p).ok()),
+                large: s.large.unwrap_or(false),
+            },
         }
     }
 }

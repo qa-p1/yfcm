@@ -16,6 +16,7 @@ import '../core/widgets/glass.dart';
 import '../core/widgets/rail.dart';
 import 'colours.dart';
 import 'more_tools.dart';
+import 'pro/pro_tools.dart';
 import 'tools.dart';
 
 /// The glass panel over the lower part of the page. The picture stays visible above it.
@@ -95,7 +96,7 @@ class _ControlsState extends ConsumerState<Controls> {
                     child: Row(
                       spacing: 6,
                       children: [
-                        for (final c in open.choices.entries)
+                        for (final c in open.offered(now).entries)
                           Tap(
                             label: '${open.name}, ${c.value}',
                             selected: open.at(settings) == c.key,
@@ -120,7 +121,8 @@ class _ControlsState extends ConsumerState<Controls> {
                       ],
                     ),
                   ),
-                  if (wordsOf(open, settings) case final words?)
+                  if (open.more case final more?) more(),
+                  if (wordsOf(open, settings) ?? proWords(open, settings) case final words?)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(words, style: YfType.caption.copyWith(color: p.inkSoft)),
@@ -146,7 +148,7 @@ class _ControlsState extends ConsumerState<Controls> {
                                     onTap: () {
                                       ref.read(openToolProvider.notifier).open(t.id);
                                       // Two choices need no second tap.
-                                      if (t.choices.length == 2 && t is! PartTool && t is! PanelTool) t.next(ref);
+                                      if (t.offered(now).length == 2 && t is! PartTool && t is! PanelTool) t.next(ref);
                                     },
                                   ),
                                   const SizedBox(height: 4),

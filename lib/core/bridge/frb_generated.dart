@@ -183,7 +183,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiLiveLiveLook({required int id, required String recipe, required Comes comes, required int ms});
 
-  Future<void> crateApiScopeLiveMarks({required int id, MarksShape? marks});
+  void crateApiScopeLiveMarks({required int id, MarksShape? marks});
 
   Future<Float32List?> crateApiLiveLiveMeasure({required int id, required String raw});
 
@@ -1152,14 +1152,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "live_look", argNames: ["id", "recipe", "comes", "ms"]);
 
   @override
-  Future<void> crateApiScopeLiveMarks({required int id, MarksShape? marks}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  void crateApiScopeLiveMarks({required int id, MarksShape? marks}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(id, serializer);
           sse_encode_opt_box_autoadd_marks_shape(marks, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41, port: port_);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiScopeLiveMarksConstMeta,
@@ -2037,6 +2037,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
   Code dco_decode_box_autoadd_code(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_code(raw);
@@ -2258,7 +2264,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FakeShape dco_decode_fake_shape(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11) throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return FakeShape(
       scene: dco_decode_u_32(arr[0]),
       lens: dco_decode_f_32(arr[1]),
@@ -2270,7 +2276,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       shutter: dco_decode_opt_box_autoadd_f_32(arr[7]),
       near: dco_decode_opt_box_autoadd_f_32(arr[8]),
       kelvin: dco_decode_opt_box_autoadd_f_32(arr[9]),
-      tint: dco_decode_f_32(arr[10]),
+      tint: dco_decode_opt_box_autoadd_f_32(arr[10]),
+      spot: dco_decode_opt_list_prim_f_32_strict(arr[11]),
+      large: dco_decode_opt_box_autoadd_bool(arr[12]),
     );
   }
 
@@ -2465,6 +2473,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_bool(raw);
   }
 
   @protected
@@ -2806,6 +2820,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_bool(deserializer));
+  }
+
+  @protected
   Code sse_decode_box_autoadd_code(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_code(deserializer));
@@ -3046,7 +3066,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_shutter = sse_decode_opt_box_autoadd_f_32(deserializer);
     var var_near = sse_decode_opt_box_autoadd_f_32(deserializer);
     var var_kelvin = sse_decode_opt_box_autoadd_f_32(deserializer);
-    var var_tint = sse_decode_f_32(deserializer);
+    var var_tint = sse_decode_opt_box_autoadd_f_32(deserializer);
+    var var_spot = sse_decode_opt_list_prim_f_32_strict(deserializer);
+    var var_large = sse_decode_opt_box_autoadd_bool(deserializer);
     return FakeShape(
       scene: var_scene,
       lens: var_lens,
@@ -3059,6 +3081,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       near: var_near,
       kelvin: var_kelvin,
       tint: var_tint,
+      spot: var_spot,
+      large: var_large,
     );
   }
 
@@ -3319,6 +3343,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_bool(deserializer));
     } else {
       return null;
     }
@@ -3738,6 +3773,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_code(Code self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_code(self, serializer);
@@ -3951,7 +3992,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_32(self.shutter, serializer);
     sse_encode_opt_box_autoadd_f_32(self.near, serializer);
     sse_encode_opt_box_autoadd_f_32(self.kelvin, serializer);
-    sse_encode_f_32(self.tint, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.tint, serializer);
+    sse_encode_opt_list_prim_f_32_strict(self.spot, serializer);
+    sse_encode_opt_box_autoadd_bool(self.large, serializer);
   }
 
   @protected
@@ -4157,6 +4200,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_bool(self, serializer);
     }
   }
 

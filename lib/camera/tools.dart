@@ -9,9 +9,11 @@ import '../core/settings.dart';
 import '../core/shooter.dart';
 import 'grid.dart';
 import 'more_tools.dart';
+import 'pro/pro_tools.dart';
 
-/// The names of the tools in the top bar.
+/// The names of the tools in the top bar, for photos and for films.
 const topBarSetting = Setting<List<Object?>>('topBar', ['flash', 'timer']);
+const filmBarSetting = Setting<List<Object?>>('filmBar', ['flash', 'grid']);
 
 /// One thing that can be set on the camera page. The top bar and the controls show the same ones.
 class Tool {
@@ -23,6 +25,8 @@ class Tool {
     required this.setting,
     this.usual = 0,
     this.here = _always,
+    this.only,
+    this.more,
   });
 
   final String id;
@@ -39,7 +43,21 @@ class Tool {
   /// Whether this device and lens have it. What a device cannot do is not shown.
   final bool Function(Shooting now) here;
 
+  /// Which of the choices this lens has. Null is all of them.
+  final bool Function(Shooting now, Object choice)? only;
+
+  /// What stands under the choices, for one that needs numbers of its own.
+  final Widget Function()? more;
+
   static bool _always(Shooting _) => true;
+
+  /// The choices that work now.
+  Map<Object, String> offered(Shooting now) => only == null
+      ? choices
+      : {
+          for (final e in choices.entries)
+            if (only!(now, e.key)) e.key: e.value,
+        };
 
   Object at(Map<String, Object?> settings) {
     final v = settings.pick(setting);
@@ -53,7 +71,7 @@ class Tool {
 
   /// The next choice, for one tap in the top bar.
   void next(WidgetRef ref) {
-    final keys = choices.keys.toList();
+    final keys = offered(ref.read(shooterProvider)).keys.toList();
     put(ref, keys[(keys.indexOf(at(ref.read(settingsProvider))) + 1) % keys.length]);
   }
 }
@@ -151,7 +169,8 @@ final tools = <Tool>[
     name: 'Shape',
     setting: shapeSetting,
     icon: (_) => Ph.frameCorners,
-    choices: {'camera': 'Camera', for (final k in shapes.keys) k: k},
+    choices: {'camera': 'Camera', for (final k in shapes.keys) k: k, 'own': 'Own'},
+    more: OwnShape.new,
   ),
   PartTool(
     id: 'frame',
@@ -214,14 +233,7 @@ final tools = <Tool>[
     choices: const {true: 'As you see it', false: 'As others do'},
     here: (s) => s.isFront,
   ),
-  Tool(
-    id: 'natural',
-    name: 'Natural',
-    setting: naturalSetting,
-    icon: (_) => Ph.leaf,
-    choices: const {false: 'Off', true: 'On'},
-    here: (s) => s.canNatural,
-  ),
+  ...proTools,
   ...moreTools,
 ];
 

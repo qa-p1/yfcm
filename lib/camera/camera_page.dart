@@ -21,6 +21,8 @@ import '../core/look/pieces.dart';
 import '../core/look/place.dart';
 import '../core/looks.dart';
 import '../core/modes.dart';
+import '../core/pro/by_hand.dart';
+import '../core/pro/scope.dart';
 import '../core/settings.dart';
 import '../core/shooter.dart';
 import '../core/closet.dart';
@@ -31,6 +33,9 @@ import 'colours.dart';
 import 'controls.dart';
 import 'lens_bar.dart';
 import 'mode_strip.dart';
+import 'modes/pro_modes.dart' show DarkCover;
+import 'pro/buttons.dart';
+import 'pro/wheels.dart';
 import 'picture.dart';
 import 'shutter_row.dart';
 import 'tools.dart';
@@ -150,6 +155,27 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     },
     YfKey.mode: (_) => ref.read(modeProvider.notifier).step(1),
     YfKey.modeBefore: (_) => ref.read(modeProvider.notifier).step(-1),
+    YfKey.byHand: (_) {
+      if (ref.read(shooterProvider).can.wheels) _tool('wheels');
+    },
+    YfKey.nextWheel: (_) {
+      if (!ref.read(settingsProvider).pick(wheelsSetting)) return;
+      ref.read(openWheelProvider.notifier).next();
+    },
+    YfKey.wheelUp: (_) => turnWheel(ref, 1),
+    YfKey.wheelDown: (_) => turnWheel(ref, -1),
+    YfKey.chart: (_) {
+      const all = ['off', 'bright', 'colours', 'wave'];
+      final now = ref.read(settingsProvider).pick(chartSetting);
+      ref.remember(chartSetting, all[(all.indexOf(now) + 1) % all.length]);
+    },
+    YfKey.stripes: (_) {
+      final on = !ref.read(settingsProvider).pick(blownSetting);
+      ref
+        ..remember(blownSetting, on)
+        ..remember(drownedSetting, on);
+    },
+    YfKey.hold: (_) => _shooter.hold(on: !ref.read(shooterProvider).locked),
     YfKey.roll: (_) {
       final last = ref.read(rollProvider).where((s) => s.seen > 0).firstOrNull;
       if (last != null) unawaited(context.push('/roll/${last.id}'));
@@ -176,35 +202,38 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   @override
   Widget build(BuildContext context) => Theme(
     data: yfTheme(YfBrand.yfcm.dark),
-    child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      // The middle button of a mouse goes back to the usual zoom and light.
-      child: Listener(
-        onPointerDown: (e) {
-          if (e.kind == PointerDeviceKind.mouse && e.buttons & kMiddleMouseButton != 0) _usual();
+    child: ShutterButtons(
+      child: Stack(fit: StackFit.expand, children: [_page(context), const DarkCover()]),
+    ),
+  );
+
+  Widget _page(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light,
+    // The middle button of a mouse goes back to the usual zoom and light.
+    child: Listener(
+      onPointerDown: (e) {
+        if (e.kind == PointerDeviceKind.mouse && e.buttons & kMiddleMouseButton != 0) _usual();
+      },
+      child: KeyBinds(
+        binds: _keys,
+        autofocus: true,
+        onKeyEvent: _held,
+        // Another page that opens meanwhile hears the end of the key, and this one does not.
+        onFocusChange: (has) {
+          if (!has && mounted) ref.read(besideProvider.notifier).bare(on: false);
         },
-        child: KeyBinds(
-          binds: _keys,
-          autofocus: true,
-          onKeyEvent: _held,
-          // Another page that opens meanwhile hears the end of the key, and this one does not.
-          onFocusChange: (has) {
-            if (!has && mounted) ref.read(besideProvider.notifier).bare(on: false);
-          },
-          child: Scaffold(
-            backgroundColor: CameraColours.ground,
-            body: BackdropGroup(
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final side = MediaQuery.paddingOf(context);
-                  final back = ref.watch(bodyViewProvider);
-                  if (back != null && ref.setting(bodyViewSetting))
-                    return _fromBehind(context, back, box.biggest, side);
-                  return box.maxWidth > box.maxHeight
-                      ? _lying(context, box.biggest, side)
-                      : _upright(context, box.biggest, side);
-                },
-              ),
+        child: Scaffold(
+          backgroundColor: CameraColours.ground,
+          body: BackdropGroup(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final side = MediaQuery.paddingOf(context);
+                final back = ref.watch(bodyViewProvider);
+                if (back != null && ref.setting(bodyViewSetting)) return _fromBehind(context, back, box.biggest, side);
+                return box.maxWidth > box.maxHeight
+                    ? _lying(context, box.biggest, side)
+                    : _upright(context, box.biggest, side);
+              },
             ),
           ),
         ),
@@ -268,13 +297,16 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   );
 
   /// The few controls of the mode that is on, over the lens buttons.
-  Widget _mode() => Padding(
+  Widget _mode({required bool wheel}) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 8),
     child: AnimatedSwitcher(
       duration: pace(context, 220),
       child: KeyedSubtree(
         key: ValueKey(ref.watch(modeProvider).id),
-        child: ref.watch(modeProvider).panel?.call(context) ?? const SizedBox(),
+        // A wheel that is open needs the room, and the mode waits.
+        child: wheel && !ref.watch(runProvider).on
+            ? const SizedBox()
+            : ref.watch(modeProvider).panel?.call(context) ?? const SizedBox(),
       ),
     ),
   );
@@ -490,8 +522,10 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   Widget _low() => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Center(child: _mode()),
+      Center(child: _mode(wheel: ref.setting(wheelsSetting) && ref.watch(openWheelProvider) != null)),
       const SizedBox(height: 8),
+      const Center(child: WheelStrip()),
+      if (ref.setting(wheelsSetting)) const SizedBox(height: 8),
       IgnorePointer(
         ignoring: ref.watch(runProvider).on,
         child: AnimatedOpacity(

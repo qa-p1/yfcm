@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import '../bridge/api/fake.dart';
 import '../errors.dart';
@@ -7,7 +9,7 @@ import 'capture.dart';
 
 /// A camera for machines that have none, with `YFCM_FAKE=1`. It plays the scenes of `test/scenes`, or of `YFCM_SCENES`.
 /// `YFCM_SCENE` picks one: 0 day, 1 night, 2 sea.
-class FakeCapture implements Capture {
+class FakeCapture implements Capture, ProCapture {
   FakeCapture({String? scenes, this.scene = 0})
     : folder = scenes ?? Platform.environment['YFCM_SCENES'] ?? 'test/scenes';
 
@@ -41,21 +43,78 @@ class FakeCapture implements Capture {
 
   @override
   Future<List<Lens>> lenses() async => const [
-    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, raw: true, maxZoom: 15),
-    Lens(id: 'ultra', side: Side.back, factor: 0.5, focal35: 13),
-    Lens(id: 'tele', side: Side.back, factor: 5, focal35: 120),
+    Lens(id: 'wide', side: Side.back, factor: 1, flash: true, raw: true, maxZoom: 15, pro: _byHand),
+    Lens(id: 'ultra', side: Side.back, factor: 0.5, focal35: 13, pro: _byHand),
+    Lens(id: 'tele', side: Side.back, factor: 5, focal35: 120, pro: _byHand),
     Lens(id: 'front', side: Side.front, factor: 1),
   ];
 
-  FakeShape get _shape {
-    final away = _settings.focusAt == null ? 1.0 : 1.0 - (_settings.focusAt!.$2 - 0.5).abs() * 0.4;
+  static const _byHand = ProCan(
+    iso: (50, 6400),
+    shutter: (1 / 8000, 1),
+    focus: true,
+    kelvin: (2000, 10000),
+    tint: true,
+    grey: true,
+    meters: {...Meter.values},
+    kinds: {...PhotoKind.values},
+    formats: {PhotoFormat.usual},
+    sizes: [3, 12],
+    closeUp: true,
+  );
+
+  FakeShape _shaped({bool? flash, double? ev, double? near}) {
+    final p = _settings.pro;
+    final away = _settings.focusAt == null || p.focus != null ? 1.0 : 1.0 - (_settings.focusAt!.$2 - 0.5).abs() * 0.4;
+    final at = _settings.lightAt ?? (0.5, 0.5);
     return FakeShape(
       scene: scene,
       lens: _lens?.side == Side.front ? 1.4 : _settings.zoom.clamp(0.5, 15),
       focus: away,
-      ev: _settings.ev,
-      flash: _settings.flash == FlashMode.always,
+      ev: ev ?? _settings.ev,
+      flash: flash ?? _settings.flash == FlashMode.always,
       person: _person,
+      iso: p.iso,
+      shutter: p.shutter,
+      near: near ?? p.focus,
+      kelvin: p.kelvin,
+      tint: p.tint,
+      spot: switch (p.meter) {
+        Meter.spot => Float32List.fromList([at.$1, at.$2, 0.05]),
+        Meter.centre => Float32List.fromList(const [0.5, 0.5, 0.25]),
+        _ => null,
+      },
+      large: p.kind == PhotoKind.max || p.size == 12,
+    );
+  }
+
+  FakeShape get _shape => _shaped();
+
+  /// The lamp of each scene, for what the camera finds by itself.
+  double get _lamp => const [5500.0, 3200.0, 6500.0][scene % 3];
+
+  /// What the camera uses, as a phone says it all the time.
+  void _tell({CaptureStatus? status}) {
+    final m = fakeLight(shape: _shape);
+    if (m == null) return;
+    final p = _settings.pro;
+    _say(
+      _now.copyWith(
+        status: status,
+        dark: m.iso > 1000 && m.shutter > 1 / 60,
+        iso: m.iso,
+        shutter: m.shutter,
+        aperture: 1.8,
+        raw: false,
+        pro: ProNow(
+          focus: p.focus ?? 0.2,
+          kelvin: p.kelvin ?? _lamp,
+          tint: p.tint,
+          off: m.off,
+          closeUp: p.closeUp == CloseUp.on,
+          lens: _lens?.factor,
+        ),
+      ),
     );
   }
 
@@ -69,34 +128,28 @@ class FakeCapture implements Capture {
     ];
     await fakeStart(live: live, scenes: scenes, shape: _shape);
     // As in a phone: the sensor lies on its side.
-    _say(CaptureState(status: CaptureStatus.running, dark: scene == 1, iso: scene == 1 ? 800 : 100, shutter: 1 / 60));
+    _tell(status: CaptureStatus.running);
   }
 
   @override
   Future<void> set(CaptureSettings settings) async {
     _settings = settings;
     fakeShape(shape: _shape);
+    if (_now.runs) _tell();
+  }
+
+  static String _time() {
+    final t = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}:${two(t.month)}:${two(t.day)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
   }
 
   @override
   Future<Taken> take(String folder) async {
     final lit = _settings.flash == FlashMode.on || (_settings.flash == FlashMode.auto && _now.dark);
-    if (lit)
-      fakeShape(
-        shape: FakeShape(
-          scene: scene,
-          lens: _shape.lens,
-          focus: _shape.focus,
-          ev: _shape.ev,
-          flash: true,
-          person: _person,
-        ),
-      );
-    final t = DateTime.now();
-    String two(int n) => n.toString().padLeft(2, '0');
-    final taken = '${t.year}:${two(t.month)}:${two(t.day)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+    if (lit) fakeShape(shape: _shaped(flash: true));
     try {
-      await fakePhoto(path: '$folder/original.jpg', taken: taken);
+      await fakePhoto(path: '$folder/original.jpg', taken: _time());
     } on Object catch (e) {
       throw YfTrouble(Trouble.photoFailed, e);
     } finally {
@@ -111,4 +164,43 @@ class FakeCapture implements Capture {
     await fakeStop();
     _say(const CaptureState());
   }
+
+  @override
+  Future<List<Taken>?> row(String folder, List<RowStep> steps) async {
+    final all = <Taken>[];
+    try {
+      for (final (i, s) in steps.indexed) {
+        fakeShape(
+          shape: _shaped(ev: _settings.ev + s.ev, near: s.focus),
+        );
+        await fakePhoto(path: '$folder/${i == 0 ? 'original' : i + 1}.jpg', taken: _time());
+        all.add(Taken('$folder/${i == 0 ? 'original' : i + 1}.jpg'));
+      }
+    } on Object catch (e) {
+      throw YfTrouble(Trouble.photoFailed, e);
+    } finally {
+      fakeShape(shape: _shape);
+    }
+    return all;
+  }
+
+  @override
+  Future<(double, double)?> grey(List<double> middle) async {
+    final [r, g, b] = middle;
+    if (r < 0.005 || b < 0.005) return null;
+    // Back along the way that the engine takes, see `Fake::look`.
+    final warm = log(r / b) / ln2 / 1.1 / 1.18, green = log(g / sqrt(r * b)) / ln2 / 0.35 * 100;
+    final now = _settings.pro;
+    return (
+      ((now.kelvin ?? _lamp) * pow(2, -warm)).clamp(2000, 10000).toDouble(),
+      (now.tint + green).clamp(-100, 100).toDouble(),
+    );
+  }
+
+  @override
+  Future<void> keys({required bool on}) async {}
+  @override
+  Stream<ButtonTurn> get turns => const Stream.empty();
+  @override
+  Future<void> offer(List<String> names, int now) async {}
 }

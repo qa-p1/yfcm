@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import 'pro.dart';
+
+export 'pro.dart';
+
 /// Which way a lens looks.
 enum Side { back, front, outside }
 
@@ -17,6 +21,7 @@ class Lens {
     this.maxZoom = 5,
     this.name = '',
     this.light = true,
+    this.pro = const ProCan(),
   });
 
   factory Lens.read(Map<Object?, Object?> m) => Lens(
@@ -30,6 +35,7 @@ class Lens {
     maxZoom: ((m['maxZoom'] as num?) ?? 5).toDouble(),
     name: (m['name'] as String?) ?? '',
     light: (m['light'] as bool?) ?? true,
+    pro: ProCan.read(m['pro']),
   );
 
   final String id;
@@ -46,6 +52,9 @@ class Lens {
 
   /// Whether a person can make it brighter or darker. Some webcams cannot.
   final bool light;
+
+  /// What can be set by hand.
+  final ProCan pro;
 }
 
 enum FlashMode { off, on, auto, always }
@@ -69,6 +78,7 @@ class CaptureState {
     this.raw = false,
     this.aperture,
     this.turned = 0,
+    this.pro = const ProNow(),
   });
 
   final CaptureStatus status;
@@ -98,6 +108,7 @@ class CaptureState {
 
   /// Quarters clockwise that things on the screen turn to stand upright, however the device is held.
   final int turned;
+  final ProNow pro;
 
   bool get runs => status == CaptureStatus.running;
 
@@ -115,6 +126,7 @@ class CaptureState {
     bool? raw,
     double? aperture,
     int? turned,
+    ProNow? pro,
   }) => CaptureState(
     status: status ?? this.status,
     wide: wide ?? this.wide,
@@ -124,6 +136,7 @@ class CaptureState {
     raw: raw ?? this.raw,
     aperture: aperture ?? this.aperture,
     turned: turned ?? this.turned,
+    pro: pro ?? this.pro,
     iso: iso ?? this.iso,
     shutter: shutter ?? this.shutter,
     focusing: focusing ?? this.focusing,
@@ -143,6 +156,7 @@ class CaptureSettings {
     this.lightAt,
     this.locked = false,
     this.natural = false,
+    this.pro = const ProAsk(),
   });
 
   /// Seen from the usual lens. The device may change its lens for it.
@@ -158,6 +172,9 @@ class CaptureSettings {
   /// Photos without the processing of the system: one lens, one moment, RAW.
   final bool natural;
 
+  /// Light, focus and white by hand.
+  final ProAsk pro;
+
   CaptureSettings copyWith({
     double? zoom,
     double? ev,
@@ -166,6 +183,7 @@ class CaptureSettings {
     (double, double)? Function()? lightAt,
     bool? locked,
     bool? natural,
+    ProAsk? pro,
   }) => CaptureSettings(
     zoom: zoom ?? this.zoom,
     ev: ev ?? this.ev,
@@ -174,6 +192,7 @@ class CaptureSettings {
     lightAt: lightAt == null ? this.lightAt : lightAt(),
     locked: locked ?? this.locked,
     natural: natural ?? this.natural,
+    pro: pro ?? this.pro,
   );
 }
 

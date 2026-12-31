@@ -218,3 +218,19 @@ fn a_camera_set_by_hand_shows_what_was_set() {
     let (_, near, _) = see(Hand { near: Some(1.0), ..Hand::default() }, 0);
     assert!(near < all * 0.93, "{near} {all}");
 }
+
+#[test]
+fn the_meter_looks_where_it_is_told() {
+    let gpu = Gpu::new().unwrap();
+    let fake = Fake::new(gpu, &[common::scene("night")]).unwrap();
+    let light = |spot| {
+        let m = fake.meter(&FakeSettings { hand: Hand { spot, ..Hand::default() }, ..Default::default() });
+        m.iso * m.shutter
+    };
+    let all: Vec<f32> =
+        (0..16).map(|i| light(Some([(i % 4) as f32 / 4.0 + 0.12, (i / 4) as f32 / 4.0 + 0.12, 0.05]))).collect();
+    let (least, most) = all.iter().fold((f32::MAX, 0.0f32), |(a, b), v| (a.min(*v), b.max(*v)));
+    // A lamp needs less light than the wall beside it, and the whole lies between.
+    assert!(most / least > 3.0, "{all:?}");
+    assert!((least..=most).contains(&light(None)));
+}

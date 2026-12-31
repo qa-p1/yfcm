@@ -1,7 +1,7 @@
 //! What a photographer measures on the live picture.
 use yfcm_engine::{Loupe, Marks};
 
-use crate::rooms::{self, hold};
+use crate::rooms;
 
 /// Counts of points in a frame. See `Scope` in the engine.
 pub struct ScopeNow {
@@ -54,9 +54,10 @@ pub fn live_scope(id: u32) -> Option<ScopeNow> {
 }
 
 /// Puts marks on the live picture, or takes them away. They are never in a photo.
+#[flutter_rust_bridge::frb(sync)]
 pub fn live_marks(id: u32, marks: Option<MarksShape>) {
     let Some(r) = rooms::room(id) else { return };
-    hold(&r.live).set_marks(marks.map(|m| Marks {
+    r.scope.mark(marks.map(|m| Marks {
         blown: m.blown,
         drowned: m.drowned,
         bands: m.bands,

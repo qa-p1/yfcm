@@ -15,6 +15,10 @@ pub struct Hand {
     pub kelvin: Option<f32>,
     /// To green below 0, to magenta above, up to 100.
     pub tint: f32,
+    /// Only this place says how light the picture becomes: its middle in the picture, and half its size.
+    pub spot: Option<[f32; 3]>,
+    /// Photos have twice the pixels to each side.
+    pub large: bool,
 }
 
 /// What the camera uses, after it measured.
@@ -70,6 +74,8 @@ impl Default for FakeSettings {
 pub struct Fake {
     engine: Engine,
     scenes: Vec<(Source, f32)>,
+    /// How light each place is, `MAP` numbers for each scene, for measuring one place.
+    maps: Vec<Vec<f32>>,
     plain: Table,
     feed: Option<(wgpu::Texture, Source)>,
 }
@@ -77,9 +83,11 @@ pub struct Fake {
 /// The shape and size of its feed, as a sensor lies in a phone: wide.
 const FEED: (u32, u32) = (960, 720);
 const PHOTO: (u32, u32) = (2016, 1512);
+const MAP: (usize, usize) = (128, 64);
 
 impl Fake {
     pub fn new(gpu: Arc<Gpu>, scenes: &[Light]) -> Result<Self, EngineError> {
+        let maps = scenes.iter().map(|(w, h, light)| map_of(*w as usize, *h as usize, light)).collect();
         let scenes = scenes
             .iter()
             .map(|(w, h, light)| {
@@ -91,12 +99,28 @@ impl Fake {
         if scenes.is_empty() {
             return Err(EngineError::Size("the camera for tests needs a scene".into()));
         }
-        Ok(Self { engine: Engine::with(gpu), scenes, plain: Table::plain(2), feed: None })
+        Ok(Self { engine: Engine::with(gpu), scenes, maps, plain: Table::plain(2), feed: None })
     }
 
     /// How many steps of light a scene lacks for a usual picture.
     fn missing(&self, s: &FakeSettings) -> f32 {
-        (0.16 / self.scenes[s.scene % self.scenes.len()].1).log2().clamp(-3.0, 3.0)
+        let at = s.scene % self.scenes.len();
+        let grey = s.hand.spot.map_or(self.scenes[at].1, |spot| self.grey_at(at, s, spot));
+        (0.16 / grey).log2().clamp(-3.0, 3.0)
+    }
+
+    /// The light of one place alone.
+    fn grey_at(&self, scene: usize, s: &FakeSettings, [x, y, r]: [f32; 3]) -> f32 {
+        let view = Self::view(s, 0.0);
+        let (mut sum, mut n) = (0.0, 0.0f32);
+        for i in 0..81 {
+            let by = |k: i32| (k as f32 / 4.0 - 1.0) * r;
+            let p = view.at((x + by(i % 9)).clamp(0.0, 1.0), (y + by(i / 9)).clamp(0.0, 1.0));
+            let at = |v: f32, n: usize| ((v * n as f32) as usize).min(n - 1);
+            sum += self.maps[scene][at(p.1, MAP.1) * MAP.0 + at(p.0, MAP.0)];
+            n += 1.0;
+        }
+        (sum / n).exp()
     }
 
     /// The light that the camera uses. What was not set by hand makes up for what was.
@@ -125,7 +149,8 @@ impl Fake {
         // The meter of the camera: a dark place is made lighter, but not as light as the day.
         let missing = self.missing(s);
         let m = self.meter(s);
-        source.ev = missing * 0.55 + s.ev + m.off + if s.flash { 0.7 } else { 0.0 };
+        source.ev =
+            missing * if s.hand.spot.is_some() { 0.8 } else { 0.55 } + s.ev + m.off + if s.flash { 0.7 } else { 0.0 };
         let gpu = &self.engine.gpu;
         let shaken = (m.shutter * 40.0).log2().max(0.0) * 14.0;
         let p = Params {
@@ -221,17 +246,28 @@ impl Fake {
     /// A photo at full size, as the phone would save it.
     pub fn photo(&mut self, s: &FakeSettings, seconds: f32) -> Result<Picture, EngineError> {
         let (light, look) = self.look(s);
-        let shot = Shot { size: PHOTO, view: Self::view(s, seconds), ..Shot::new(1, 1, seconds.to_bits()) };
+        let size = if s.hand.large { (PHOTO.0 * 2, PHOTO.1 * 2) } else { PHOTO };
+        let shot = Shot { size, view: Self::view(s, seconds), ..Shot::new(1, 1, seconds.to_bits()) };
         let mut p = self.engine.develop(&light, &look, &shot)?;
         if let (Some(at), crate::Pixels::Eight(px)) = (s.person, &mut p.pixels) {
             for (i, o) in (0u32..).zip(px.as_chunks_mut::<4>().0) {
-                if let Some(c) = person(&shot.view, at, s.pan, i % PHOTO.0, i / PHOTO.0, PHOTO) {
+                if let Some(c) = person(&shot.view, at, s.pan, i % size.0, i / size.0, size) {
                     *o = c;
                 }
             }
         }
         Ok(p)
     }
+}
+
+/// The logarithm of the light in fields of a scene.
+fn map_of(w: usize, h: usize, light: &[half::f16]) -> Vec<f32> {
+    (0..MAP.0 * MAP.1)
+        .map(|i| {
+            let (x, y) = ((i % MAP.0) * w / MAP.0, (i / MAP.0) * h / MAP.1);
+            light.get((y * w + x) * 4 + 1).map_or(-4.0, |v| (v.to_f32() + 1e-4).ln())
+        })
+        .collect()
 }
 
 /// Somebody with a head, a striped shirt and trousers, or nothing at this pixel.

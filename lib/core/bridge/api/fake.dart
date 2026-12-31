@@ -67,7 +67,11 @@ class FakeShape {
   /// 0 is far, 1 is near.
   final double? near;
   final double? kelvin;
-  final double tint;
+  final double? tint;
+
+  /// Where the light is measured: the middle and half the size. Nothing is everywhere.
+  final Float32List? spot;
+  final bool? large;
 
   const FakeShape({
     required this.scene,
@@ -80,7 +84,9 @@ class FakeShape {
     this.shutter,
     this.near,
     this.kelvin,
-    required this.tint,
+    this.tint,
+    this.spot,
+    this.large,
   });
 
   @override
@@ -95,7 +101,9 @@ class FakeShape {
       shutter.hashCode ^
       near.hashCode ^
       kelvin.hashCode ^
-      tint.hashCode;
+      tint.hashCode ^
+      spot.hashCode ^
+      large.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -112,5 +120,7 @@ class FakeShape {
           shutter == other.shutter &&
           near == other.near &&
           kelvin == other.kelvin &&
-          tint == other.tint;
+          tint == other.tint &&
+          spot == other.spot &&
+          large == other.large;
 }

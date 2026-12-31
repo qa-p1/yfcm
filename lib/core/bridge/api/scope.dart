@@ -11,7 +11,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 ScopeNow? liveScope({required int id}) => RustLib.instance.api.crateApiScopeLiveScope(id: id);
 
 /// Puts marks on the live picture, or takes them away. They are never in a photo.
-Future<void> liveMarks({required int id, MarksShape? marks}) =>
+void liveMarks({required int id, MarksShape? marks}) =>
     RustLib.instance.api.crateApiScopeLiveMarks(id: id, marks: marks);
 
 class LoupeShape {

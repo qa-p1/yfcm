@@ -1208,16 +1208,15 @@ fn wire__crate__api__live__live_look_impl(
     )
 }
 fn wire__crate__api__scope__live_marks_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
             debug_name: "live_marks",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
         move || {
             let message = unsafe {
@@ -1227,14 +1226,12 @@ fn wire__crate__api__scope__live_marks_impl(
             let api_id = <u32>::sse_decode(&mut deserializer);
             let api_marks = <Option<crate::api::scope::MarksShape>>::sse_decode(&mut deserializer);
             deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::scope::live_marks(api_id, api_marks);
-                    })?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::scope::live_marks(api_id, api_marks);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -2566,7 +2563,9 @@ impl SseDecode for crate::api::fake::FakeShape {
         let mut var_shutter = <Option<f32>>::sse_decode(deserializer);
         let mut var_near = <Option<f32>>::sse_decode(deserializer);
         let mut var_kelvin = <Option<f32>>::sse_decode(deserializer);
-        let mut var_tint = <f32>::sse_decode(deserializer);
+        let mut var_tint = <Option<f32>>::sse_decode(deserializer);
+        let mut var_spot = <Option<Vec<f32>>>::sse_decode(deserializer);
+        let mut var_large = <Option<bool>>::sse_decode(deserializer);
         return crate::api::fake::FakeShape {
             scene: var_scene,
             lens: var_lens,
@@ -2579,6 +2578,8 @@ impl SseDecode for crate::api::fake::FakeShape {
             near: var_near,
             kelvin: var_kelvin,
             tint: var_tint,
+            spot: var_spot,
+            large: var_large,
         };
     }
 }
@@ -2867,6 +2868,17 @@ impl SseDecode for Option<String> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<String>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<bool>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -3296,7 +3308,6 @@ fn pde_ffi_dispatcher_primary_impl(
         37 => wire__crate__api__live__live_curve_impl(port, ptr, rust_vec_len, data_len),
         39 => wire__crate__api__live__live_line_impl(port, ptr, rust_vec_len, data_len),
         40 => wire__crate__api__live__live_look_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__scope__live_marks_impl(port, ptr, rust_vec_len, data_len),
         42 => wire__crate__api__live__live_measure_impl(port, ptr, rust_vec_len, data_len),
         44 => wire__crate__api__live__live_open_impl(port, ptr, rust_vec_len, data_len),
         47 => wire__crate__api__live__live_shape_impl(port, ptr, rust_vec_len, data_len),
@@ -3353,6 +3364,7 @@ fn pde_ffi_dispatcher_sync_impl(
         33 => wire__crate__api__desk__is_photo_impl(ptr, rust_vec_len, data_len),
         36 => wire__crate__api__live__live_code_impl(ptr, rust_vec_len, data_len),
         38 => wire__crate__api__live__live_glance_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__scope__live_marks_impl(ptr, rust_vec_len, data_len),
         43 => wire__crate__api__live__live_numbers_impl(ptr, rust_vec_len, data_len),
         45 => wire__crate__api__scope__live_scope_impl(ptr, rust_vec_len, data_len),
         46 => wire__crate__api__live__live_seek_code_impl(ptr, rust_vec_len, data_len),
@@ -3550,6 +3562,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::fake::FakeShape {
             self.near.into_into_dart().into_dart(),
             self.kelvin.into_into_dart().into_dart(),
             self.tint.into_into_dart().into_dart(),
+            self.spot.into_into_dart().into_dart(),
+            self.large.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4081,7 +4095,9 @@ impl SseEncode for crate::api::fake::FakeShape {
         <Option<f32>>::sse_encode(self.shutter, serializer);
         <Option<f32>>::sse_encode(self.near, serializer);
         <Option<f32>>::sse_encode(self.kelvin, serializer);
-        <f32>::sse_encode(self.tint, serializer);
+        <Option<f32>>::sse_encode(self.tint, serializer);
+        <Option<Vec<f32>>>::sse_encode(self.spot, serializer);
+        <Option<bool>>::sse_encode(self.large, serializer);
     }
 }
 
@@ -4313,6 +4329,16 @@ impl SseEncode for Option<String> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <String>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <bool>::sse_encode(value, serializer);
         }
     }
 }

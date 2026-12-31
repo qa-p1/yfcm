@@ -31,9 +31,6 @@ const versionsSetting = Setting<List<Object?>>('versions', []);
 /// The three cameras that stand in no list, as far as they were found.
 const foundSetting = Setting<List<Object?>>('found', []);
 
-/// Cameras that the person made, stole or received. The folder that makes them puts them in.
-final ownCamerasProvider = Provider<List<Camera>>((ref) => const []);
-
 /// Three more cameras. Nothing in the app speaks of them before they are found.
 final secretCamerasProvider = FutureProvider<List<Camera>>(
   (ref) async => readCameras(await rootBundle.loadString('assets/hidden.jsonl')),
@@ -78,11 +75,10 @@ class CameraGroup {
   ];
 }
 
-/// Every camera there is on this device: the 88, their versions right behind them, own ones, and what was found.
+/// Every camera there is on this device: the 88 and own ones, their versions right behind them, and what was found.
 final everyCameraProvider = Provider<List<Camera>>((ref) {
   final base = ref.watch(camerasProvider).value ?? const <Camera>[];
   if (base.isEmpty) return const [];
-  final own = ref.watch(ownCamerasProvider);
   ref.watch(settingsProvider.select((s) => s[versionsSetting.name]));
   ref.watch(settingsProvider.select((s) => s[foundSetting.name]));
   final settings = ref.read(settingsProvider);
@@ -92,7 +88,6 @@ final everyCameraProvider = Provider<List<Camera>>((ref) {
   return [
     for (final c in [
       ...base,
-      ...own,
       for (final s in secret)
         if (found.contains(s.id)) s,
     ]) ...[

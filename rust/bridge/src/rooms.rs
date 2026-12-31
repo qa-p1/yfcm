@@ -71,6 +71,9 @@ pub struct Room {
     pub seen: Mutex<Option<Vec<f32>>>,
     /// Somebody waits for the next frame as a photo without a look, with this longer side.
     pub still: Mutex<Option<(u32, StillTo)>>,
+    /// Set when somebody holds a code before the camera, and what the code said.
+    pub seek_code: AtomicBool,
+    pub code: Arc<Mutex<Option<String>>>,
     #[cfg(target_os = "android")]
     pub screen: Mutex<Option<crate::screen::Screen>>,
     /// 0 without a surface, 1 when the card draws into it, 2 when pixels are copied.
@@ -91,6 +94,17 @@ impl Room {
     pub fn ready(&self, source: Source) -> Source {
         if self.look_now.swap(false, Ordering::Relaxed) {
             *hold(&self.seen) = hold(&self.live).glance(&source).ok();
+        }
+        if self.seek_code.swap(false, Ordering::Relaxed)
+            && let Ok((wide, grey)) = hold(&self.live).grey(&source, 720)
+        {
+            // Reading it takes longer than a frame may.
+            let code = self.code.clone();
+            std::thread::spawn(move || {
+                if let Some(text) = yfcm_core::own::read_codes(wide as usize, &grey).into_iter().next() {
+                    *hold(&code) = Some(text);
+                }
+            });
         }
         let source = source.with_curve(hold(&self.curve).as_ref());
         if let Some((longest, tell)) = hold(&self.still).take() {
@@ -187,6 +201,8 @@ pub fn open(look: Look, settings: LiveSettings) -> Result<u32, EngineError> {
         look_now: AtomicBool::new(false),
         seen: Mutex::default(),
         still: Mutex::default(),
+        seek_code: AtomicBool::new(false),
+        code: Arc::default(),
         #[cfg(target_os = "android")]
         screen: Mutex::default(),
         #[cfg(target_os = "android")]

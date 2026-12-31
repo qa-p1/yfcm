@@ -46,3 +46,16 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - Waiting hides only the showing. The original and the picture for the screen are on the disk at once, and only the copy for the photos of the system is made when the wait is over.
 - A version of a camera gets an id that never comes back after it is removed, because photos name it.
 - Rows of a camera button have more favourites than fit under a thumb, so at the edge of the page the row goes on by itself.
+## Editing, looks from photos and import
+
+- Photos of the phone are copied into yfcm when they are chosen, not only shown (roll-2 says without copying). A photo of the library can be changed or deleted by others at any time, and on Android the right to read it ends. With the copy an edit can be opened again years later. The picker of the system needs no permission at all, and this is why no question comes.
+- Haze is taken away only as far as the darkest colour of a place allows. The usual way drew a black rim around trees against a night sky. At full strength a faint light rim stays above such trees.
+- Highlights and shadows follow a guide made from the picture and not a plain blur, because a blur always drew light around roofs. It costs five small passes, and only when one of these sliders is used.
+- The guide is made of the whole negative on each drawing, also for a cut or a band. It is 512 px, so this costs nearly nothing, and seams cannot come up.
+- HEIF is written by the system on iPhone and Mac only. HEIF needs HEVC, whose free encoders are GPL, and Android has no writer that takes 10 bits and an own profile without another package. The button is not there on the others.
+- A person is found by the system on iPhone and Mac only. On Android it would need a package with a model of its own, which was not worth its size here. The sky is found by yfcm on every system, by looking for an even bright area that touches the upper edge.
+- The lamp for a face needs a picture of depth. Only portrait photos of an iPhone bring one along, so the tool is hidden for all other photos. Own shots of yfcm carry none yet.
+- A camera with a colour table goes on as `.cube`. The smallest useful table has 15 kB, a QR code holds under 3.
+- The sign of our links is `yfcm:look/`, not `yfcm://look/`: the same in both systems, and two letters fewer in a code. Both are read.
+- The look of an album is a switch in the sheet of albums. yfcm never offers it by itself.
+- Coloured slider lines jump on the software graphics of the build machine. The same drawing with a real card was not seen.

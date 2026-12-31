@@ -6,10 +6,10 @@ use serde_json::{Map, Value};
 use crate::{
     Camera, Exif, Params,
     look::Look,
-    parts::{DateStamp, Flashed, Frame, Glass, Second, Texture, kindly},
+    parts::{DateStamp, Edit, Flashed, Frame, Glass, Second, Texture, kindly},
 };
 
-pub const RECIPE_VERSION: u32 = 2;
+pub const RECIPE_VERSION: u32 = 3;
 
 /// What was done to a shot. The original beside it is never changed, so this is all it takes to make the picture again.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -23,6 +23,9 @@ pub struct Recipe {
     /// Colours taken from a photo. They come in place of the colours of the numbers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<Look>,
+    /// A `.cube` file inside of the folder of yfcm, in place of the colours of the numbers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<String>,
     /// 0 is no look, 1 is all of it.
     #[serde(default = "all", skip_serializing_if = "is_all")]
     pub strength: f32,
@@ -39,6 +42,9 @@ pub struct Recipe {
     /// Another camera on the same picture, and how much of it.
     #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
     pub second: Option<Second>,
+    /// What was changed afterwards. It came with version 3.
+    #[serde(default, deserialize_with = "kindly", skip_serializing_if = "Option::is_none")]
+    pub edit: Option<Edit>,
     /// Everything that is thrown like dice comes from this number.
     pub seed: u32,
     /// What a newer yfcm wrote. It is kept, so opening a shot in an old one loses nothing.
@@ -73,6 +79,7 @@ impl Recipe {
             camera: camera.id.clone(),
             p: camera.p.clone(),
             look: None,
+            table: None,
             strength: 1.0,
             flash: Flashed::Word(camera.flash),
             glass: None,
@@ -80,6 +87,7 @@ impl Recipe {
             stamp: None,
             frame: None,
             second: None,
+            edit: None,
             seed,
             rest: Map::new(),
         }

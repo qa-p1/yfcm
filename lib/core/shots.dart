@@ -303,6 +303,8 @@ class Shots extends Notifier<List<Shot>> {
     await _own(shot);
   }
 
+  Shot? now(String id) => state.where((s) => s.id == id).firstOrNull;
+
   /// Changes one shot, on the screen at once and on the disk right after.
   Future<Shot?> change(String id, Shot Function(Shot) how) async {
     final i = state.indexWhere((s) => s.id == id);

@@ -3,10 +3,13 @@
 //!
 //! [`Engine`] owns the graphics card. A [`Source`] is light from a camera or a file, a [`Look`] is a camera ready to use,
 //! a [`Shot`] says how large and with which dice. The same steps run for a tile of a large photo and for a live frame.
+mod compose;
 mod draw;
+mod edit;
 mod extras;
 mod fake;
 mod files;
+mod find;
 mod gpu;
 mod hdr;
 mod lines;
@@ -17,9 +20,12 @@ mod plan;
 mod room;
 mod source;
 
+pub use compose::{Around, inside, pair};
 pub use draw::{Cutout, Gate, Layer, Layout, Room, STICKERS, Sheet, layout, sticker_picture};
+pub use edit::Grey;
 pub use fake::{Fake, FakeSettings};
-pub use files::{Opened, jpeg, jpeg_exif, open_photo, save};
+pub use files::{Opened, Raw, Space, in_space, jpeg, jpeg_exif, jpeg_in, open_dng, open_photo, png, save, tiff};
+pub use find::{cover, level, sky};
 pub use gpu::{EngineError, Gpu};
 pub use half::f16;
 pub use hdr::{Light, read_hdr};
@@ -27,7 +33,7 @@ pub use lines::lines;
 pub use live::{Frame, GLANCE, Live, LiveSettings, Way};
 pub use look::Look;
 pub use picture::{Picture, Pixels};
-pub use plan::{Shot, View};
+pub use plan::{Negative, Shot, View};
 pub use room::{Beside, Engine};
 pub use source::{Curve, Matrix, Mix, Plane, Planes, Source, measure_curve};
 pub use wgpu;

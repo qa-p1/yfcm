@@ -2,6 +2,7 @@
 use std::sync::OnceLock;
 
 use ttf_parser::{Face, OutlineBuilder};
+use yfcm_core::parts::Typeface;
 
 use super::path::{Path, Point, curve};
 
@@ -9,16 +10,28 @@ use super::path::{Path, Point, curve};
 pub enum Font {
     Hand,
     Plain,
+    /// One of those for own words. They hold the letters of Latin scripts and nothing else, to be small.
+    Own(Typeface),
 }
 
 fn face(f: Font) -> Option<&'static Face<'static>> {
-    static HAND: OnceLock<Option<Face<'static>>> = OnceLock::new();
-    static PLAIN: OnceLock<Option<Face<'static>>> = OnceLock::new();
+    macro_rules! file {
+        ($name:literal) => {{
+            static FACE: OnceLock<Option<Face<'static>>> = OnceLock::new();
+            FACE.get_or_init(|| Face::parse(include_bytes!(concat!("../../fonts/", $name, ".ttf")), 0).ok()).as_ref()
+        }};
+    }
     match f {
-        Font::Hand => HAND.get_or_init(|| Face::parse(include_bytes!("../../fonts/Caveat.ttf"), 0).ok()).as_ref(),
-        Font::Plain => {
-            PLAIN.get_or_init(|| Face::parse(include_bytes!("../../fonts/ShareTechMono.ttf"), 0).ok()).as_ref()
-        }
+        Font::Hand | Font::Own(Typeface::Hand) => file!("Caveat"),
+        Font::Plain | Font::Own(Typeface::Mono) => file!("ShareTechMono"),
+        Font::Own(Typeface::Sans) => file!("WordsSans"),
+        Font::Own(Typeface::Serif) => file!("WordsSerif"),
+        Font::Own(Typeface::Round) => file!("WordsRound"),
+        Font::Own(Typeface::Tall) => file!("WordsTall"),
+        Font::Own(Typeface::Script) => file!("WordsScript"),
+        Font::Own(Typeface::Typewriter) => file!("WordsTypewriter"),
+        Font::Own(Typeface::Groove) => file!("WordsGroove"),
+        Font::Own(Typeface::Pixel) => file!("WordsPixel"),
     }
 }
 
@@ -221,10 +234,12 @@ mod tests {
 
     #[test]
     fn words_have_a_width_and_a_shape() {
-        for f in [Font::Hand, Font::Plain] {
+        use Typeface::{Groove, Pixel, Round, Sans, Script, Serif, Tall, Typewriter};
+        let own = [Sans, Serif, Round, Tall, Script, Typewriter, Groove, Pixel].map(Font::Own);
+        for f in [Font::Hand, Font::Plain].into_iter().chain(own) {
             let (p, w) = words(f, "Goa 2026", 1.0);
             let b = p.around().unwrap();
-            assert!(w > 1.5 && b[2] <= w + 0.2 && b[1] < -0.3, "{f:?} {w} {b:?}");
+            assert!(w > 1.2 && b[2] <= w + 0.2 && b[1] < -0.3, "{f:?} {w} {b:?}");
             assert_eq!(words(f, "", 1.0).1, 0.0);
             assert!("ABCXYZabcxyz0123456789:/.,'-+".chars().all(|c| knows(f, c)), "{f:?}");
         }

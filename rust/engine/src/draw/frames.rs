@@ -1,6 +1,6 @@
 //! Papers, film edges, mounts and borders. Everything is measured in parts of the width of the whole, and grows with the
 //! picture in it.
-use yfcm_core::parts::{Fill, Frame, Hex, Hold, Kind, Pattern, Shape};
+use yfcm_core::parts::{Fill, Frame, Hex, Hold, Kind, Pattern, Shape, Typeface};
 
 use super::{
     Sheet,
@@ -242,10 +242,20 @@ pub fn draw(s: &Sheet, l: &Layout, b: &mut Board, small: Option<&Picture>) {
         }
     }
     for w in &f.words {
-        let (p, wide) = words(Font::Hand, &w.text, w.size.clamp(0.005, 1.0) * 1.15);
-        let p = p.map(|q| [q[0] - wide / 2.0, q[1] + w.size * 0.28]);
+        let hand = w.font == Typeface::Hand;
+        let size = w.size.clamp(0.005, 1.0) * if hand { 1.15 } else { 0.86 };
+        let lines: Vec<&str> = w.text.split('\n').collect();
         let at = [w.at[0], w.at[1] * tall];
-        b.fill_by(&p.placed(at, 1.0, w.angle.to_radians()), pen(w.ink, w.size * 0.09, salt));
+        for (i, line) in lines.iter().enumerate() {
+            let (p, wide) = words(Font::Own(w.font), line, size);
+            let down = w.size * (0.28 + i as f32 * 1.12 - (lines.len() - 1) as f32 * 0.56);
+            let p = p.map(|q| [q[0] - wide / 2.0, q[1] + down]).placed(at, 1.0, w.angle.to_radians());
+            if hand {
+                b.fill_by(&p, pen(w.ink, w.size * 0.09, salt));
+            } else {
+                b.fill(&p, ink(w.ink.0));
+            }
+        }
     }
     for (i, st) in f.strokes.iter().enumerate() {
         let points: Vec<Point> = st.points.as_chunks::<2>().0.iter().map(|p| [p[0], p[1] * tall]).collect();

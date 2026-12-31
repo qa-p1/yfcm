@@ -6,7 +6,16 @@ import 'cameras.dart';
 class Recipe {
   const Recipe({required this.camera, required this.p, required this.seed, this.strength = 1, this.rest = const {}});
 
-  factory Recipe.of(Camera c, {int seed = 1}) => Recipe(camera: c.id, p: c.p, seed: seed, rest: {'flash': c.flash});
+  factory Recipe.of(Camera c, {int seed = 1}) => Recipe(
+    camera: c.id,
+    p: c.p,
+    seed: seed,
+    strength: ((c.more['strength'] as num?) ?? 1).toDouble(),
+    rest: {'flash': c.flash, for (final k in ownParts) k: ?c.more[k]},
+  );
+
+  /// What an own camera brings into a recipe beside its numbers. The other parts come through `Extras`.
+  static const ownParts = ['look', 'table', 'edit'];
 
   factory Recipe.read(String json) {
     final j = jsonDecode(json) as Map<String, dynamic>;
@@ -22,7 +31,7 @@ class Recipe {
     );
   }
 
-  static const version = 2;
+  static const version = 3;
 
   final String camera;
   final Map<String, dynamic> p;

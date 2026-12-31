@@ -55,6 +55,12 @@ Future<Float32List?> liveMeasure({required int id, required String raw}) =>
 Future<void> liveCurve({required int id, Float32List? curve}) =>
     RustLib.instance.api.crateApiLiveLiveCurve(id: id, curve: curve);
 
+/// Looks for a code in the next frame of the camera. What it said is in [`live_code`] a moment later.
+void liveSeekCode({required int id}) => RustLib.instance.api.crateApiLiveLiveSeekCode(id: id);
+
+/// The text of the last code that was seen, once.
+String? liveCode({required int id}) => RustLib.instance.api.crateApiLiveLiveCode(id: id);
+
 /// How a new look comes: at once, over the picture to one side, or everywhere slowly.
 enum Comes { atOnce, toLeft, toRight, fade }
 

@@ -4,14 +4,18 @@ pub mod colour;
 mod cube;
 mod exif;
 pub mod look;
+mod measure;
+pub mod own;
 mod params;
 pub mod parts;
 mod recipe;
 mod table;
+pub mod zip;
 
 pub use camera::{Aspect, Body, Camera, Flash, Front, Mode, Stamp, cameras};
 pub use cube::{CubeError, read_cube, write_cube};
 pub use exif::{Exif, read_exif, write_exif};
+pub use measure::{Traits, measure, measure_by};
 pub use params::Params;
 pub use recipe::{RECIPE_VERSION, Recipe, RecipeError};
 pub use table::Table;

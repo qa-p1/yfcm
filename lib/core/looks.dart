@@ -63,6 +63,9 @@ class Chosen extends Notifier<Camera?> {
     return c;
   }
 
+  /// A look by its name alone, for a link or a file that was just opened.
+  void useId(String id) => ref.read(settingsProvider.notifier).set(_chosen, id);
+
   /// The favourite before or after this one.
   void step(int by) {
     final hearts = ref.read(heartsProvider);
@@ -158,7 +161,7 @@ Recipe recipeFor(
   final r = Recipe.of(c, seed: seed);
   return r.copyWith(
     p: t.on(c.p),
-    strength: t.at('strength').clamp(0, 1).toDouble(),
+    strength: (r.strength * t.at('strength')).clamp(0, 1).toDouble(),
     rest: {
       ...r.rest,
       ...Extras.of(settings).recipe(c, now: now ?? DateTime.now(), flashes: flashes),

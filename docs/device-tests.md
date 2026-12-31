@@ -70,3 +70,43 @@ On a phone with Android 8 or newer. Best on two: a good one with several lenses 
 8. Body view on. Every part must be easy to hit with the thumb, and each click of a dial must be felt once. Turn the light dial and swipe on the picture: neither does the work of the other. Hold the phone lying: the body stays upright, and the photo lies.
 9. The front camera with Mirror on and off: the saved photo is what the screen showed.
 10. With VoiceOver or TalkBack: open the shelf, search for "night", use the first one, and take a photo in the body view.
+## The editor, import and looks from photos (N1 to N4)
+
+On an iPhone, a Mac and an Android phone, unless a step names one.
+
+**Editor**
+
+1. Take a photo, open it in the roll, tap the pencil. Move Highlights, Shadows and Clarity from end to end: the picture follows without a jump, and nothing light grows around roofs or hair.
+2. Open a portrait of a person from near. Detail, Skin at full: pores stay, eyes and mouth stay as they are.
+3. Zoom to the pixels, then hold to compare. Both pictures stand in the same place.
+4. Close the app from the list of apps in the middle of an edit. Open the photo again: every step is in the history and can be taken back.
+5. iPhone and Mac: Places, Add person on a photo with a person. The person is marked, hair may be soft. Then Background. On a photo without a person a sentence says that none was found.
+6. iPhone: bring in a portrait photo of the camera app. Lamp is among the tools. Move it over the face. On a photo without depth the tool is not there.
+
+**Import**
+
+1. Photos, plus, Photo library. No question for a permission comes. Choose 30 photos at once, among them a RAW, a portrait and one that is only in the cloud. All arrive, or a sentence names those that did not.
+2. Copy a photo in another app, then plus, Clipboard. On iOS the system may ask once.
+3. In the files app hold a photo, a DNG, a `.cube` and a `.yfcm`, choose Open in or Share, then yfcm. Try it with yfcm closed and with yfcm open. For photos it asks whether to bring them into the roll or steal the look. The others are among your own cameras, and a sentence says so.
+4. Look at the photo library afterwards: nothing in it has changed.
+5. Android: do step 3 from two different file managers, with one photo and with several.
+
+**Export**
+
+1. iPhone and Mac: export as HEIF. The file opens in the photos app with the right colours, time and lens. On Android HEIF is not offered.
+2. Export with "Colours for wide screens" and without. A red flower looks stronger with it on a good screen, and never dull.
+3. Turn the place off, export, and look at the data of the file in another app: no place.
+4. TIFF and PNG open in a program on a computer.
+
+**Looks**
+
+1. Steal a look from a photo, keep it, and photograph with it. The live picture and the photo look alike.
+2. Show its code on one phone, scan it with another. Then print the code 4 cm wide and scan that.
+3. Send the link through a messenger as text, copy the whole message, and paste it on the page of own cameras. Then write `yfcm:look/` and the rest into the notes app and tap it, if the system makes a link of it.
+4. Switch "Remember its camera" on for an album, choose a camera, open another album, change the camera, go back: the first camera is there again.
+
+**Windows and Linux**
+
+1. Linux with X11 and with Wayland: copy a picture in a browser, then plus, Clipboard.
+2. Double click a `.yfcm` file once the installer knows the ending.
+

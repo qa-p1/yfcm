@@ -7,13 +7,13 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `brightness_of`, `make`, `open`, `upright`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`
 
 /// Makes the finished photo and writes it as a JPEG.
 Future<Made> develop({required Develop d, required String to, required int quality}) =>
     RustLib.instance.api.crateApiPhotoDevelop(d: d, to: to, quality: quality);
 
-/// What a JPEG of ours says about how it was taken, as JSON with the names of `Exif`.
+/// What a photo says about how it was taken, as JSON with the names of `Exif`.
 Future<String?> facts({required String path}) => RustLib.instance.api.crateApiPhotoFacts(path: path);
 
 /// The same for the screen.
@@ -44,6 +44,8 @@ class Develop {
     required this.zoom,
     required this.longest,
   });
+
+  static Future<Develop> default_() => RustLib.instance.api.crateApiPhotoDevelopDefault();
 
   @override
   int get hashCode =>
@@ -85,6 +87,8 @@ class Small {
   final Uint8List rgba;
 
   const Small({required this.wide, required this.high, required this.rgba});
+
+  static Future<Small> default_() => RustLib.instance.api.crateApiPhotoSmallDefault();
 
   @override
   int get hashCode => wide.hashCode ^ high.hashCode ^ rgba.hashCode;

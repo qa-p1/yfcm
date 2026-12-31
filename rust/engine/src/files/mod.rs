@@ -1,5 +1,11 @@
 //! Photos on the disk. A file is whole or it is not there: it is written under another name first.
+mod deep;
+mod raw;
+
 use std::{fs, io::Write as _, path::Path};
+
+pub use deep::{Space, in_space, png, tiff};
+pub use raw::{Raw, open_dng};
 
 use yfcm_core::{Exif, read_exif, write_exif};
 use zune_jpeg::{
@@ -64,6 +70,11 @@ pub fn jpeg_exif(data: &[u8]) -> Option<Exif> {
 
 /// A JPEG of a finished picture. `quality` goes to 100.
 pub fn jpeg(p: &Picture, quality: u8, exif: &Exif) -> Result<Vec<u8>, EngineError> {
+    jpeg_in(p, quality, Some(exif), Space::Srgb)
+}
+
+/// The same with the colours of a space, or without any data.
+pub fn jpeg_in(p: &Picture, quality: u8, exif: Option<&Exif>, space: Space) -> Result<Vec<u8>, EngineError> {
     let Pixels::Eight(rgba) = &p.pixels else { return Err(EngineError::Size("a JPEG has 8 bits".into())) };
     let (Ok(wide), Ok(high)) = (u16::try_from(p.wide), u16::try_from(p.high)) else {
         return Err(EngineError::Size(format!("{} by {} is too large for a JPEG", p.wide, p.high)));
@@ -73,9 +84,13 @@ pub fn jpeg(p: &Picture, quality: u8, exif: &Exif) -> Result<Vec<u8>, EngineErro
     if quality >= 90 {
         e.set_sampling_factor(jpeg_encoder::SamplingFactor::F_1_1);
     }
-    let block = write_exif(exif, (p.wide, p.high));
     let wrong = |e| EngineError::Size(format!("{e}"));
-    e.add_app_segment(1, block).map_err(wrong)?;
+    if let Some(x) = exif {
+        e.add_app_segment(1, write_exif(x, (p.wide, p.high))).map_err(wrong)?;
+    }
+    if space != Space::Srgb {
+        e.add_icc_profile(&space.profile()).map_err(wrong)?;
+    }
     e.encode(rgba, wide, high, jpeg_encoder::ColorType::Rgba).map_err(wrong)?;
     Ok(out)
 }

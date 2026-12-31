@@ -3,9 +3,12 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/easel.dart';
+import 'api/export.dart';
 import 'api/fake.dart';
 import 'api/frame.dart';
 import 'api/live.dart';
+import 'api/own.dart';
 import 'api/photo.dart';
 
 import 'dart:async';
@@ -31,7 +34,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  Code dco_decode_box_autoadd_code(dynamic raw);
+
+  @protected
   Develop dco_decode_box_autoadd_develop(dynamic raw);
+
+  @protected
+  EaselShape dco_decode_box_autoadd_easel_shape(dynamic raw);
+
+  @protected
+  ExportAs dco_decode_box_autoadd_export_as(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
   FakeShape dco_decode_box_autoadd_fake_shape(dynamic raw);
@@ -49,10 +64,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Small dco_decode_box_autoadd_small(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  Code dco_decode_code(dynamic raw);
+
+  @protected
   Comes dco_decode_comes(dynamic raw);
 
   @protected
+  CubeFile dco_decode_cube_file(dynamic raw);
+
+  @protected
   Develop dco_decode_develop(dynamic raw);
+
+  @protected
+  EaselFacts dco_decode_easel_facts(dynamic raw);
+
+  @protected
+  EaselShape dco_decode_easel_shape(dynamic raw);
+
+  @protected
+  ExportAs dco_decode_export_as(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
@@ -62,6 +95,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FakeShape dco_decode_fake_shape(dynamic raw);
+
+  @protected
+  FileKind dco_decode_file_kind(dynamic raw);
 
   @protected
   FrameShape dco_decode_frame_shape(dynamic raw);
@@ -76,6 +112,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<CubeFile> dco_decode_list_cube_file(dynamic raw);
+
+  @protected
   List<Hole> dco_decode_list_hole(dynamic raw);
 
   @protected
@@ -83,6 +122,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
+
+  @protected
+  List<double> dco_decode_list_prim_f_64_loose(dynamic raw);
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -100,6 +148,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  Code? dco_decode_opt_box_autoadd_code(dynamic raw);
+
+  @protected
+  EaselShape? dco_decode_opt_box_autoadd_easel_shape(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   FrameShape? dco_decode_opt_box_autoadd_frame_shape(dynamic raw);
 
   @protected
@@ -109,10 +166,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Small? dco_decode_opt_box_autoadd_small(dynamic raw);
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
   Float32List? dco_decode_opt_list_prim_f_32_strict(dynamic raw);
 
   @protected
+  (List<CubeFile>, int) dco_decode_record_list_cube_file_u_32(dynamic raw);
+
+  @protected
   Small dco_decode_small(dynamic raw);
+
+  @protected
+  Stolen dco_decode_stolen(dynamic raw);
+
+  @protected
+  Touched dco_decode_touched(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -130,7 +199,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  Code sse_decode_box_autoadd_code(SseDeserializer deserializer);
+
+  @protected
   Develop sse_decode_box_autoadd_develop(SseDeserializer deserializer);
+
+  @protected
+  EaselShape sse_decode_box_autoadd_easel_shape(SseDeserializer deserializer);
+
+  @protected
+  ExportAs sse_decode_box_autoadd_export_as(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
   FakeShape sse_decode_box_autoadd_fake_shape(SseDeserializer deserializer);
@@ -148,10 +229,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Small sse_decode_box_autoadd_small(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  Code sse_decode_code(SseDeserializer deserializer);
+
+  @protected
   Comes sse_decode_comes(SseDeserializer deserializer);
 
   @protected
+  CubeFile sse_decode_cube_file(SseDeserializer deserializer);
+
+  @protected
   Develop sse_decode_develop(SseDeserializer deserializer);
+
+  @protected
+  EaselFacts sse_decode_easel_facts(SseDeserializer deserializer);
+
+  @protected
+  EaselShape sse_decode_easel_shape(SseDeserializer deserializer);
+
+  @protected
+  ExportAs sse_decode_export_as(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -161,6 +260,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FakeShape sse_decode_fake_shape(SseDeserializer deserializer);
+
+  @protected
+  FileKind sse_decode_file_kind(SseDeserializer deserializer);
 
   @protected
   FrameShape sse_decode_frame_shape(SseDeserializer deserializer);
@@ -175,6 +277,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<CubeFile> sse_decode_list_cube_file(SseDeserializer deserializer);
+
+  @protected
   List<Hole> sse_decode_list_hole(SseDeserializer deserializer);
 
   @protected
@@ -182,6 +287,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
+
+  @protected
+  List<double> sse_decode_list_prim_f_64_loose(SseDeserializer deserializer);
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -199,6 +313,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  Code? sse_decode_opt_box_autoadd_code(SseDeserializer deserializer);
+
+  @protected
+  EaselShape? sse_decode_opt_box_autoadd_easel_shape(SseDeserializer deserializer);
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   FrameShape? sse_decode_opt_box_autoadd_frame_shape(SseDeserializer deserializer);
 
   @protected
@@ -208,10 +331,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Small? sse_decode_opt_box_autoadd_small(SseDeserializer deserializer);
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
   Float32List? sse_decode_opt_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
+  (List<CubeFile>, int) sse_decode_record_list_cube_file_u_32(SseDeserializer deserializer);
+
+  @protected
   Small sse_decode_small(SseDeserializer deserializer);
+
+  @protected
+  Stolen sse_decode_stolen(SseDeserializer deserializer);
+
+  @protected
+  Touched sse_decode_touched(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -229,7 +364,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_code(Code self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_develop(Develop self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_easel_shape(EaselShape self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_export_as(ExportAs self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_fake_shape(FakeShape self, SseSerializer serializer);
@@ -247,10 +394,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_small(Small self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_code(Code self, SseSerializer serializer);
+
+  @protected
   void sse_encode_comes(Comes self, SseSerializer serializer);
 
   @protected
+  void sse_encode_cube_file(CubeFile self, SseSerializer serializer);
+
+  @protected
   void sse_encode_develop(Develop self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_easel_facts(EaselFacts self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_easel_shape(EaselShape self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_as(ExportAs self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
@@ -260,6 +425,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_fake_shape(FakeShape self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_file_kind(FileKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_frame_shape(FrameShape self, SseSerializer serializer);
@@ -274,6 +442,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_cube_file(List<CubeFile> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_hole(List<Hole> self, SseSerializer serializer);
 
   @protected
@@ -281,6 +452,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_64_loose(List<double> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(Float64List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
@@ -298,6 +478,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_code(Code? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_easel_shape(EaselShape? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_frame_shape(FrameShape? self, SseSerializer serializer);
 
   @protected
@@ -307,10 +496,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_small(Small? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_prim_f_32_strict(Float32List? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_record_list_cube_file_u_32((List<CubeFile>, int) self, SseSerializer serializer);
+
+  @protected
   void sse_encode_small(Small self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stolen(Stolen self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_touched(Touched self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

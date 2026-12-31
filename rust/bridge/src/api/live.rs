@@ -43,7 +43,7 @@ pub struct LiveNumbers {
 fn look(recipe: &str) -> Result<Look, String> {
     let recipe = Recipe::read(recipe).map_err(|e| e.to_string())?;
     let gpu = rooms::gpu().map_err(|e| e.to_string())?;
-    Ok(Look::of(&gpu, &recipe))
+    Ok(Look::at_home(&gpu, &recipe, &rooms::home()))
 }
 
 /// Says where the shots are. Called once at the start.
@@ -154,7 +154,7 @@ pub fn live_glance(id: u32) {
 /// scene says too little.
 pub fn live_measure(id: u32, raw: String) -> Option<Vec<f32>> {
     let seen = hold(&rooms::room(id)?.seen).take()?;
-    let light = crate::api::photo::brightness_of(&raw)?;
+    let light = crate::cut::brightness_of(&raw)?;
     yfcm_engine::measure_curve(&seen, &light).map(|c| c.to_vec())
 }
 
@@ -163,4 +163,20 @@ pub fn live_curve(id: u32, curve: Option<Vec<f32>>) {
     let (Some(r), Ok(gpu)) = (rooms::room(id), rooms::gpu()) else { return };
     let steps = curve.and_then(|c| <[f32; 256]>::try_from(c).ok());
     *hold(&r.curve) = steps.map(|s| yfcm_engine::Curve::texture(&gpu, &s));
+}
+
+/// Looks for a code in the next frame of the camera. What it said is in [`live_code`] a moment later.
+#[flutter_rust_bridge::frb(sync)]
+pub fn live_seek_code(id: u32) {
+    if let Some(r) = rooms::room(id) {
+        r.seek_code.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// The text of the last code that was seen, once.
+#[flutter_rust_bridge::frb(sync)]
+pub fn live_code(id: u32) -> Option<String> {
+    let r = rooms::room(id)?;
+    let text = hold(&r.code).take();
+    text
 }

@@ -36,6 +36,9 @@ import 'desk/door.dart';
 import 'desk/settings.dart';
 import 'desk/start_page.dart';
 import 'desk/watch.dart';
+import 'roll/between.dart' show photosPurpose;
+import 'roll/settings.dart';
+import 'roll/tools.dart';
 import 'shelf/frames_page.dart';
 import 'shelf/shelf_page.dart';
 import 'steal/door.dart';
@@ -77,7 +80,7 @@ Future<void> main(List<String> words) async {
               BodyViewPage(picture: picture, onControls: onControls, covered: covered),
         ),
         modesProvider.overrideWithValue(cameraModes),
-        shotToolsProvider.overrideWith(boothTools),
+        shotToolsProvider.overrideWith((ref) => [...rollTools(ref), ...boothTools(ref)]),
         partyProvider.overrideWith((ref) => Party.of(ref.watch(settingsProvider)) != null),
         framesPageProvider.overrideWithValue((scroll) => FramesPage(scroll: scroll)),
         yoursPageProvider.overrideWithValue((scroll) => YoursPage(scroll: scroll)),
@@ -87,11 +90,12 @@ Future<void> main(List<String> words) async {
         )),
         stealFromProvider.overrideWithValue(stealFrom),
         followLinkProvider.overrideWith(followLink),
-        nearPagesProvider.overrideWithValue(const {remotePurpose: '/remote'}),
+        nearPagesProvider.overrideWithValue(const {remotePurpose: '/remote', photosPurpose: '/near'}),
         cameraSignsProvider.overrideWithValue(const [RemoteSign()]),
         openLinkProvider.overrideWithValue(openLookLink),
         settingEntriesProvider.overrideWithValue([
           ...cameraSettings(),
+          ...rollSettings(),
           ...boothSettings(),
           ...deskSettings(),
           ...aroundSettings(),

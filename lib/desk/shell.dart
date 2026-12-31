@@ -150,6 +150,7 @@ class _DeskShellState extends ConsumerState<DeskShell> {
                   final c = widget.router.routerDelegate.navigatorKey.currentContext;
                   if (c != null) unawaited(lookFromScreen(c, ref));
                 }),
+              item('Photos from Your Phone…', () => _to('/near')),
               item('Backup…', () => _to('/backup')),
             ],
           ),

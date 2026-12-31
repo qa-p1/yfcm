@@ -79,6 +79,7 @@ class CollectionsPage extends ConsumerWidget {
           YfCard.rows([
             row(Ph.copy, 'Doubles and blurred', 'yfcm looks for them, and you decide', () => go('/same')),
             row(Ph.chartDonut, 'Room', 'What takes how much, and which originals stay', () => go('/room')),
+            row(Ph.devices, 'Between devices', 'Photos to your computer, or from your phone', () => go('/near')),
             row(Ph.archive, 'Backup', 'Everything in one file, and back', () => go('/backup')),
           ]),
         ],

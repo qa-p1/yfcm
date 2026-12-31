@@ -18,6 +18,7 @@ enum Trouble {
   nearWrongCode('That is not its code.', 'Look at the other device and try again.'),
   nearOther('The other device waits for something else.', 'Open the same page on both.'),
   nearGone('The other device is gone.', 'Connect again.'),
+  nearFull('There is no room left on the other device.', 'Free some there, then send them again.'),
   nearFailed('The devices could not talk to each other.', 'Try again.');
 
   const Trouble(this.what, this.out);

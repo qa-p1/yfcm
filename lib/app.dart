@@ -19,6 +19,7 @@ import 'camera/numbers_page.dart';
 import 'camera/prints.dart';
 import 'core/words.dart';
 import 'edit/edit_page.dart';
+import 'roll/between_page.dart';
 import 'roll/bring_in.dart';
 import 'desk/backup_page.dart';
 import 'desk/batch_page.dart';
@@ -89,6 +90,10 @@ class _YfcmAppState extends State<YfcmApp> {
       GoRoute(path: '/year', pageBuilder: (_, s) => _over(s, const YearPage())),
       GoRoute(path: '/mine', pageBuilder: (_, s) => _over(s, const MinePage())),
       GoRoute(path: '/word', pageBuilder: (_, s) => _over(s, const WordPage())),
+      GoRoute(
+        path: '/near',
+        pageBuilder: (_, s) => _over(s, BetweenPage(code: s.uri.queryParameters['code'])),
+      ),
       GoRoute(path: '/bin', pageBuilder: (_, s) => _over(s, const BinPage())),
       GoRoute(path: '/roll', pageBuilder: (_, s) => _over(s, const GridPage())),
       GoRoute(

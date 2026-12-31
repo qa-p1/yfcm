@@ -141,6 +141,7 @@ class _DeskButtonState extends ConsumerState<DeskButton> {
                             ),
                           const _Line(),
                         ],
+                        _Item(Ph.devices, 'Photos from your phone', onTap: () => go('/near')),
                         _Item(Ph.archive, 'Backup', onTap: () => go('/backup')),
                         _Item(
                           Ph.cornersOut,

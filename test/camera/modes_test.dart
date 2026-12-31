@@ -186,6 +186,20 @@ void main() {
     }
   });
 
+  testWidgets('pulled again and again, the strip goes past the booth to its end', (t) async {
+    asPhone(t);
+    await t.pumpWidget(strip(modes: [...cameraModes.where((m) => !m.films)]));
+    await t.pumpAndSettle();
+    final middle = t.getCenter(find.byType(ModeStrip));
+    for (var i = 0; i < 16; i++) {
+      await t.dragFrom(middle, const Offset(-110, 0));
+      await t.pumpAndSettle();
+    }
+    final here = ProviderScope.containerOf(t.element(find.byType(ModeStrip))).read(modesHereProvider);
+    expect(now(t).id, here.lastWhere((m) => m.page == null).id);
+    await t.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('another mode comes with one entry, and is not there when the device cannot do it', (t) async {
     asPhone(t);
     const film = ShootMode(id: 'film', name: 'film', icon: Ph.filmStrip);

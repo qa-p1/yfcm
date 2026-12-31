@@ -84,8 +84,10 @@ class _ModeStripState extends ConsumerState<ModeStrip> with SingleTickerProvider
     HapticFeedback.selectionClick();
     if (m.page case final page?) {
       // It opens a page of its own, and the strip stays with what the camera does.
-      unawaited(context.push(page));
       final modes = ref.read(modesHereProvider);
+      // Those pages take plain photos, so no blur or long light goes with them.
+      if (modes.where((x) => x.id == 'photo').firstOrNull case final plain?) ref.read(modeProvider.notifier).use(plain);
+      unawaited(context.push(page));
       _go(_middles[modes.indexWhere((x) => x.id == ref.read(modeProvider).id)]);
     } else {
       ref.read(modeProvider.notifier).use(m);
@@ -93,12 +95,17 @@ class _ModeStripState extends ConsumerState<ModeStrip> with SingleTickerProvider
     _later();
   }
 
-  int _nearest(double at) {
+  /// Where the strip stops when a finger lets go. A page is opened by a tap, never by letting go, so it goes past one.
+  int _nearest(double at, List<ShootMode> modes, int here) {
     var best = 0;
     for (final (i, m) in _middles.indexed) {
       if ((m - at).abs() < (_middles[best] - at).abs()) best = i;
     }
-    return best;
+    final on = best < here ? -1 : 1;
+    for (var i = best; i >= 0 && i < modes.length; i += on) {
+      if (modes[i].page == null) return i;
+    }
+    return here;
   }
 
   @override
@@ -144,17 +151,9 @@ class _ModeStripState extends ConsumerState<ModeStrip> with SingleTickerProvider
                   onHorizontalDragUpdate: (d) => _at.value = (_at.value - d.delta.dx).clamp(-30.0, all + 30),
                   onHorizontalDragEnd: (d) {
                     final speed = -d.velocity.pixelsPerSecond.dx;
-                    final i = _nearest((_at.value + speed * 0.12).clamp(0.0, all));
+                    final i = _nearest((_at.value + speed * 0.12).clamp(0.0, all), modes, max(0, here));
                     _go(_middles[i], speed);
-                    if (modes[i].id == now.id) {
-                      _later();
-                    } else if (modes[i].page == null) {
-                      _use(modes[i]);
-                    } else {
-                      // A page is opened by a tap, never by letting go.
-                      _go(_middles[max(0, here)]);
-                      _later();
-                    }
+                    modes[i].id == now.id ? _later() : _use(modes[i]);
                   },
                   child: AnimatedContainer(
                     duration: pace(context, 260),

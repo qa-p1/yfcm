@@ -46,9 +46,9 @@ class NoCapture implements Capture {
 }
 
 /// Everything a page of the shelf needs in a test.
-List<dynamic> shelfOverrides() => [
+List<dynamic> shelfOverrides({Capture? camera}) => [
   camerasProvider.overrideWith((_) => testCameras),
   secretCamerasProvider.overrideWith((_) => testSecrets),
   samplesProvider.overrideWith(QuietSamples.new),
-  captureProvider.overrideWithValue(NoCapture()),
+  captureProvider.overrideWithValue(camera ?? NoCapture()),
 ];

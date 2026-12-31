@@ -30,7 +30,10 @@ class Chosen extends Notifier<Camera?> {
     final all = ref.watch(everyCameraProvider);
     if (all.isEmpty) return null;
     final id = ref.watch(settingsProvider.select((s) => s.pick(_chosen)));
-    return all.firstWhere((c) => c.id == id, orElse: () => all.first);
+    final it = all.where((c) => c.id == id).firstOrNull;
+    // One that was found is read a moment later. Until then nothing stands in for it.
+    final comes = it == null && ref.read(settingsProvider).pick(foundSetting).contains(id.split('~').first);
+    return comes && ref.watch(secretCamerasProvider).isLoading ? null : it ?? all.first;
   }
 
   /// Which way the last change went: 1 to the next one, -1 back. The new look runs over the picture from there.

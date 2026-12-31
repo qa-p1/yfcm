@@ -16,6 +16,7 @@ import '../core/darkroom.dart';
 import '../core/errors.dart';
 import '../core/files/places.dart';
 import '../core/log.dart';
+import '../core/look/extras.dart';
 import '../core/looks.dart';
 import '../core/recipe.dart';
 import '../core/rust.dart';
@@ -111,19 +112,16 @@ class _TryAllPageState extends ConsumerState<TryAllPage> {
           .read(shotsProvider.notifier)
           .cook(
             shot,
-            // The shape and everything else of the photo stay. The look is the one of the new camera.
+            // The shape and the cut of the photo stay. The look with its date, frame and glass is the one of the new camera.
             Recipe(
               camera: fresh.camera,
               p: fresh.p,
               seed: was.seed,
               strength: fresh.strength,
               rest: {
-                ...was.rest
-                  ..remove('look')
-                  ..remove('second'),
-                'flash': fresh.rest['flash'],
-                for (final part in const ['stamp', 'glass'])
-                  if (fresh.rest[part] != null) part: fresh.rest[part],
+                for (final e in was.rest.entries)
+                  if (!_ofLook.contains(e.key)) e.key: e.value,
+                ...fresh.rest,
               },
             ),
           );
@@ -137,6 +135,9 @@ class _TryAllPageState extends ConsumerState<TryAllPage> {
       }
     }
   }
+
+  /// Parts of a recipe that belong to the look and not to the photo.
+  static final _ofLook = {'look', 'second', 'flash', for (final e in Extra.values) e.name};
 
   static Map<String, Object?> _only(Map<String, Object?> settings) => {
     for (final k in [tweaks.name, versionsSetting.name])

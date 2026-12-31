@@ -217,7 +217,13 @@ class BesideLayer extends ConsumerWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        Container(width: 2, color: CameraColours.ink),
+                        Container(
+                          width: 2,
+                          decoration: const BoxDecoration(
+                            color: CameraColours.ink,
+                            boxShadow: [BoxShadow(color: CameraColours.shade, blurRadius: 5, spreadRadius: 0.5)],
+                          ),
+                        ),
                         Container(
                           width: 40,
                           height: 40,

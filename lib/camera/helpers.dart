@@ -59,8 +59,13 @@ class HelpLayer extends ConsumerWidget {
                   width: box.maxWidth * 0.3,
                   child: Opacity(
                     opacity: 0.62,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: CameraColours.ink),
+                      ),
                       child: AspectRatio(aspectRatio: last.ratio, child: photo(last, BoxFit.cover)),
                     ),
                   ),
@@ -159,7 +164,8 @@ class BesideLayer extends ConsumerWidget {
     final s = ref.watch(besideProvider);
     if (!s.open) return const SizedBox();
     final beside = ref.read(besideProvider.notifier);
-    final left = ref.watch(chosenProvider)?.name ?? '';
+    // The camera in use, with the second one when there are two on the shot.
+    final left = [?ref.watch(chosenProvider)?.name, ?ref.watch(secondProvider)?.camera.name].join(' + ');
     final other = ref.watch(cameraByIdProvider)[s.other];
     return LayoutBuilder(
       builder: (context, box) {

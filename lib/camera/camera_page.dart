@@ -168,10 +168,10 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     return KeyEventResult.handled;
   }
 
-  Widget _pictureOrWhy() {
+  Widget _pictureOrWhy({ValueChanged<int>? onSide}) {
     final status = ref.watch(shooterProvider.select((s) => s.capture.status));
     final there = const {CaptureStatus.closed, CaptureStatus.opening, CaptureStatus.running}.contains(status);
-    return there ? _picture() : NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings()));
+    return there ? _picture(onSide: onSide) : NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings()));
   }
 
   /// The whole page is the back of the camera in use. The controls come over it as they always do.
@@ -179,7 +179,8 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     children: [
       Positioned.fill(
         child: back(
-          picture: _pictureOrWhy(),
+          // A finger pulls the whole body along. A mouse is quicker than that, and the picture notices its swipe first.
+          picture: _pictureOrWhy(onSide: ref.read(chosenProvider.notifier).step),
           onControls: () => _show(controls: !_controls),
           covered: _controls,
         ),
@@ -199,7 +200,8 @@ class _CameraPageState extends ConsumerState<CameraPage> {
     ],
   );
 
-  Widget _picture() => LiveArea(onUp: () => _show(controls: true), small: _part != null);
+  Widget _picture({ValueChanged<int>? onSide}) =>
+      LiveArea(onUp: () => _show(controls: true), onSide: onSide, small: _part != null);
 
   /// The part whose editor is open. Then the whole picture stands small above it, so that all of the work is seen.
   PartTool? get _part {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
@@ -129,14 +130,8 @@ class _Laid extends StatelessWidget {
       errorBuilder: (_, _, _) => const SizedBox(),
     );
     if (!paper) return image;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color.lerp(p.raised, p.ink, 0.10)!, p.raised],
-        ),
-      ),
+    return CustomPaint(
+      painter: _Lit([Color.lerp(p.raised, p.ink, 0.14)!, p.raised]),
       child: Padding(padding: const EdgeInsets.all(14), child: image),
     );
   }
@@ -153,19 +148,45 @@ class Stage extends StatelessWidget {
     final p = context.yf, own = Color(camera.body.main), second = Color(camera.body.second);
     // Black and white bodies borrow the second colour, so that no stage is grey.
     final hue = HSLColor.fromColor(own).saturation > 0.18 ? own : second;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        // Along a line and with two colours: round ones, and those with more colours, break off half way on OpenGL (seen
-        // with Flutter 3.50 on Linux).
-        gradient: LinearGradient(
-          begin: const Alignment(-0.9, -1),
-          end: const Alignment(0.6, 1),
-          colors: [Color.lerp(Color.lerp(p.surface, hue, 0.36), p.ink, 0.1)!, p.surface],
-        ),
-      ),
+    return CustomPaint(
+      painter: _Lit([
+        for (final (own, light) in const [(0.36, 0.12), (0.27, 0.05), (0.17, 0.0), (0.07, 0.0)])
+          Color.lerp(Color.lerp(p.surface, hue, own), p.ink, light)!,
+        p.surface,
+      ]),
       child: child,
     );
   }
+}
+
+/// Light from the upper left. It is drawn small and made large by the canvas: on OpenGL the numbers of a gradient over more
+/// than about 250 px do not fit into its half floats, and it breaks off (seen with Flutter 3.50 on Linux).
+class _Lit extends CustomPainter {
+  const _Lit(this.colours);
+  final List<Color> colours;
+
+  static const _room = Rect.fromLTWH(0, 0, 32, 32);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    canvas
+      ..save()
+      ..scale(size.width / _room.width, size.height / _room.height)
+      ..drawRect(
+        _room,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.55, -0.8),
+            radius: 1.15,
+            colors: colours,
+          ).createShader(_room),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_Lit old) => !listEquals(old.colours, colours);
 }
 
 /// Whether a camera has settings of its own that differ from how it came.

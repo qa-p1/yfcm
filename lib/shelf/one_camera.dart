@@ -33,7 +33,14 @@ class OneCamera extends ConsumerStatefulWidget {
 }
 
 class _OneCameraState extends ConsumerState<OneCamera> {
+  final _scroll = ScrollController();
   bool _left = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _back() {
     if (_left || !context.canPop()) return;
@@ -82,6 +89,7 @@ class _OneCameraState extends ConsumerState<OneCamera> {
           children: [
             Positioned.fill(
               child: ListView(
+                controller: _scroll,
                 padding: EdgeInsets.only(bottom: pad.bottom + 28),
                 children: [
                   BodyStage(camera: c, top: pad.top),
@@ -185,6 +193,39 @@ class _OneCameraState extends ConsumerState<OneCamera> {
                     ),
                   ),
                 ],
+              ),
+            ),
+            // When the body has gone, its name stands at the top, so that no text runs under the buttons.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: pad.top + 64,
+              child: AnimatedBuilder(
+                animation: _scroll,
+                builder: (context, child) => IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: AnimatedOpacity(
+                      opacity: _scroll.hasClients && _scroll.offset > 330 ? 1 : 0,
+                      duration: pace(context, 180),
+                      child: child,
+                    ),
+                  ),
+                ),
+                child: ColoredBox(
+                  color: p.bg,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(68, pad.top, 68, 0),
+                    child: Center(
+                      child: Text(
+                        c.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: YfType.title.copyWith(color: p.ink),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
             Positioned(

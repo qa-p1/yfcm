@@ -68,7 +68,12 @@ class _BodyViewPageState extends ConsumerState<BodyViewPage> {
     // Somebody chose another one on the shelf or with a key.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_pages!.hasClients || _pages!.position.isScrollingNotifier.value) return;
-      if ((_pages!.page ?? 0).round() != at) _pages!.jumpToPage(at);
+      final far = at - (_pages!.page ?? 0).round();
+      if (far.abs() == 1 && !context.yfCalm) {
+        unawaited(_pages!.animateToPage(at, duration: pace(context, 360), curve: YfMotion.curve));
+      } else if (far != 0) {
+        _pages!.jumpToPage(at);
+      }
     });
     final ratio = ref.watch(shooterProvider.select((s) => s.ratio));
     final live = ref.watch(shooterProvider.select((s) => s.live));

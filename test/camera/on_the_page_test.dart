@@ -1,4 +1,5 @@
 // Parts of the camera page that belong to the shelf: the camera button, lines, prints, waiting, and all looks at once.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -6,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yf_kit/yf_kit.dart';
+import 'package:yfcm/body/view.dart';
+import 'package:yfcm/camera/camera_page.dart';
 import 'package:yfcm/camera/helpers.dart';
 import 'package:yfcm/camera/more_tools.dart';
 import 'package:yfcm/camera/prints.dart';
@@ -20,6 +23,7 @@ import 'package:yfcm/core/rust.dart';
 import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/shooter.dart';
 import 'package:yfcm/core/shots.dart';
+import 'package:yfcm/core/slots.dart';
 import 'package:yfcm/core/waiting.dart';
 import 'package:yfcm/shelf/try_all.dart';
 import 'package:yfcm/shelf/waiting_page.dart';
@@ -48,6 +52,7 @@ void main() {
     Map<String, Object?> settings = const {},
     int shots = 0,
     bool runs = false,
+    List<dynamic> more = const [],
   }) async {
     asPhone(t, size: size, words: words);
     places = tempPlaces();
@@ -74,14 +79,15 @@ void main() {
           darkroomProvider.overrideWith(_Quiet.new),
           shakeProvider.overrideWithValue(const Stream.empty()),
           openLiveProvider.overrideWithValue((_, recipe) async => live),
+          ...more,
         ],
       ),
     );
     await onDisk(t);
     if (runs) {
       ref.listen(shooterProvider, (_, _) {});
-      await t.runAsync(() => ref.read(shooterProvider.notifier).open());
-      await t.pumpAndSettle();
+      unawaited(ref.read(shooterProvider.notifier).open());
+      await onDisk(t);
     }
   }
 
@@ -161,6 +167,41 @@ void main() {
     await t.pumpAndSettle();
     await rest(t);
   });
+
+  for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+    testWidgets('in the body view a swipe over the picture takes the next camera, with ${kind.name}', (t) async {
+      await open(
+        t,
+        const CameraPage(),
+        settings: {...hearts, 'bodyView': true},
+        runs: true,
+        more: [
+          bodyViewProvider.overrideWithValue(
+            ({required picture, required onControls, required covered}) =>
+                BodyViewPage(picture: picture, onControls: onControls, covered: covered),
+          ),
+        ],
+      );
+      Future<void> swipe(double by) async {
+        final g = await t.startGesture(const Offset(200, 300), kind: kind);
+        for (var i = 0; i < 16; i++) {
+          await g.moveBy(Offset(by / 16, 0), timeStamp: Duration(milliseconds: 16 * i));
+          await t.pump(const Duration(milliseconds: 16));
+        }
+        await g.up(timeStamp: const Duration(milliseconds: 260));
+        await t.pumpAndSettle();
+      }
+
+      await swipe(-240);
+      expect(now(), 'frost');
+      expect(find.byType(WorkingBack), findsOneWidget);
+      expect(t.widget<WorkingBack>(find.byType(WorkingBack)).camera.id, 'frost');
+      await swipe(240);
+      expect(now(), 'ruby');
+      expect(t.widget<WorkingBack>(find.byType(WorkingBack)).camera.id, 'ruby');
+      await rest(t);
+    });
+  }
 
   testWidgets('beside the picture the finger moves up and down', (t) async {
     await open(

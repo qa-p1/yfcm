@@ -99,7 +99,7 @@ final moreTools = <Tool>[
     id: 'fade',
     name: 'Instant',
     setting: fadeSetting,
-    icon: (_) => Ph.imageSquare,
+    icon: (_) => Ph.vibrate,
     choices: const {false: 'Finished at once', true: 'Fades in'},
   ),
   Tool(

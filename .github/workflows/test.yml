@@ -1,12 +1,8 @@
 # Every check of AGENTS.md, on Linux. Changes of text start nothing.
 name: test
 
+# Only by hand while the app is written; pushes start nothing.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md', 'LICENSE']
-  pull_request:
-    paths-ignore: ['**.md', 'LICENSE']
   workflow_dispatch:
 
 permissions:

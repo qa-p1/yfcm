@@ -171,7 +171,9 @@ class _CameraPageState extends ConsumerState<CameraPage> {
   Widget _pictureOrWhy({ValueChanged<int>? onSide}) {
     final status = ref.watch(shooterProvider.select((s) => s.capture.status));
     final there = const {CaptureStatus.closed, CaptureStatus.opening, CaptureStatus.running}.contains(status);
-    return there ? _picture(onSide: onSide) : NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings()));
+    return there
+        ? _picture(onSide: onSide)
+        : NoPicture(status: status, settings: () => unawaited(NativeCapture.systemSettings()));
   }
 
   /// The whole page is the back of the camera in use. The controls come over it as they always do.

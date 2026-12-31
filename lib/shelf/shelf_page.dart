@@ -23,8 +23,11 @@ enum ShelfTab {
 /// Everything there is to put on a picture, in a sheet that follows the finger. The picture stays live above it, or beside
 /// it where there is room.
 class ShelfPage extends ConsumerStatefulWidget {
-  const ShelfPage({super.key, this.tab = ShelfTab.cameras});
+  const ShelfPage({super.key, this.tab = ShelfTab.cameras, this.onClose});
   final ShelfTab tab;
+
+  /// Set when it stands as a panel of another page. Then it fills its box and is no page of its own.
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<ShelfPage> createState() => _ShelfPageState();
@@ -46,6 +49,7 @@ class _ShelfPageState extends ConsumerState<ShelfPage> {
   }
 
   void _close() {
+    if (widget.onClose case final close?) return close();
     if (_left || !context.canPop()) return;
     _left = true;
     context.pop();
@@ -117,7 +121,9 @@ class _ShelfPageState extends ConsumerState<ShelfPage> {
     );
     return Material(
       color: p.bg,
-      borderRadius: panel
+      borderRadius: widget.onClose != null
+          ? BorderRadius.circular(20)
+          : panel
           ? const BorderRadius.horizontal(right: Radius.circular(28))
           : const BorderRadius.vertical(top: Radius.circular(28)),
       clipBehavior: Clip.antiAlias,
@@ -166,37 +172,43 @@ class _ShelfPageState extends ConsumerState<ShelfPage> {
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _close},
         child: Focus(
-          autofocus: true,
+          autofocus: widget.onClose == null,
           child: ScrollConfiguration(
             // A mouse pulls the sheet and the rows as a finger does.
             behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
             child: Builder(
-              builder: (context) => Stack(
-                children: [
-                  // A tap on the picture closes the shelf.
-                  Positioned.fill(
-                    child: GestureDetector(behavior: HitTestBehavior.opaque, excludeFromSemantics: true, onTap: _close),
-                  ),
-                  if (panel)
-                    Positioned.fromRect(rect: shelfRoom(page), child: _body(context, _alone, panel: true))
-                  else
-                    DraggableScrollableSheet(
-                      controller: _sheet,
-                      initialChildSize: _usual,
-                      minChildSize: 0.05,
-                      maxChildSize: _high,
-                      snap: true,
-                      snapSizes: const [_low, _usual],
-                      builder: (context, scroll) => NotificationListener<DraggableScrollableNotification>(
-                        onNotification: (n) {
-                          if (n.extent < _low - 0.06) _close();
-                          return false;
-                        },
-                        child: _body(context, scroll, panel: false),
-                      ),
+              builder: (context) => widget.onClose != null
+                  ? _body(context, _alone, panel: true)
+                  : Stack(
+                      children: [
+                        // A tap on the picture closes the shelf.
+                        Positioned.fill(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            excludeFromSemantics: true,
+                            onTap: _close,
+                          ),
+                        ),
+                        if (panel)
+                          Positioned.fromRect(rect: shelfRoom(page), child: _body(context, _alone, panel: true))
+                        else
+                          DraggableScrollableSheet(
+                            controller: _sheet,
+                            initialChildSize: _usual,
+                            minChildSize: 0.05,
+                            maxChildSize: _high,
+                            snap: true,
+                            snapSizes: const [_low, _usual],
+                            builder: (context, scroll) => NotificationListener<DraggableScrollableNotification>(
+                              onNotification: (n) {
+                                if (n.extent < _low - 0.06) _close();
+                                return false;
+                              },
+                              child: _body(context, scroll, panel: false),
+                            ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
             ),
           ),
         ),

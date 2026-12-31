@@ -112,7 +112,14 @@ class _CamerasListState extends ConsumerState<CamerasList> {
     final found = search(look.typed.trim().isEmpty ? inGroup : shown, look.typed);
     final typing = look.typed.trim().isNotEmpty;
     final away = every.length - shown.length;
-    final today = cameraOfDay(shown, DateTime.now());
+    final today = cameraOfDay(
+      every,
+      DateTime.now(),
+      away: [
+        for (final c in every)
+          if (!shown.contains(c)) c.id,
+      ],
+    );
     final low = MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom;
 
     return LayoutBuilder(

@@ -226,15 +226,17 @@ class Closet {
 
 final closetProvider = Provider<Closet>((ref) => Closet(ref.watch(settingsProvider.notifier)));
 
-/// One camera for each day, the same all day. It is only shown on the shelf.
-Camera? cameraOfDay(List<Camera> all, DateTime now) {
+/// One camera of the 88 for each day, the same all day. When it was put away, the next one stands in for it. It is only
+/// shown on the shelf.
+Camera? cameraOfDay(List<Camera> all, DateTime now, {List<Object?> away = const []}) {
   final own = [
     for (final c in all)
-      if (c.of == null && c.group != 'found') c,
+      if (c.of == null && c.group != 'found' && c.group != 'own') c,
   ];
   if (own.isEmpty) return null;
   // Each round of so many days shows all of them once, in an order of its own.
   final day = DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
   final order = [...own]..shuffle(Random(day ~/ own.length));
-  return order[day % own.length];
+  final at = day % own.length;
+  return [...order.skip(at), ...order.take(at)].where((c) => !away.contains(c.id)).firstOrNull;
 }

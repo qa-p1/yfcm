@@ -73,5 +73,9 @@ void main() {
     };
     expect(seen.length, 88);
     expect(cameraOfDay(all, DateTime(2027, 1, 1, 0, 5)), cameraOfDay(all, DateTime(2027, 1, 1, 23)));
+    // Putting others away does not change the one of today, and putting this one away gives another.
+    final now = DateTime(2027), today = cameraOfDay(all, now)!, tomorrow = cameraOfDay(all, DateTime(2027, 1, 2))!;
+    expect(cameraOfDay(all, now, away: [tomorrow.id]), today);
+    expect(cameraOfDay(all, now, away: [today.id]), tomorrow);
   });
 }

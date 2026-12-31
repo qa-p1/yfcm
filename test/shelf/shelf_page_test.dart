@@ -8,6 +8,7 @@ import 'package:yfcm/core/looks.dart';
 import 'package:yfcm/core/settings.dart';
 import 'package:yfcm/core/slots.dart';
 import 'package:yfcm/shelf/arrange.dart';
+import 'package:yfcm/shelf/cameras_list.dart';
 import 'package:yfcm/shelf/card.dart';
 import 'package:yfcm/shelf/one_camera.dart';
 import 'package:yfcm/shelf/shelf_page.dart';
@@ -138,6 +139,24 @@ void main() {
     await t.tapAt(const Offset(900, 400));
     await t.pumpAndSettle();
     expect(find.text('ground'), findsOneWidget);
+  });
+
+  testWidgets('as a panel of another page it fills its box and says when to close it', (t) async {
+    var closed = 0;
+    await open(
+      t,
+      page: Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(width: 380, child: ShelfPage(onClose: () => closed++)),
+      ),
+      size: const Size(1280, 800),
+    );
+    expect(t.getSize(find.byType(CamerasList)).width, 380);
+    await t.tap(find.bySemanticsLabel('Close'));
+    await t.pumpAndSettle();
+    expect(closed, 1);
+    expect(find.byType(ShelfPage), findsOneWidget);
+    await rest(t);
   });
 
   testWidgets('the dice take another camera each time, and seven throws find something', (t) async {

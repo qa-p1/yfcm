@@ -6,6 +6,8 @@
         <include domain="file" path="." />
         <exclude domain="file" path="shots/" />
         <exclude domain="file" path="index.json" />
+        <exclude domain="file" path="private/" />
+        <exclude domain="file" path="coming/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="." />

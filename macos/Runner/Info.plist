@@ -64,8 +64,14 @@
 	<string>To reach your other device when you connect the two with a code. Nothing goes to the internet.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSLocationUsageDescription</key>
+	<string>To write into your photos where you took them. The place stays on this Mac.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>To write into your photos where you took them. The place stays on this Mac.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>yfcm adds your finished photos to your library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To take finished copies of private photos out of your library.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

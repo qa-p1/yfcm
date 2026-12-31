@@ -39,6 +39,7 @@ class YfcmNativePlugin :
     private lateinit var cameras: Cameras
     private lateinit var camera: CameraSession
     private lateinit var photos: Photos
+    private lateinit var roll: RollDoors
     private val main = Handler(Looper.getMainLooper())
 
     /** For what takes a moment: asking the phone about its cameras, copying into the photos. */
@@ -73,6 +74,7 @@ class YfcmNativePlugin :
         tilt = EventChannel(binding.binaryMessenger, "yfcm/tilt").also { it.setStreamHandler(Tilt(context)) }
         shake = EventChannel(binding.binaryMessenger, "yfcm/shake").also { it.setStreamHandler(Shake(context)) }
         photos = Photos(context, binding.binaryMessenger, work, main)
+        roll = RollDoors(context, binding.binaryMessenger, main)
         // Both save time for the first picture.
         work.execute { cameras.lenses }
         camera.warmUp()
@@ -85,6 +87,7 @@ class YfcmNativePlugin :
         lives.clear()
         door.setMethodCallHandler(null)
         photos.end()
+        roll.end()
         paper.setMethodCallHandler(null)
         states.setStreamHandler(null)
         tilt.setStreamHandler(null)
@@ -97,10 +100,12 @@ class YfcmNativePlugin :
         this.binding = binding
         binding.addRequestPermissionsResultListener(this)
         photos.attach(binding)
+        roll.attach(binding)
     }
 
     override fun onDetachedFromActivity() {
         photos.detach(true)
+        roll.detach(true)
         binding?.removeRequestPermissionsResultListener(this)
         binding = null
         // An answer cannot come any more.
@@ -111,6 +116,7 @@ class YfcmNativePlugin :
 
     override fun onDetachedFromActivityForConfigChanges() {
         photos.detach(false)
+        roll.detach(false)
         binding?.removeRequestPermissionsResultListener(this)
         binding = null
     }

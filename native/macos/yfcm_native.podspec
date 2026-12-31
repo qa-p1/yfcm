@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.dependency 'FlutterMacOS'
   s.platform = :osx, '13.0'
   s.swift_version = '5.0'
-  s.frameworks = 'AppKit', 'AVFoundation', 'Metal', 'CoreVideo', 'CoreImage', 'ImageIO', 'Photos', 'QuartzCore', 'Vision'
+  s.frameworks = 'AppKit', 'AVFoundation', 'Metal', 'CoreVideo', 'CoreImage', 'CoreLocation', 'IOKit', 'ImageIO', 'LocalAuthentication', 'Photos', 'QuartzCore', 'Security', 'Vision'
 
   s.script_phase = {
     :name => 'Build Rust library',

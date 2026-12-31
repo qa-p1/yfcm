@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import 'bridge/api/photo.dart' as rust;
+import 'bridge/api/play.dart' as play;
 import 'errors.dart';
 import 'files/places.dart';
 import 'files/whole.dart';
+import 'film/plays.dart';
+import 'film/writer.dart';
 import 'log.dart';
 import 'moving.dart';
 import 'recipe.dart';
@@ -33,7 +36,7 @@ rust.Develop developOf(Shot s, Recipe r, {int longest = 0, bool? mirror}) => rus
   longest: longest,
 );
 
-String nameOf(Shot s) => 'yfcm-${s.id}${s.moves ? '.gif' : '.jpg'}';
+String nameOf(Shot s) => 'yfcm-${s.id}${s.isFilm ? p.extension(s.filmPath) : (s.moves ? '.gif' : '.jpg')}';
 
 /// Hands a finished file over. On a phone it goes into the photos, on a computer into a folder.
 typedef HandOver = Future<void> Function(File finished, String name);
@@ -47,7 +50,12 @@ final handOverProvider = Provider<HandOver>((ref) {
       for (var n = 2; to.existsSync(); n++) {
         to = File(p.join(folder.path, '${p.withoutExtension(name)}-$n${p.extension(name)}'));
       }
-      await writeWhole(to, await file.readAsBytes());
+      // Films are too large to be held in memory.
+      final part = await file.copy('${to.path}.part');
+      final whole = await part.open(mode: FileMode.append);
+      await whole.flush();
+      await whole.close();
+      await part.rename(to.path);
     };
   }
   const door = MethodChannel('yfcm/capture');
@@ -130,7 +138,11 @@ class Darkroom extends Notifier<DarkroomState> {
         final small = _small.isNotEmpty;
         final id = (small ? _small : _full).removeAt(0);
         final shot = ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
-        if (shot == null || shot.isFilm) continue;
+        if (shot == null) continue;
+        if (shot.isFilm) {
+          if (!small) await _film(shot);
+          continue;
+        }
         try {
           if (small && shot.isPage && shot.seen == 0) await _glance(shot);
           await readyPage(shot);
@@ -156,11 +168,11 @@ class Darkroom extends Notifier<DarkroomState> {
 
   /// The finished photo in full size, for sharing or a close look. It stays in the cache until the system needs the room.
   Future<File> finished(Shot shot) async {
+    if (shot.isFilm) return _ready(shot);
     final out = File(
       p.join(ref.read(placesProvider).cache.path, 'ready', '${shot.seen}-${shot.rest['cooked'] ?? 0}', nameOf(shot)),
     );
     if (out.existsSync()) return out;
-    if (shot.isFilm) return File(shot.originalPath);
     await out.parent.create(recursive: true);
     await Rust.ready();
     await readyPage(shot);
@@ -175,6 +187,44 @@ class Darkroom extends Notifier<DarkroomState> {
       );
     }
     return File(part).rename(out.path);
+  }
+
+  /// A film as it is looked at. It goes out under a name of its own, and with its slow part when it has one.
+  Future<File> _ready(Shot shot) async {
+    final whole = File(shot.filmPath);
+    final slow = shot.slow;
+    if (slow == null) return whole;
+    final how = [slow.from, slow.to, slow.times].map((v) => (v * 1000).round()).join('-');
+    final out = File(p.join(ref.read(placesProvider).cache.path, 'ready', how, nameOf(shot)));
+    if (out.existsSync()) return out;
+    await out.parent.create(recursive: true);
+    await Rust.ready();
+    await play.filmSlowed(
+      from: whole.path,
+      to: out.path,
+      plan: filmPlan(
+        wide: 0,
+        high: 0,
+        fps: ((shot.rest['fps'] as num?) ?? 30).toDouble(),
+        taken: shot.taken,
+        camera: shot.camera,
+      ),
+      ramp: play.FilmRamp(from: slow.from, to: slow.to, times: slow.times),
+    );
+    return out;
+  }
+
+  /// Hands a film to the photos of the system. The picture that stands for it came with it.
+  Future<void> _film(Shot shot) async {
+    if (shot.saved || !ref.read(settingsProvider).pick(saveFinished)) return;
+    if (ref.read(waitsProvider).contains(shot.id)) return;
+    try {
+      await ref.read(handOverProvider)(await finished(shot), nameOf(shot));
+      if (ref.mounted) await ref.read(shotsProvider.notifier).change(shot.id, (s) => s.copyWith(saved: true));
+    } on Object catch (e) {
+      if (e is! YfTrouble) Log.say('hand over', e);
+      _tell(e is YfTrouble ? e.trouble : (isFull(e) ? Trouble.diskFull : Trouble.saveFailed));
+    }
   }
 
   /// A new page is seen at once, and sharp a moment later.

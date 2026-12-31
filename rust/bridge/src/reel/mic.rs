@@ -88,6 +88,15 @@ pub fn play(into: &mut [f32]) {
     }
 }
 
+/// Sound of a film for the same place.
+pub fn push(x: &[f32]) {
+    hold(&PLAY).extend(x);
+}
+/// What waits to be played is not wanted any more.
+pub fn quiet() {
+    hold(&PLAY).clear();
+}
+
 // ---- the C side ----
 
 /// # Safety
@@ -110,4 +119,9 @@ pub unsafe extern "C" fn yfcm_listen(into: *mut f32, moments: u32) {
     }
     // SAFETY: the caller gives that much room, and nobody else writes there during this call.
     play(unsafe { std::slice::from_raw_parts_mut(into, moments as usize * usize::from(CHANNELS)) });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn yfcm_listens(on: bool) {
+    listen(on);
 }

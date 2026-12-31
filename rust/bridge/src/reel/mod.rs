@@ -2,6 +2,7 @@
 //! threads that pack and write them. The camera never waits for the disk. A picture that cannot be taken along is counted.
 mod lane;
 pub mod mic;
+mod player;
 mod ring;
 
 use std::{path::PathBuf, time::Duration};
@@ -10,6 +11,7 @@ use yfcm_engine::{FileMix, Grab, Live, Source};
 use yfcm_film::{FilmError, Fit, Mix, Spec, Voice, Voicing, Written};
 
 pub use lane::Lane;
+pub use player::{Player, Plays};
 pub use ring::{Ring, RingPlan, Save};
 
 /// One film and where it goes.

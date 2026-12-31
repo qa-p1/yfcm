@@ -228,3 +228,44 @@ fn single_pictures_for_a_film_of_dolls() {
     assert_eq!((size(&a), size(&b)), ((240, 320), (640, 480)));
     assert!(reel_stage(c.live, None, String::new()).is_ok() && !c.recipe.is_empty());
 }
+
+#[test]
+fn our_own_films_play_with_a_part_of_them_slow() {
+    use rust_lib_yfcm::api::play::{
+        FilmRamp, film_facts, film_slowed, film_still, play_close, play_go, play_now, play_open, play_ramp, play_seek,
+    };
+    let c = Camera::open("frost", "play", 15.0, (240, 320));
+    reel_begin(c.live, c.order(15.0, "clean")).unwrap();
+    c.until("two seconds", || c.seconds() >= 2.0);
+    let made = reel_end(c.live).unwrap().looked.unwrap();
+    fake_stop();
+    sleep(Duration::from_millis(200));
+    let path = c.folder.join("film.mov").to_string_lossy().into_owned();
+    let facts = film_facts(path.clone()).unwrap();
+    assert_eq!((facts.wide, facts.high, facts.codec.as_str(), facts.sound), (240, 320, "jpeg", true));
+    play_open(c.live, path.clone(), None).unwrap();
+    assert!((play_now(c.live).unwrap().seconds - made.seconds).abs() < 0.01);
+    play_go(c.live, true);
+    sleep(Duration::from_millis(500));
+    let now = play_now(c.live).unwrap();
+    assert!(now.on && (0.3..0.9).contains(&now.at), "{}", now.at);
+    play_go(c.live, false);
+    play_seek(c.live, 1.5);
+    sleep(Duration::from_millis(100));
+    assert_eq!(play_now(c.live).unwrap().at, 1.5);
+    let ramp = || FilmRamp { from: 0.5, to: 1.5, times: 4.0 };
+    play_ramp(c.live, Some(ramp()));
+    sleep(Duration::from_millis(100));
+    assert!(play_now(c.live).unwrap().seconds > made.seconds + 1.5);
+    // It ends by itself.
+    play_seek(c.live, 60.0);
+    play_go(c.live, true);
+    c.until("the end", || !play_now(c.live).unwrap().on);
+    play_close(c.live);
+    let still = c.folder.join("still.jpg").to_string_lossy().into_owned();
+    film_still(path.clone(), 1.0, still.clone()).unwrap();
+    assert!(std::fs::metadata(still).unwrap().len() > 1000);
+    let slow = c.folder.join("slow.mov").to_string_lossy().into_owned();
+    let plan = c.order(15.0, "clean").plan;
+    assert!(film_slowed(path, slow, plan, ramp()).unwrap().seconds > made.seconds + 1.5);
+}

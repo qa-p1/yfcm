@@ -29,6 +29,8 @@ void yfcm_set_films(const YfcmFilms* films);
 void yfcm_sound(const float* samples, uint32_t moments, uint16_t channels, uint32_t rate);
 // Sound for headphones, 48000 moments in a second with two channels, silence where there is none.
 void yfcm_listen(float* into, uint32_t moments);
+// Whether the sound of the microphone goes to headphones too.
+void yfcm_listens(bool on);
 
 #ifdef __cplusplus
 }

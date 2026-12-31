@@ -12,6 +12,8 @@ enum Trouble {
   filmFull('There is no room left for this film.', 'It was ended here and is kept.'),
   earsRefused('yfcm may not use the microphone.', 'This film has no sound. Allow it in the settings of the system.'),
   diskGone('The disk for films is not connected.', 'This film goes to the roll as usual.'),
+  filmUnknown('This device cannot open this film.', 'Share it, and look at it elsewhere.'),
+  filmAway('This film is not here now.', 'Connect the disk that it is on.'),
   diskFull('There is no room left for photos.', 'Free some, then try again.'),
   saveFailed('The photo could not be saved.', 'Try again.'),
   photosRefused('yfcm may not add to your photos.', 'It is safe in the roll of yfcm.'),

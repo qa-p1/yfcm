@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:yfcm/core/capture/capture.dart';
 import 'package:yfcm/core/capture/hands.dart';
+import 'package:yfcm/core/files/places.dart';
+import 'package:yfcm/core/film/plays.dart';
 import 'package:yfcm/core/film/reel.dart';
 import 'package:yfcm/core/film/writer.dart';
 import 'package:yfcm/core/recipe.dart';
@@ -103,8 +107,7 @@ class TestHands implements FilmHands {
 
   @override
   Future<FilmCan> can(Lens lens) async =>
-      able ??
-      const FilmCan(fastest: {720: 120, 1080: 60, 2160: 30}, steady: {'off', 'normal', 'strong'}, pulls: true);
+      able ?? const FilmCan(fastest: {720: 120, 1080: 60, 2160: 30}, steady: {'off', 'normal', 'strong'}, pulls: true);
   @override
   Future<void> ready(FeedWish? wish) async => wishes.add(wish);
   @override
@@ -141,4 +144,57 @@ class TestHands implements FilmHands {
   }) async => File(path).writeAsStringSync('film');
   @override
   Future<double> directEnd() async => 1;
+}
+
+/// A film that plays without pictures.
+class TestPlayer implements FilmPlayer {
+  final told = <String>[];
+  bool on = false;
+  double at = 0;
+  double long = 4;
+  Slow? part;
+
+  @override
+  Widget get view => const SizedBox(key: ValueKey('film plays'));
+  @override
+  Future<Playing> now() async => (on: on, at: at, seconds: long);
+  @override
+  Future<void> play({required bool on}) async {
+    this.on = on;
+    told.add(on ? 'play' : 'pause');
+  }
+
+  @override
+  Future<void> seek(double to) async => at = to;
+  @override
+  Future<void> loud({required bool on}) async => told.add(on ? 'loud' : 'quiet');
+  @override
+  Future<void> slow(Slow? part) async => this.part = part;
+  @override
+  Future<void> close() async => told.add('close');
+}
+
+/// Puts a film into the roll as if it had been made.
+void fillFilm(Places places, {double fps = 30, Map<String, Object?> more = const {}}) {
+  final t = DateTime(2026, 12, 30, 12);
+  final f = Directory('${places.shots.path}/2026/12/film')..createSync(recursive: true);
+  for (final n in ['original.mov', 'film.mov']) {
+    File('${f.path}/$n').writeAsStringSync('film');
+  }
+  File('${f.path}/view.jpg').writeAsBytesSync(tinyJpeg);
+  File('${f.path}/recipe.json').writeAsStringSync('{"version":1,"camera":"ruby","p":{},"seed":1}');
+  final said = {
+    'taken': t.toIso8601String(),
+    'original': 'original.mov',
+    'camera': 'ruby',
+    'ratio': 0.5625,
+    'seen': 1,
+    'saved': true,
+    'looked': 'film.mov',
+    'seconds': 4,
+    'fps': fps,
+    ...more,
+  };
+  File('${f.path}/shot.json').writeAsStringSync(jsonEncode(said));
+  places.file('index.json').writeAsStringSync(jsonEncode({'2026/12/film': said}));
 }

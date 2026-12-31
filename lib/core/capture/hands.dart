@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart' show getDirectoryPath;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,7 +177,9 @@ class NativeHands implements FilmHands {
   @override
   Future<void> beep() => _ask<void>('beep');
   @override
-  Future<String?> chooseDisk() => _ask<String>('disk');
+  Future<String?> chooseDisk() =>
+      // Phones and Macs hand out a right with the folder, so their own code asks.
+      Platform.isLinux || Platform.isWindows ? getDirectoryPath(confirmButtonText: 'Films go here') : _ask('disk');
 
   @override
   Future<List<double>?> eyes(List<String> paths) async {

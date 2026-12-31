@@ -100,6 +100,13 @@ void main() {
     }
   }
 
+  /// A busy machine needs longer to write a photo or a film.
+  Future<void> shots(WidgetTester t, int n) async {
+    for (var i = 0; i < 50 && ref.read(shotsProvider).length < n; i++) {
+      await wait(t);
+    }
+  }
+
   Future<void> rest(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
@@ -125,9 +132,11 @@ void main() {
     // A photo in the middle of it.
     await t.tap(find.bySemanticsLabel('Take a photo'));
     await wait(t, 200);
+    await shots(t, 1);
     expect(roll().single.isFilm, isFalse);
     await t.tap(find.bySemanticsLabel('Stop filming'));
     await wait(t, 300);
+    await shots(t, 2);
     final film = roll().firstWhere((s) => s.isFilm);
     expect(film.original, 'original.mp4');
     expect(film.rest['looked'], 'film.mp4');

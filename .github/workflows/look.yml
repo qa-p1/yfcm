@@ -1,4 +1,5 @@
 # Opens the iPhone app in the simulator with the camera made of scenes, and keeps pictures of it. Started by hand.
+# It gets as far as the first page: docs/findings.md says what the simulator lacks for the live picture.
 name: look
 
 on:

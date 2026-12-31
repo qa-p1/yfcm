@@ -67,24 +67,45 @@ fn search(a: &Grey, b: &Grey, p: [f32; 2], q: [f32; 2]) -> Option<[f32; 2]> {
     let r = [12, 20, 30, 42].into_iter().find(|r| says(a, inside(*r), *r)).unwrap_or(30);
     let c = inside(r);
     let off = [c[0] - p[0], c[1] - p[1]];
+    // The square itself, and a larger one around it: in stripes the small one fits in many places.
+    let squares = [(r, 1.0), (r * 2 + 8, 0.6)].map(|(r, w)| (r, w, around(a, c, r)));
+    let alike = |t: [f32; 2]| {
+        let (mut sum, mut all) = (0.0, 0.0);
+        for (r, w, square) in &squares {
+            sum += w * same(square, &around(b, t, *r), *r)?;
+            all += w;
+        }
+        Some(sum / all)
+    };
     let mut best = (f32::MIN, q);
-    let square: Vec<f32> = around(a, c, r)?;
-    let far = (a.wide as f32 * 0.07) as i32;
-    for dy in (-6..=6).step_by(2) {
-        for dx in (-far..=far).step_by(2) {
-            let t = [q[0] + off[0] + dx as f32, q[1] + off[1] + dy as f32];
-            let Some(seen) = around(b, t, r) else { continue };
-            // A little better when it is close to where everything went.
-            let s = same(&square, &seen) - 0.0006 * (dx * dx + dy * dy) as f32 / far.max(1) as f32;
-            if s > best.0 {
-                best = (s, t);
-            }
+    // Somebody close by goes across a good part of the picture when the phone moves by a hand. So the whole way is looked
+    // over in steps, and then the places around the best one.
+    let far = (a.wide as f32 * 0.24) as i32;
+    for (dy, dx) in (-6..=6).step_by(2).flat_map(|y| (-far..=far).step_by(4).map(move |x| (y, x))) {
+        let t = [q[0] + off[0] + dx as f32, q[1] + off[1] + dy as f32];
+        let Some(s) = alike(t) else { continue };
+        // A little better when it is close to where everything went.
+        let s = s - 0.03 * ((dx * dx + dy * dy) as f32).sqrt() / far.max(1) as f32;
+        if s > best.0 {
+            best = (s, t);
         }
     }
-    if best.0 < 0.5 {
+    let near = best.1;
+    best.0 = f32::MIN;
+    for (dy, dx) in (-1..=1).flat_map(|y| (-3..=3).map(move |x| (y, x))) {
+        let t = [near[0] + dx as f32, near[1] + dy as f32];
+        if let Some(s) = alike(t).filter(|s| *s > best.0) {
+            best = (s, t);
+        }
+    }
+    if best.0 < 0.35 {
         return None;
     }
-    let to = follow(a, b, c, best.1, r).filter(|f| f.1 > best.0 - 0.02).map_or(best.1, |f| f.0);
+    // Between the pixels, when it stays there.
+    let to = follow(a, b, c, best.1, r)
+        .map(|f| f.0)
+        .filter(|t| (t[0] - best.1[0]).hypot(t[1] - best.1[1]) < 1.5 && alike(*t).is_some_and(|s| s >= best.0 - 0.01))
+        .unwrap_or(best.1);
     Some([to[0] - off[0], to[1] - off[1]])
 }
 
@@ -103,30 +124,37 @@ fn says(g: &Grey, p: [f32; 2], r: i32) -> bool {
     }
     let spread = (((xx - yy) / 2.0).powi(2) + xy * xy).sqrt();
     let (small, large) = ((xx + yy) / 2.0 - spread, (xx + yy) / 2.0 + spread);
-    small > 6e-5 * n && small > large * 0.06
+    small > 6e-5 * n && small > large * 0.12
 }
 
-fn around(g: &Grey, p: [f32; 2], r: i32) -> Option<Vec<f32>> {
-    let mut v = Vec::with_capacity(((r + 1) * (r + 1)) as usize);
-    for j in (-r..=r).step_by(2) {
-        for i in (-r..=r).step_by(2) {
-            v.push(g.at(p[0] + i as f32, p[1] + j as f32)?);
+/// Every other pixel of a square. Not a number where it hangs over the rim.
+fn around(g: &Grey, p: [f32; 2], r: i32) -> Vec<f32> {
+    let one = |i: i32, j: i32| g.at(p[0] + i as f32, p[1] + j as f32).unwrap_or(f32::NAN);
+    (-r..=r).step_by(2).flat_map(|j| (-r..=r).step_by(2).map(move |i| one(i, j))).collect()
+}
+
+/// How much of a square is the same in both, from 0 to 1. What lies behind the thing at the point goes elsewhere, so a part
+/// that differs only does not count, and the middle counts most. One of the two may be a little brighter. Nothing when
+/// too much hangs over the rim.
+fn same(a: &[f32], b: &[f32], r: i32) -> Option<f32> {
+    let mut off: Vec<f32> = a.iter().zip(b).map(|(x, y)| y - x).filter(|o| !o.is_nan()).collect();
+    if off.len() * 2 < a.len() {
+        return None;
+    }
+    let half = off.len() / 2;
+    let m = off.select_nth_unstable_by(half, f32::total_cmp).1.clamp(-0.05, 0.05);
+    let (mut all, mut sum) = (0.0, 0.0);
+    for (k, (x, y)) in a.iter().zip(b).enumerate() {
+        let o = y - x - m;
+        let u = |v: usize| (v as i32 * 2 - r) as f32 / r as f32;
+        let (x, y) = (u(k % (r as usize + 1)), u(k / (r as usize + 1)));
+        if !o.is_nan() {
+            let w = (-(x * x + y * y)).exp();
+            all += w;
+            sum += w * (-(o / 0.05).powi(2)).exp();
         }
     }
-    Some(v)
-}
-
-fn same(a: &[f32], b: &[f32]) -> f32 {
-    let n = a.len() as f32;
-    let (ma, mb) = (a.iter().sum::<f32>() / n, b.iter().sum::<f32>() / n);
-    let (mut aa, mut bb, mut ab) = (1e-6, 1e-6, 0.0);
-    for (x, y) in a.iter().zip(b) {
-        let (x, y) = (x - ma, y - mb);
-        aa += x * x;
-        bb += y * y;
-        ab += x * y;
-    }
-    ab / (aa * bb).sqrt()
+    Some(sum / all)
 }
 
 /// The views on each other, cut to the part that all of them have, in the shape of the first. `longest` as everywhere.

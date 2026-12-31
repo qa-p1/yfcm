@@ -259,6 +259,36 @@ fn views_turn_around_the_point_that_was_tapped() {
 }
 
 #[test]
+fn somebody_close_by_is_found_again_after_a_wide_move() {
+    let world = World::new("day");
+    let (w, h) = (480u32, 640u32);
+    let k = 0.5 / w as f32;
+    // From view to view the wall goes by a twentieth of the picture and the person by almost a fifth, a little up and down too.
+    let views: Vec<Photo> = [(0.0f32, 0.0f32), (0.025, 0.004), (0.05, -0.002), (0.075, 0.003)]
+        .map(|(go, up)| {
+            taken(w, h, 1.0, |x, y| {
+                let (x, y) = (0.5 + x * k, 0.375 + y * k + up);
+                person(world.at(x + go, y), x, y, 0.6 - go * 3.5)
+            })
+        })
+        .into();
+    // In the middle of the shirt and near its edges, where the wall behind changes.
+    for at in [[0.7, 0.53], [0.65, 0.53], [0.75, 0.53]] {
+        let places = hold_still(&views, at);
+        assert_eq!(places.len(), 4, "{at:?}: {places:?}");
+        let moved = -places[3].1.x / (0.075 * 3.5 / 0.5);
+        assert!((moved - 1.0).abs() < 0.08, "the person moved {moved} of what they did, {:?}", places[3]);
+        assert_eq!(still(&views, &places, 0).len(), 4);
+    }
+    // A picture of something else in between is left out, and the next one is still found.
+    let sea = World::new("sea");
+    let mut views = views;
+    views.insert(2, taken(w, h, 1.0, |x, y| sea.at(0.5 + x * k, 0.375 + y * k)));
+    let left: Vec<usize> = hold_still(&views, [0.7, 0.53]).iter().map(|p| p.0).collect();
+    assert_eq!(left, [0, 1, 3, 4]);
+}
+
+#[test]
 fn the_live_picture_shows_a_double_exposure_as_the_photo_becomes() {
     use yfcm_core::{
         Params, Table,

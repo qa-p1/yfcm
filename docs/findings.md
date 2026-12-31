@@ -48,3 +48,6 @@ What outside things turned out to be like while yfcm was built, and what was cho
 - A Mac gives an app no hand on the light of a camera, so there is no slider for it. The engine makes the zoom on all three systems.
 - appimagetool has no fixed version. `linux/pack.sh` writes its sum into the log. When somebody has checked one, it can be compared there.
 - The mac files are signed for one machine only ("ad hoc"), as there is no paid account. The first start needs a right click and "Open", or the button in the settings under Privacy and Security.
+- GitHub took macos-14 away in the autumn of 2026. On macos-15 with Apple silicon and with Intel the iPhone app was built with Xcode 26.3, both on 30 December 2026.
+- Flutter builds a Mac app for both kinds of processor on either machine. It warns that this ends with a later version.
+- ubuntu-22.04 stays the build machine for Linux, because files made there run on older systems. It goes in April 2027. Its clang 14 takes C++14 where the newer one takes 17, and the build stops at each warning.

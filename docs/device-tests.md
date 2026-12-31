@@ -85,6 +85,7 @@ On a phone with Android 8 or newer. Best on two: a good one with several lenses 
 2. Hold an iPhone near it. It appears among the cameras (W). Take a photo with it and look at its size.
 3. Buttons and sliders all over the window take clicks, the wheel zooms, and files dropped from Finder open. The view that catches drops lies over the page, so this must be seen.
 4. Save to the photos: the question comes once. Refuse it, a sentence says what to do.
-5. Many photos: choose a folder to watch, close yfcm, put a photo in, open yfcm. It is developed without a question.
+5. Many photos: choose a folder to watch, close yfcm, put a photo in, open yfcm. It is developed without a question. Then choose a folder for finished photos, close and open yfcm, and develop one more into it. Without a choice they lie in Pictures, yfcm.
+   Save a backup onto the desktop, stop it in the middle, choose the same file again. It goes on, and a third time says that it is checked.
 6. `/Applications/yfcm.app/Contents/Helpers/yfcm develop photo.heic --camera ruby --out out.jpg`, also through a link in `/usr/local/bin`.
 7. Share a photo: the list of the system opens at the lower edge. All entries of the menu work.

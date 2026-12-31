@@ -24,7 +24,7 @@ static const char* PATH = "/dev/video0";
 static int fd = -1, given, streaming;
 static struct v4l2_pix_format now;
 static unsigned char* memory[COUNT];
-static size_t each;
+static size_t each, mapped;
 static int queue[COUNT], waiting;
 static unsigned char* picture;
 static size_t bytes;
@@ -203,9 +203,11 @@ static int answer(unsigned long what, void* with) {
     case VIDIOC_STREAMON:
       streaming = 1;
       for (int i = 0; i < COUNT; i++) {
-        if (memory[i]) munmap(memory[i], each);
+        // The size of before, or memory of others goes with it.
+        if (memory[i]) munmap(memory[i], mapped);
         memory[i] = mmap(0, each, PROT_READ | PROT_WRITE, MAP_SHARED, fd, i * each);
       }
+      mapped = each;
       next_at = clock_now();
       return 0;
     case VIDIOC_STREAMOFF: streaming = 0; return 0;

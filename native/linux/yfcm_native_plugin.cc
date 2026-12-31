@@ -258,7 +258,7 @@ static void on_call(FlMethodChannel*, FlMethodCall* call, gpointer user_data) {
 static void yfcm_native_plugin_dispose(GObject* object) {
   YfcmNativePlugin* self = YFCM_NATIVE_PLUGIN(object);
   if (self->lives != nullptr) {
-    for (auto& [id, live] : *self->lives) yfcm_live_tell(live->id, nullptr, nullptr);
+    for (auto& one : *self->lives) yfcm_live_tell(one.second->id, nullptr, nullptr);
     delete self->lives;
     self->lives = nullptr;
   }

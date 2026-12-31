@@ -84,8 +84,8 @@ void main() {
     expect(find.text('Not on this device'), findsNothing);
     // A part without a row has no title.
     expect(find.text('Film'), findsNothing);
-    // One language is no choice.
-    expect(find.text('Language'), findsNothing);
+    // There are files for more than English.
+    expect(find.text('Language'), findsOneWidget);
   });
 
   testWidgets('a switch and a choice are remembered', (t) async {

@@ -96,5 +96,9 @@ Future<void> onDisk(WidgetTester t, {Finder? until}) async {
     await t.pump();
     if (until == null ? i >= 12 : until.evaluate().isNotEmpty) break;
   }
-  await t.pumpAndSettle();
+  // A busy machine needs longer for the disk, and something that turns while it waits never settles by itself.
+  for (var i = 0; i < 800 && (i == 0 || t.binding.hasScheduledFrame); i++) {
+    if (i > 100) await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 8)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
 }

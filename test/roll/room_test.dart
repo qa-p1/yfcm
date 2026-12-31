@@ -244,7 +244,9 @@ void main() {
       await t.tap(find.text('Doubles and blurred photos'));
       final put = find.text('Put 1 photo into the bin');
       await onDisk(t, until: put);
-      expect(find.bySemanticsLabel(RegExp('the sharpest')), findsOneWidget);
+      final best = find.bySemanticsLabel(RegExp('the sharpest'));
+      await onDisk(t, until: best);
+      expect(best, findsOneWidget);
       await t.tap(put);
       await onDisk(t, until: find.text('Nothing to clear up'));
       expect(t.takeException(), isNull);

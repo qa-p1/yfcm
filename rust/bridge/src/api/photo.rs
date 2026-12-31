@@ -2,7 +2,10 @@ use std::{path::Path, time::Instant};
 
 use yfcm_engine::{Pixels, jpeg, save};
 
-use crate::cut::make;
+use crate::{
+    cut::make,
+    native::{Seen, open_by_system},
+};
 
 pub struct Made {
     pub wide: u32,
@@ -44,10 +47,18 @@ pub fn develop(d: Develop, to: String, quality: u8) -> Result<Made, String> {
     })
 }
 
-/// What a JPEG of ours says about how it was taken, as JSON with the names of `Exif`.
+/// What a photo says about how it was taken, as JSON with the names of `Exif`.
 pub fn facts(path: String) -> Option<String> {
-    let data = std::fs::read(path).ok()?;
-    serde_json::to_string(&yfcm_engine::jpeg_exif(&data)?).ok()
+    let data = std::fs::read(&path).ok()?;
+    let own = yfcm_engine::jpeg_exif(&data);
+    // A RAW file is a TIFF, and that is how the data of a photo is written too.
+    let own = own.or_else(|| data.starts_with(b"II").then(|| yfcm_core::read_exif(&data)).flatten());
+    let own = own.or_else(|| data.starts_with(b"MM").then(|| yfcm_core::read_exif(&data)).flatten());
+    let found = own.or_else(|| match open_by_system(&path, 64)? {
+        Seen::Finished(o) => Some(o.exif),
+        Seen::Light(_, exif) => Some(exif),
+    });
+    serde_json::to_string(&found?).ok()
 }
 
 /// The same for the screen.

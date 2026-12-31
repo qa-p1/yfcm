@@ -67,6 +67,45 @@ abstract final class Paper {
     'pink': ('Pink', Color(0xFFF25FA6)),
   };
 
+  /// The eight colours of a scene, as `edit.colours` names them, in the order of the engine.
+  static const eight = {
+    'red': ('Red', Color(0xFFE0453A)),
+    'orange': ('Orange', Color(0xFFE88A34)),
+    'yellow': ('Yellow', Color(0xFFE4C93A)),
+    'green': ('Green', Color(0xFF56A44B)),
+    'aqua': ('Aqua', Color(0xFF3FB6B4)),
+    'blue': ('Blue', Color(0xFF3E78DE)),
+    'violet': ('Violet', Color(0xFF8A5BD8)),
+    'pink': ('Pink', Color(0xFFDB5AA0)),
+  };
+
+  /// Along sliders: from cold to warm, and from green to pink.
+  static const warmth = [Color(0xFF3F7BE0), Color(0xFFBFC0C2), Color(0xFFEDA43A)];
+  static const tint = [Color(0xFF4FA65A), Color(0xFFBFC0C2), Color(0xFFD45AAE)];
+
+  /// Lines of a curve.
+  static const lines = {
+    'all': white,
+    'red': Color(0xFFFF6B5E),
+    'green': Color(0xFF62D07A),
+    'blue': Color(0xFF6FA2FF),
+    'bright': Color(0xFFFFD36B),
+  };
+
+  /// Laid over what a brush covers.
+  static const mask = Color(0x80FF4A3A);
+
+  /// A hue of the wheels, in degrees as the engine counts them, as bright as a slider needs it.
+  static Color hue(double degrees) {
+    // The circle of Oklab and that of a screen are not the same. Eight places are enough to go between them.
+    const at = [27.0, 58.0, 104.0, 143.0, 197.0, 258.0, 303.0, 350.0, 387.0];
+    const to = [4.0, 28.0, 54.0, 122.0, 184.0, 222.0, 272.0, 324.0, 364.0];
+    final d = (degrees - 27) % 360 + 27;
+    final i = at.lastIndexWhere((v) => v <= d).clamp(0, 7);
+    final h = to[i] + (to[i + 1] - to[i]) * (d - at[i]) / (at[i + 1] - at[i]);
+    return HSLColor.fromAHSL(1, h % 360, 0.72, 0.58).toColor();
+  }
+
   /// A colour that is written `#rrggbb`.
   static Color read(String hex) => Color(0xFF000000 | (int.tryParse(hex.substring(1), radix: 16) ?? 0));
 }

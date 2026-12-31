@@ -26,7 +26,8 @@ class Chosen extends Notifier<Camera?> {
     return all.firstWhere((c) => c.id == id, orElse: () => all.first);
   }
 
-  void use(Camera c) => ref.read(settingsProvider.notifier).set(_chosen, c.id);
+  void use(Camera c) => useId(c.id);
+  void useId(String id) => ref.read(settingsProvider.notifier).set(_chosen, id);
 
   /// The favourite before or after this one.
   void step(int by) {
@@ -91,7 +92,7 @@ Recipe recipeFor(Camera c, Map<String, Object?> settings, {required int seed, Da
   final r = Recipe.of(c, seed: seed);
   return r.copyWith(
     p: t.on(c.p),
-    strength: t.at('strength').clamp(0, 1).toDouble(),
+    strength: (r.strength * t.at('strength')).clamp(0, 1).toDouble(),
     rest: {
       ...r.rest,
       ...Extras.of(settings).recipe(c, now: now ?? DateTime.now(), flashes: flashes),

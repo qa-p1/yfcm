@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'own_cameras.dart';
+
 /// How a camera looks from outside.
 class BodyLook {
   const BodyLook(this.shape, this.material, this.main, this.second, this.special);
@@ -41,6 +43,7 @@ class Camera {
     this.lens,
     this.mode,
     this.fps,
+    this.more = const {},
   });
 
   factory Camera.read(Map<String, dynamic> j) => Camera(
@@ -77,6 +80,13 @@ class Camera {
   final String? mode;
   final double? fps;
 
+  /// What a camera of the person has on top: parts of a recipe by their names. Empty for those that come with yfcm.
+  final Map<String, Object?> more;
+
+  /// Made, stolen or received by the person.
+  bool get own => group == ownGroup;
+  static const ownGroup = 'own';
+
   bool get films => group == 'video';
 
   /// Width to height of one picture lying down, or null when it takes any shape.
@@ -93,7 +103,12 @@ List<Camera> readCameras(String lines) => [
     if (l.trim().isNotEmpty) Camera.read(jsonDecode(l) as Map<String, dynamic>),
 ];
 
-/// The cameras that come with yfcm, in their order.
-final camerasProvider = FutureProvider<List<Camera>>(
+final _broughtProvider = FutureProvider<List<Camera>>(
   (ref) async => readCameras(await rootBundle.loadString('assets/cameras.jsonl')),
 );
+
+/// The cameras that come with yfcm, in their order, and behind them those that the person made.
+final camerasProvider = FutureProvider<List<Camera>>((ref) async {
+  final own = ref.watch(ownCamerasProvider);
+  return [...await ref.watch(_broughtProvider.future), for (final o in own) o.camera];
+});

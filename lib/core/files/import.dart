@@ -1,0 +1,162 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+
+import '../bridge/api/photo.dart' as rust;
+import '../darkroom.dart';
+import '../errors.dart';
+import '../log.dart';
+import '../recipe.dart';
+import '../rust.dart';
+import '../shots.dart';
+
+const _door = MethodChannel('yfcm/capture');
+
+/// Kinds of files that this system can open. RAW files of single makers need the system, which only phones and the Mac
+/// have. DNG opens everywhere.
+final photoEndings = [
+  'jpg', 'jpeg', 'png', 'dng', //
+  if (!Platform.isLinux && !Platform.isWindows) ...[
+    'heic',
+    'heif',
+    'webp',
+    'tif',
+    'tiff',
+    'cr2',
+    'cr3',
+    'nef',
+    'arw',
+    'raf',
+    'orf',
+    'rw2',
+    'pef',
+    'srw',
+  ],
+];
+
+/// Where photos come from.
+enum PhotoSource {
+  library,
+  files,
+  clipboard;
+
+  /// A computer has no photo library that a program can ask.
+  static List<PhotoSource> get here => [
+    if (Platform.isIOS || Platform.isAndroid) library,
+    files,
+    if (Platform.isIOS || Platform.isAndroid || Platform.isLinux || Platform.isMacOS) clipboard,
+  ];
+}
+
+/// Lets the person choose photos and hands back copies that yfcm may read. An empty list when they chose none. A test puts
+/// another one in.
+typedef PickPhotos = Future<List<File>> Function(PhotoSource from, {int most});
+
+final pickPhotosProvider = Provider<PickPhotos>(
+  (ref) => (from, {most = 0}) async {
+    try {
+      switch (from) {
+        case PhotoSource.library:
+          final got = await _door.invokeListMethod<String>('pickPhotos', {'most': most});
+          return [for (final g in got ?? const <String>[]) File(g)];
+        case PhotoSource.clipboard:
+          final got = await _door.invokeMethod<String>('pastePhoto');
+          return [if (got != null) File(got)];
+        case PhotoSource.files:
+          final kinds = XTypeGroup(
+            label: 'Photos',
+            extensions: [...photoEndings, for (final e in photoEndings) e.toUpperCase()],
+            mimeTypes: const ['image/*'],
+            uniformTypeIdentifiers: const ['public.image', 'public.camera-raw-image'],
+          );
+          final got = most == 1
+              ? [
+                  ?await openFile(acceptedTypeGroups: [kinds]),
+                ]
+              : await openFiles(acceptedTypeGroups: [kinds]);
+          return [for (final g in got) File(g.path)];
+      }
+    } on Object catch (e) {
+      throw YfTrouble(Trouble.openFailed, e);
+    }
+  },
+);
+
+/// Brings photos into the roll. The files themselves are copied and stay where they are, untouched.
+class Importer {
+  Importer(this._ref);
+  final Ref _ref;
+
+  /// What an imported photo is developed with at first: nothing at all.
+  static Recipe plain(int seed) => Recipe(camera: 'none', p: const {}, seed: seed, strength: 0);
+
+  /// Hands back the new shots and how many files could not be read.
+  Future<(List<Shot>, int)> add(List<File> files, {void Function(int)? done}) async {
+    final shots = _ref.read(shotsProvider.notifier);
+    final out = <Shot>[];
+    var wrong = 0;
+    await Rust.ready();
+    for (final (i, f) in files.indexed) {
+      Directory? folder;
+      try {
+        final ending = p.extension(f.path).toLowerCase();
+        final facts = await rust.facts(path: f.path);
+        final said = facts == null ? const <String, Object?>{} : jsonDecode(facts) as Map<String, Object?>;
+        final at = _taken(said['taken'] as String?) ?? await f.lastModified();
+        folder = shots.folder(at: at);
+        final to = File(p.join(folder.path, 'original${ending.isEmpty ? '.jpg' : ending}'));
+        await f.copy('${to.path}.part');
+        await File('${to.path}.part').rename(to.path);
+        final recipe = plain(at.millisecondsSinceEpoch & 0x7FFFFFFF);
+        // A small picture tells whether it can be opened at all, and its shape.
+        final small = await rust.developSmall(
+          d: rust.Develop(from: to.path, recipe: recipe.write(), shape: 0, mirror: false, zoom: 1, longest: 64),
+        );
+        await shots.noteDown(folder, recipe);
+        final shot = Shot(
+          id: p.basename(folder.path),
+          folder: folder.path,
+          taken: at,
+          original: p.basename(to.path),
+          camera: recipe.camera,
+          ratio: small.wide / small.high,
+          // It is among the photos already. Only an edited one is handed over again.
+          saved: true,
+          rest: {'from': p.basename(f.path)},
+        );
+        await shots.add(shot);
+        _ref.read(darkroomProvider.notifier).develop(shot.id);
+        out.add(shot);
+      } on Object catch (e) {
+        Log.say('import', e);
+        wrong++;
+        if (folder != null) unawaited(folder.delete(recursive: true).then((_) {}, onError: (Object _) {}));
+        if (e is YfTrouble && e.trouble == Trouble.diskFull) rethrow;
+      }
+      done?.call(i + 1);
+    }
+    return (out, wrong);
+  }
+
+  /// `2026:12:30 20:15:00`, as cameras write it.
+  static DateTime? _taken(String? s) {
+    if (s == null || s.length < 19) return null;
+    return DateTime.tryParse('${s.substring(0, 10).replaceAll(':', '-')} ${s.substring(11, 19)}');
+  }
+}
+
+final importerProvider = Provider<Importer>(Importer.new);
+
+/// Photos that another app handed over with "open in", and later ones. Empty on systems without it.
+final handedInProvider = StreamProvider<List<File>>((ref) async* {
+  if (!Platform.isIOS && !Platform.isAndroid) return;
+  const states = EventChannel('yfcm/handed');
+  await for (final e in states.receiveBroadcastStream()) {
+    if (e is List && e.isNotEmpty) yield [for (final f in e) File(f as String)];
+  }
+});

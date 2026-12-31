@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide AsyncError;
 import 'package:path/path.dart' as p;
 
+import 'albums.dart';
 import 'bridge/api/live.dart' show LiveShape;
 import 'cameras.dart';
 import 'capture/capture.dart';
@@ -483,6 +484,7 @@ class Shooter extends Notifier<Shooting> {
         raw: taken.raw == null || taken.raw == taken.path ? null : p.basename(taken.raw!),
         film: taken.film == null ? null : p.basename(taken.film!),
         camera: c.id,
+        albums: [?ref.read(albumProvider)?.name],
         ratio: turned ? 1 / ratio : ratio,
       );
       await shots.add(shot);

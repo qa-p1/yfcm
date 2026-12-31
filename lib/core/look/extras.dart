@@ -26,7 +26,12 @@ const extrasSetting = Setting<Part>('extras', {});
 class Usual {
   const Usual._();
 
-  static Part? of(Camera c, Extra e) => switch (e) {
+  static Part? of(Camera c, Extra e) => switch (c.more[e.name]) {
+    final Part own => own,
+    _ => _of(c, e),
+  };
+
+  static Part? _of(Camera c, Extra e) => switch (e) {
     Extra.texture => null,
     Extra.flash => c.flash == 'none' ? null : {'kind': c.flash == 'colour' ? 'hard' : c.flash, 'much': 0.7},
     Extra.stamp => c.stamp == null ? null : {'style': c.stamp},

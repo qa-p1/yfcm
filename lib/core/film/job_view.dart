@@ -25,6 +25,9 @@ class JobView extends ConsumerStatefulWidget {
   const JobView(this.id, {super.key});
   final int id;
 
+  /// How many of these are on the screen. Nothing has to say the same twice.
+  static final seen = ValueNotifier(0);
+
   @override
   ConsumerState<JobView> createState() => _JobViewState();
 }
@@ -41,6 +44,7 @@ class _JobViewState extends ConsumerState<JobView> {
   @override
   void dispose() {
     final jobs = _jobs;
+    WidgetsBinding.instance.addPostFrameCallback((_) => JobView.seen.value--);
     if (_last?.over ?? false) unawaited(Future(() => jobs.forget(widget.id)));
     super.dispose();
   }
@@ -51,6 +55,8 @@ class _JobViewState extends ConsumerState<JobView> {
   void initState() {
     super.initState();
     _jobs;
+    // Others listen, and they cannot be built anew while this one is.
+    WidgetsBinding.instance.addPostFrameCallback((_) => JobView.seen.value++);
   }
 
   Future<void> _do(Future<void> Function(FilmJob) what) async {
@@ -185,7 +191,6 @@ class JobsPill extends ConsumerWidget {
 
   /// Tells when it must not be seen.
   final ValueListenable<bool> hidden;
-  static final _open = ValueNotifier(false);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -196,14 +201,17 @@ class JobsPill extends ConsumerWidget {
     return Stack(
       children: [
         child,
-        ListenableBuilder(listenable: Listenable.merge([hidden, _open]), builder: (context, _) => _pill(context, jobs)),
+        ListenableBuilder(
+          listenable: Listenable.merge([hidden, JobView.seen]),
+          builder: (context, _) => _pill(context, jobs),
+        ),
       ],
     );
   }
 
   Widget _pill(BuildContext context, List<FilmJob> jobs) {
     final job = jobs.where((j) => !j.over).firstOrNull ?? jobs.lastOrNull;
-    final off = job == null || _open.value || hidden.value;
+    final off = job == null || JobView.seen.value > 0 || hidden.value;
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 58,
       left: 0,
@@ -222,12 +230,8 @@ class JobsPill extends ConsumerWidget {
                         : '${job.name} is being made, ${(job.done * 100).round()} percent',
                     round: 22,
                     tip: false,
-                    onTap: () async {
-                      final ground = sheet();
-                      if (ground == null) return;
-                      _open.value = true;
-                      await showJob(ground, job.id);
-                      _open.value = false;
+                    onTap: () {
+                      if (sheet() case final ground?) unawaited(showJob(ground, job.id));
                     },
                     child: Glass(
                       radius: 22,

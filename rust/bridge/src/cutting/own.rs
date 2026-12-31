@@ -15,7 +15,7 @@ struct OwnFilm {
 
 /// Nothing when it is a film of another kind.
 pub fn film(path: &Path) -> Option<Result<Box<dyn Frames>, String>> {
-    let film = Film::open(path).ok().filter(|f| f.pictures.codec == "jpeg")?;
+    let film = Film::open(path).ok().filter(|f| matches!(f.pictures.codec.as_str(), "jpeg" | "mjpa"))?;
     let p = &film.pictures;
     let facts = FilmFacts {
         wide: p.wide,

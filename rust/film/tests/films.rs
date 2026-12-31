@@ -198,3 +198,21 @@ fn damaged_files_break_nothing() {
         }
     }
 }
+
+/// Films of other programs say twice who handles a track: once for the track and once for the file.
+#[test]
+fn a_second_handler_does_not_hide_the_pictures() {
+    let path = std::env::temp_dir().join(format!("yfcm-two-{}.mov", std::process::id()));
+    let spec = yfcm_film::Spec { wide: 32, high: 16, ..Default::default() };
+    let mut w = yfcm_film::Jpegs::new(&path, &spec).unwrap();
+    let p = yfcm_film::Nv12::new(32, 16, yfcm_film::FilmWriter::mix(&w));
+    yfcm_film::FilmWriter::frame(&mut w, &p.planes(), 0.0).unwrap();
+    Box::new(w).end().unwrap();
+    let mut b = std::fs::read(&path).unwrap();
+    // The name of the data box becomes such a handler.
+    let at = b.windows(4).rposition(|w| w == b"dinf").unwrap();
+    b[at..at + 4].copy_from_slice(b"hdlr");
+    std::fs::write(&path, b).unwrap();
+    assert_eq!(yfcm_film::Film::open(&path).unwrap().pictures.len(), 1);
+    std::fs::remove_file(path).unwrap();
+}

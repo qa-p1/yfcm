@@ -69,7 +69,7 @@ class FilmLine extends StatefulWidget {
 typedef FilmLineState = _FilmLineState;
 
 class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
-  static const _ruler = 16.0, _pieces = 56.0, _under = 46.0, _small = 52.0;
+  static const _ruler = 20.0, _pieces = 56.0, _under = 46.0, _small = 52.0;
   static const _least = 3.0, _mostScale = 480.0;
 
   late final _fling = AnimationController.unbounded(vsync: this)..addListener(_flung);
@@ -177,6 +177,17 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
 
   // ---- another place
 
+  void _held(Offset at, double wide) {
+    if (at.dy < _ruler || at.dy > _ruler + _pieces) return;
+    for (final (n, s) in _line.spans.indexed) {
+      final (from, to) = _ends(n);
+      if (at.dx >= _x(from, wide) && at.dx < _x(to, wide)) {
+        _lift(s.piece, at.dx);
+        return _carry(at.dx, wide);
+      }
+    }
+  }
+
   void _lift(int i, double x) {
     HapticFeedback.mediumImpact();
     widget.player.pause();
@@ -219,6 +230,11 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
             onScaleUpdate: _moved,
             onScaleEnd: _ended,
             onTap: () => widget.onPiece(null),
+            // Not at the pieces themselves: while one is carried, all of them are drawn another way.
+            onLongPressStart: widget.state.now.pieces.length < 2 ? null : (d) => _held(d.localPosition, wide),
+            onLongPressMoveUpdate: (d) => _lifted == null ? null : _carry(d.localPosition.dx, wide),
+            onLongPressEnd: (_) => _put(),
+            onLongPressCancel: () => _lifted == null ? null : setState(() => _lifted = null),
             child: Semantics(
               container: true,
               explicitChildNodes: true,
@@ -228,6 +244,8 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
                   listenable: widget.player,
                   builder: (context, _) => Stack(
                     clipBehavior: Clip.none,
+                    // What is not on the screen is an empty box, and that must not decide the size.
+                    fit: StackFit.expand,
                     children: _lifted != null ? _carried(context, wide) : _laid(context, wide),
                   ),
                 ),
@@ -324,7 +342,10 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
               ),
             ),
           ),
-      for (final (n, s) in _line.spans.indexed) join(s.piece, _ends(n).$1),
+      // Between very short pieces there is room for one of them. The panel goes through all.
+      for (final (n, s) in _line.spans.indexed)
+        if (n == 0 || widget.join == s.piece || (_ends(n).$1 - _ends(n - 1).$1) * _scale > 30)
+          join(s.piece, _ends(n).$1),
       join(pieces.length, _line.long),
       if (chosen >= 0) ...[
         for (final start in const [true, false]) _handle(context, start, _ends(chosen), wide),
@@ -361,10 +382,6 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         onTap: () => widget.onPiece(on ? null : i),
-        onLongPressStart: widget.state.now.pieces.length < 2 ? null : (d) => _lift(i, _local(d.globalPosition)),
-        onLongPressMoveUpdate: (d) => _carry(_local(d.globalPosition), at.dy),
-        onLongPressEnd: (_) => _put(),
-        onLongPressCancel: () => _lifted == null ? null : setState(() => _lifted = null),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: CustomPaint(
@@ -394,8 +411,6 @@ class _FilmLineState extends State<FilmLine> with TickerProviderStateMixin {
       ),
     );
   }
-
-  double _local(Offset global) => (context.findRenderObject()! as RenderBox).globalToLocal(global).dx;
 
   Widget _handle(BuildContext context, bool start, (double, double) ends, double wide) {
     final p = context.yf;

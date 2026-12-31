@@ -272,7 +272,8 @@ fn inside(b: &[u8], t: &mut FilmTrack) {
                 };
             }
             b"mdhd" => t.scale = i.u32(if b.first() == Some(&1) { 20 } else { 12 }),
-            b"hdlr" => t.is_picture = b.get(8..12) == Some(b"vide"),
+            // Films from elsewhere have a second one that speaks of the file and not of the track.
+            b"hdlr" => t.is_picture |= b.get(8..12) == Some(b"vide"),
             b"stsd" => {
                 if let Some((name, e)) = In(b).boxes(8).into_iter().next() {
                     t.codec = name.iter().map(|c| *c as char).collect();

@@ -152,6 +152,7 @@ impl Player {
     }
 
     pub fn play(&self, on: bool, round: bool) {
+        hold(&self.inner.now).playing = on;
         self.wish(|w| {
             if on != w.playing {
                 w.turn += 1;
@@ -264,8 +265,13 @@ fn pictures(me: &Inner, room: &Weak<Room>, mut stage: Stage, rate: Option<u32>) 
             stage.draw(at, size).and_then(|t| room.show(&Source::from_screen_texture(&t)).map_err(|e| e.to_string()));
         let pace = stage.pace().unwrap_or(30.0);
         {
+            // Somebody jumped or stopped while this was drawn, and has said so already.
+            let fresh = hold(&me.wish).turn == turn;
             let mut n = hold(&me.now);
-            (n.at, n.long, n.playing) = (at, long, playing);
+            n.long = long;
+            if fresh {
+                (n.at, n.playing) = (at, playing);
+            }
             n.trouble = drawn.err();
             if playing && last >= 0.0 && at - last > 2.5 / pace && !jumped {
                 n.late += 1;

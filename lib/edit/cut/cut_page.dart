@@ -1110,7 +1110,8 @@ class _CutPageState extends ConsumerState<CutPage> {
   Widget _panel(BuildContext context, CutState s) {
     final i = _piece(s), e = s.now.pieces[i], n = s.now.pieces.length;
     final said = s.films[e.film];
-    final span = rust.cutLine(doc: s.now.write()).spans.where((o) => o.piece == i).firstOrNull;
+    final spans = rust.cutLine(doc: s.now.write()).spans;
+    final span = spans.where((o) => o.piece == i).firstOrNull;
     if (_tool.look) return _look(context, s, i);
     return switch (_tool) {
       CutTool.speed => SpeedPanel(
@@ -1170,7 +1171,8 @@ class _CutPageState extends ConsumerState<CutPage> {
           return PiecePanel(
             count: n,
             piece: i,
-            onSplit: inside || _chosen != null && _pieceAt(s, at) != i ? _split : null,
+            // The line may stand in another piece than the chosen one.
+            onSplit: spans.any((o) => at > o.begins + 0.05 && at < o.begins + o.long - 0.05) ? _split : null,
             onBegin: inside ? () => _cutHere(start: true) : null,
             onEnd: inside ? () => _cutHere(start: false) : null,
             onMove: (to) => _put(i, to),

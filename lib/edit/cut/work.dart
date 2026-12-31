@@ -108,7 +108,14 @@ class CutWork extends Notifier<CutState?> {
   static File _file(Shot s) => File(p.join(s.folder, 'cuts.json'));
 
   Future<void> _open() async {
-    final shot = ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
+    Shot? find() => ref.read(shotsProvider).where((s) => s.id == id).firstOrNull;
+    var shot = find();
+    if (shot == null) {
+      // Right after a start the folders are still read.
+      await ref.read(shotsProvider.notifier).ready;
+      if (!ref.mounted) return;
+      shot = find();
+    }
     if (shot == null) return;
     try {
       await Rust.ready();

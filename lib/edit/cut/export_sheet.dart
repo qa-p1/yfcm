@@ -28,7 +28,7 @@ const _kinds = <String, (String, String)>{
   FilmKind.hevc: ('HEVC', 'Half as large, for devices of the last years'),
   FilmKind.hevc10: ('HEVC, 10 bit', 'Finer colours, for devices of the last years'),
   FilmKind.proRes: ('ProRes', 'Very large, for going on in another program'),
-  FilmKind.jpeg: ('Motion JPEG', 'Large, for going on in another program'),
+  FilmKind.jpeg: ('Motion JPEG', 'Large. It needs no codec, so it can be cut in any program'),
 };
 const _gif = 'gif', _live = 'live';
 
@@ -211,9 +211,9 @@ class _FilmExportState extends ConsumerState<FilmExport> {
         // Their size follows from the kind alone.
         if (!_isGif && !_isLive && _kind != FilmKind.proRes)
           Named(
-            label: 'File',
+            label: 'Size of the file',
             child: Chips<_Quality>(
-              label: 'File',
+              label: 'Size of the file',
               values: {for (final q in _Quality.values) q: q.label},
               selected: _quality,
               onTap: (v) {

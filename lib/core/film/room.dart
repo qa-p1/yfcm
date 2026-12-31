@@ -53,6 +53,7 @@ class FilmRoom {
 
   /// Makes the picture for the roll out of the cut film, at the moment that the person chose, or a second after its begin.
   Future<void> view(String id) async {
+    if (!_ref.mounted) return;
     final shots = _ref.read(shotsProvider.notifier);
     final shot = shots.now(id);
     if (shot == null || !shot.isFilm) return;
@@ -73,6 +74,7 @@ class FilmRoom {
     );
     await rust.filmRest();
     await File(part).rename(shot.viewPath);
+    if (!_ref.mounted) return;
     await shots.change(
       id,
       (s) =>
